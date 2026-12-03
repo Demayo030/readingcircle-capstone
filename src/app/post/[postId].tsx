@@ -54,7 +54,14 @@ export default function PostScreen() {
           </View>
 
           <View style={styles.bodyStack}>
-            {post.image && <PostPhoto source={imageSource(post.image)} height={post.type === 'question' ? 143 : post.image.kind === 'uri' ? 200 : 85} />}
+            {/* 본문 이미지(책 속 문장) → 댓글 이미지 → 내용 (1:6541) */}
+            {post.image && <PostPhoto source={imageSource(post.image)} height={post.type === 'question' ? 143 : post.image.kind === 'uri' ? 143 : 85} />}
+            {post.commentImage && (
+              <View style={{ gap: 16, marginTop: -8 }}>
+                <View style={styles.imageDivider} />
+                <PostPhoto source={imageSource(post.commentImage)} height={252} />
+              </View>
+            )}
             {post.type === 'link' && post.link && <LinkCard post={post} />}
             {post.type === 'vote' && <VoteCard post={post} me={me} onVote={(o) => vote(post.id, o)} />}
             <Txt variant="body">{post.body}</Txt>
@@ -119,6 +126,7 @@ const styles = StyleSheet.create({
   title: { flexShrink: 1, marginRight: 6 },
   bodyStack: { marginTop: 18, gap: 24 },
   divider: { height: 0.8, backgroundColor: colors.grayMid, marginHorizontal: -16, marginTop: 40, marginBottom: 20 },
+  imageDivider: { alignSelf: 'center', width: 36, height: 1.5, borderRadius: 1, backgroundColor: colors.grayMid },
   urlPill: {
     flexDirection: 'row',
     alignItems: 'center',

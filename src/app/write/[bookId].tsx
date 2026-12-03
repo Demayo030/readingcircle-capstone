@@ -49,19 +49,18 @@ export default function WriteScreen() {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [image, setImage] = useState<ImageRef | undefined>();
+  const [commentImage, setCommentImage] = useState<ImageRef | undefined>();
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [emotion, setEmotion] = useState<Emotion | null>(null);
   const [options, setOptions] = useState(['', '']);
-  const [placement, setPlacement] = useState<StickerPlacement>(() => ({
-    x: 0.5,
-    y: 0.5,
-    rotate: Math.round(Math.random() * 24 - 12),
-  }));
+  // 기본은 수평(0°). 배치 화면에서 꼭짓점을 돌려 각도를 바꾼다.
+  const [placement, setPlacement] = useState<StickerPlacement>({ x: 0.5, y: 0.5, rotate: 0 });
   const [area, setArea] = useState({ w: 0, h: 0 });
 
   const total = book?.totalPages ?? 0;
   const pageNo = Number(page);
   const pageValid = Number.isInteger(pageNo) && pageNo >= 2 && pageNo <= total;
-  const formValid = pageValid && title.trim().length > 0 && body.trim().length > 0;
+  const formValid = pageValid && title.trim().length > 0 && body.trim().length > 0 && !!image;
   const optionsValid = options.filter((o) => o.trim()).length >= 2;
 
   const pagePosts = useMemo(
@@ -81,13 +80,36 @@ export default function WriteScreen() {
   const heading = type === 'comment' ? '댓글 작성' : '투표 작성';
   const myColor = memberById(me).color;
 
-  const pickImage = async () => {
-    const res = await ImagePicker.launchImageLibraryAsync({
+  /** 사진 고르기. source가 camera면 바로 촬영 */
+  const pick = async (source: 'library' | 'camera'): Promise<ImageRef | undefined> => {
+    const options: ImagePicker.ImagePickerOptions = {
       mediaTypes: ['images'],
       allowsEditing: Platform.OS !== 'web',
       quality: 0.6,
-    });
-    if (!res.canceled && res.assets[0]) setImage({ kind: 'uri', uri: res.assets[0].uri });
+    };
+    if (source === 'camera' && Platform.OS !== 'web') {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted) {
+        notify('카메라 권한이 필요해요. 설정에서 허용해주세요.');
+        return undefined;
+      }
+    }
+    const res =
+      source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+    if (res.canceled || !res.assets[0]) return undefined;
+    return { kind: 'uri', uri: res.assets[0].uri };
+  };
+
+  // 본문 이미지(책 속 문장, 필수): 이미지 등록 시트 → 앨범 / 촬영
+  const pickBodyImage = async (source: 'library' | 'camera') => {
+    setSheetOpen(false);
+    const ref = await pick(source);
+    if (ref) setImage(ref);
+  };
+  // 댓글 이미지(선택): 하단 이미지 아이콘 → 앨범
+  const pickCommentImage = async () => {
+    const ref = await pick('library');
+    if (ref) setCommentImage(ref);
   };
 
   const goNext = () => {
@@ -107,6 +129,7 @@ export default function WriteScreen() {
         title: title.trim(),
         body: body.trim(),
         image,
+        commentImage,
         emotion: type === 'comment' ? emotion ?? 'fun' : undefined,
         options:
           type === 'vote'
@@ -141,7 +164,7 @@ export default function WriteScreen() {
           right={<TopBarAction label="완료" color={colors.white2} onPress={goNext} />}
         />
         <Txt variant="small" color={colors.white2} style={styles.placeHint}>
-          원하는 위치에 게시물을 배치해주세요.
+          원하는 위치에 게시물을 배치해주세요.{'\n'}꼭짓점을 잡고 돌리면 각도를 바꿀 수 있어요.
         </Txt>
         <View
           style={[styles.placeArea, { marginBottom: insets.bottom + 40 }]}
@@ -218,12 +241,13 @@ export default function WriteScreen() {
               </View>
             ) : (
               <>
-                <Pressable onPress={pickImage} style={styles.upload} accessibilityRole="button" accessibilityLabel="사진 올리기">
+                <Pressable onPress={() => setSheetOpen(true)} style={styles.upload} accessibilityRole="button" accessibilityLabel="책 속 문장 사진 올리기">
                   <View style={styles.uploadPlus}>
                     <Icon name="plus" size={20} color="#000" strokeWidth={1.6} />
                   </View>
                   <Txt style={styles.uploadText} color={colors.gray}>
                     {'책 속 문장이나 멤버들의 댓글을\n업로드해주세요.'}
+                    <Txt style={styles.uploadText} color="#E0393E">{' *'}</Txt>
                   </Txt>
                 </Pressable>
                 <View style={styles.samples}>
@@ -248,8 +272,18 @@ export default function WriteScreen() {
               required={body === ''}
             />
           </ScrollView>
+          {commentImage && (
+            <View style={styles.thumbRow}>
+              <View style={{ alignSelf: 'flex-start' }}>
+                <Image source={imageSource(commentImage)} style={styles.thumb} />
+                <Pressable onPress={() => setCommentImage(undefined)} style={styles.thumbRemove} hitSlop={8} accessibilityLabel="댓글 이미지 빼기">
+                  <Icon name="close" size={12} color="#000" />
+                </Pressable>
+              </View>
+            </View>
+          )}
           <View style={[styles.toolbar, { paddingBottom: 10 + insets.bottom }]}>
-            <Pressable onPress={pickImage} hitSlop={8} accessibilityLabel="앨범에서 사진 선택">
+            <Pressable onPress={pickCommentImage} hitSlop={8} accessibilityLabel="댓글 이미지 첨부(선택)">
               <Icon name="image" size={28} color={colors.ink} />
             </Pressable>
             <Pressable onPress={() => notify('동영상 첨부는 다음 단계에서 지원돼요.')} hitSlop={8} accessibilityLabel="동영상 첨부">
@@ -257,6 +291,22 @@ export default function WriteScreen() {
             </Pressable>
           </View>
         </KeyboardAvoidingView>
+      )}
+
+      {step === 'form' && sheetOpen && (
+        <Pressable style={styles.sheetDim} onPress={() => setSheetOpen(false)} accessibilityLabel="이미지 등록 닫기">
+          <Pressable style={styles.sheet} onPress={() => {}}>
+            <Txt variant="headerBold" style={{ marginBottom: 14 }}>
+              이미지 등록
+            </Txt>
+            <Pressable onPress={() => pickBodyImage('library')} style={styles.sheetItem} accessibilityRole="button">
+              <Txt variant="body">앨범에서 사진 선택</Txt>
+            </Pressable>
+            <Pressable onPress={() => pickBodyImage('camera')} style={styles.sheetItem} accessibilityRole="button">
+              <Txt variant="body">사진 촬영</Txt>
+            </Pressable>
+          </Pressable>
+        </Pressable>
       )}
 
       {step === 'emotion' && (
@@ -401,6 +451,45 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
     paddingVertical: 0,
   },
+  thumbRow: { paddingHorizontal: 16, paddingBottom: 12, paddingTop: 8 },
+  thumb: { width: 96, height: 96, borderRadius: 8, backgroundColor: colors.grayLight },
+  thumbRemove: {
+    position: 'absolute',
+    top: -7,
+    right: -7,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 0.5,
+    borderColor: colors.grayMid,
+  },
+  sheetDim: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sheet: {
+    width: '76%',
+    backgroundColor: '#fff',
+    borderRadius: 24,
+    paddingHorizontal: 28,
+    paddingTop: 26,
+    paddingBottom: 18,
+    shadowColor: '#000',
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 8,
+  },
+  sheetItem: { paddingVertical: 12 },
   toolbar: {
     flexDirection: 'row',
     gap: 22,

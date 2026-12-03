@@ -19,8 +19,8 @@ export interface Book {
   author: string;
   totalPages: number;
   cover: CoverKey;
-  /** 이번 차수에 이 책을 들고 있는 멤버 */
-  holderId: MemberId;
+  /** 차수별로 이 책을 읽는 멤버 (index 0 = 1차) */
+  holders: MemberId[];
 }
 
 export interface Circle {
@@ -28,9 +28,10 @@ export interface Circle {
   name: string;
   /** 표지에 표시되는 날짜 */
   date: string;
+  /** 현재 교환 차수 (1부터) */
   round: number;
+  /** 사이클 자리 순서(위 → 오른쪽 → 아래 → 왼쪽). 멤버 자리는 고정, 책이 시계방향으로 넘어간다. */
   memberIds: MemberId[];
-  /** 사이클 순서: 위 → 오른쪽 → 아래 → 왼쪽 */
   bookIds: string[];
 }
 
@@ -61,7 +62,10 @@ export interface Post {
   authorId: MemberId;
   title: string;
   body: string;
+  /** 본문 이미지: 책 속 문장 사진 (필수) */
   image?: ImageRef;
+  /** 댓글 이미지: 의견을 뒷받침하는 사진 (선택) */
+  commentImage?: ImageRef;
   emotion?: Emotion;
   options?: VoteOption[];
   link?: { url: string; title: string };

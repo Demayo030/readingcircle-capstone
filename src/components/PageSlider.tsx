@@ -9,22 +9,28 @@ import { Txt } from './Txt';
 interface Props {
   page: number;
   total: number;
+  /** 지정하면 이 페이지들(게시물이 있는 페이지)에서만 멈춘다 */
+  stops?: number[];
   onChange: (page: number) => void;
 }
 
 const THUMB = 16;
 
 /** 하단 페이지 슬라이더 (1:2288): 끌거나 눌러서 페이지 이동 */
-export function PageSlider({ page, total, onChange }: Props) {
+export function PageSlider({ page, total, stops, onChange }: Props) {
   const [width, setWidth] = useState(0);
-  const latest = useLatest({ onChange, total, width });
+  const latest = useLatest({ onChange, total, width, stops });
 
   const [pan] = useState(() => {
     const toPage = (x: number) => {
-      const { width: w, total: t } = latest.current;
-      if (!w) return 1;
+      const { width: w, total: t, stops: st } = latest.current;
+      if (!w) return st?.[0] ?? 1;
       const ratio = Math.min(1, Math.max(0, x / w));
-      return Math.round(1 + ratio * (t - 1));
+      const raw = 1 + ratio * (t - 1);
+      if (st && st.length) {
+        return st.reduce((best, p) => (Math.abs(p - raw) < Math.abs(best - raw) ? p : best), st[0]);
+      }
+      return Math.round(raw);
     };
     let startX = 0;
     return PanResponder.create({
@@ -55,6 +61,13 @@ export function PageSlider({ page, total, onChange }: Props) {
       >
         <View style={styles.track} pointerEvents="none" />
         <View style={[styles.fill, { width: filled }]} pointerEvents="none" />
+        {stops?.map((p) => (
+          <View
+            key={p}
+            pointerEvents="none"
+            style={[styles.stop, { left: (total > 1 ? (p - 1) / (total - 1) : 0) * width - 2 }]}
+          />
+        ))}
         <View style={[styles.thumb, { left: filled - THUMB / 2 }]} pointerEvents="none" />
       </View>
       <Txt variant="smallBold" style={styles.label}>
@@ -75,5 +88,6 @@ const styles = StyleSheet.create({
     borderRadius: THUMB / 2,
     backgroundColor: colors.main,
   },
+  stop: { position: 'absolute', width: 4, height: 9, borderRadius: 2, backgroundColor: colors.gray, opacity: 0.6 },
   label: { fontFamily: fonts.bold, opacity: 0.7, letterSpacing: 0.84, marginTop: 2 },
 });

@@ -8,13 +8,14 @@ import { useScale } from '@/components/Frame';
 import { Icon, type IconName } from '@/components/Icon';
 import { notify } from '@/components/notify';
 import { PageSlider } from '@/components/PageSlider';
+import { Paper } from '@/components/Paper';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
-import { bookById } from '@/data/seed';
-import { useStore } from '@/data/store';
-import { useLatest } from '@/hooks/useLatest';
+import { bookById, circleOfBook, hasRead } from '@/data/seed';
+import { useMe, useStore } from '@/data/store';
 import type { PostType } from '@/data/types';
-import { colors, fonts, radius, shadow } from '@/theme/tokens';
+import { useLatest } from '@/hooks/useLatest';
+import { colors, radius, shadow } from '@/theme/tokens';
 
 const MENU: { type: PostType; label: string; icon: IconName }[] = [
   { type: 'comment', label: '댓글', icon: 'mood' },
@@ -23,61 +24,101 @@ const MENU: { type: PostType; label: string; icon: IconName }[] = [
   { type: 'link', label: '링크', icon: 'attachment' },
 ];
 
-/** 도서별 게시판 (1:2306 표지 / 1:2188 페이지 화면) */
+/** 게시물이 없는 책에서 표지를 눌렀을 때 보여주는 빈 페이지 */
+const EMPTY = -1;
+const COVER = 0;
+
+/**
+ * 도서별 게시판 (1:2306 표지 / 1:2188 페이지 화면)
+ * - 처음엔 표지 → 표지를 누르면 게시물이 있는 첫 페이지
+ * - 하단 바는 눌러서 펼치고 접는다. 슬라이더는 게시물이 있는 페이지에서만 멈춘다.
+ */
 export default function BoardScreen() {
   const { bookId } = useLocalSearchParams<{ bookId: string }>();
   const book = bookById(bookId);
+  const circle = circleOfBook(bookId);
+  const me = useMe();
   const { data, setPage } = useStore();
   const s = useScale();
   const insets = useSafeAreaInsets();
 
-  const storedPage = data.pageByBook[bookId] ?? 1;
-  // 슬라이더/스와이프로 움직이는 중인 페이지. 저장된 페이지가 바뀌면(글 작성 후) 저장값을 따른다.
-  const [draft, setDraft] = useState<{ page: number; base: number } | null>(null);
-  const page = draft && draft.base === storedPage ? draft.page : storedPage;
-  const setLocalPage = (p: number) => setDraft({ page: p, base: storedPage });
+  // 글을 쓰고 돌아오면 store의 페이지가 바뀌므로 그 페이지로 이동한다.
+  const storedPage = data.pageByBook[bookId] ?? COVER;
+  const postCount = data.posts.filter((p) => p.bookId === bookId).length;
+  const base = `${storedPage}:${postCount}`;
+  const [view, setView] = useState({ page: COVER, base });
+  const page = view.base === base ? view.page : storedPage;
+  const go = (p: number) => setView({ page: p, base });
+
+  const [barOpen, setBarOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [area, setArea] = useState({ w: 0, h: 0 });
 
+  const bookPosts = useMemo(() => data.posts.filter((p) => p.bookId === bookId), [data.posts, bookId]);
+  const postPages = useMemo(() => [...new Set(bookPosts.map((p) => p.page))].sort((a, b) => a - b), [bookPosts]);
+  const pagePosts = useMemo(() => bookPosts.filter((p) => p.page === page), [bookPosts, page]);
+
   // 슬라이더를 움직이는 동안에는 저장을 미룬다
   useEffect(() => {
-    if (!draft || draft.page === draft.base) return;
-    const t = setTimeout(() => setPage(bookId, draft.page), 400);
+    if (view.page <= 0 || view.page === storedPage) return;
+    const t = setTimeout(() => setPage(bookId, view.page), 400);
     return () => clearTimeout(t);
-  }, [draft, bookId, setPage]);
+  }, [view, storedPage, bookId, setPage]);
 
-  const total = book?.totalPages ?? 1;
-  const latest = useLatest({ page, setLocalPage, total });
+  const latest = useLatest({ page, postPages, go });
   const [swipe] = useState(() =>
     PanResponder.create({
       onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 18 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
       onPanResponderRelease: (_, g) => {
-        const { page: cur, setLocalPage: go, total: t } = latest.current;
-        if (g.dx < -50) go(Math.min(t, cur + 1));
-        else if (g.dx > 50) go(Math.max(1, cur - 1));
+        const { page: cur, postPages: pages, go: move } = latest.current;
+        if (cur <= 0 || !pages.length) return;
+        const i = pages.indexOf(cur);
+        if (g.dx < -50 && i < pages.length - 1) move(pages[i + 1]);
+        else if (g.dx > 50) move(i > 0 ? pages[i - 1] : COVER);
       },
     }),
   );
 
-  const posts = useMemo(() => data.posts.filter((p) => p.bookId === bookId && p.page === page), [data.posts, bookId, page]);
-
-  if (!book) {
+  if (!book || !circle) {
     return (
-      <View style={{ flex: 1 }}>
+      <Paper>
         <TopBar title="게시판" />
         <Txt style={{ padding: 16 }}>책을 찾을 수 없어요.</Txt>
+      </Paper>
+    );
+  }
+
+  // 자기 차례에 읽은 책만 볼 수 있다
+  if (me && !hasRead(circle, book, me)) {
+    return (
+      <View style={styles.screen}>
+        <TopBar tone="main" title={book.title} />
+        <View style={styles.locked}>
+          <Icon name="close" size={36} color={colors.white2} />
+          <Txt variant="headerBold" color={colors.white2} style={{ textAlign: 'center' }}>
+            아직 읽지 않은 책입니다.
+          </Txt>
+          <Txt variant="small" color={colors.white2} style={{ textAlign: 'center', opacity: 0.8 }}>
+            {'자기 차례에 이 책을 읽고 나면\n게시판을 볼 수 있어요.'}
+          </Txt>
+        </View>
       </View>
     );
   }
 
-  const panelHeight = 92 + insets.bottom;
+  const onCover = page === COVER;
+  const isEmpty = page === EMPTY;
+  const panelHeight = onCover ? 0 : (barOpen ? 104 : 52) + insets.bottom;
+
+  const openFromCover = () => go(postPages[0] ?? EMPTY);
+
   const openWriter = (type: PostType) => {
     setMenuOpen(false);
     if (type === 'question' || type === 'link') {
       notify(`${type === 'question' ? '질문' : '링크'} 작성은 다음 단계에서 추가돼요. 지금은 댓글·투표를 작성할 수 있어요.`);
       return;
     }
-    router.push({ pathname: '/write/[bookId]', params: { bookId, type, page: page > 1 ? String(page) : '' } });
+    router.push({ pathname: '/write/[bookId]', params: { bookId, type, page: page > 0 ? String(page) : '' } });
   };
 
   return (
@@ -90,26 +131,29 @@ export default function BoardScreen() {
       </View>
 
       <View
-        style={[styles.pageArea, { marginBottom: panelHeight - 20 }]}
+        style={[styles.pageArea, { marginBottom: onCover ? 60 : panelHeight - 20 }]}
         onLayout={(e: LayoutChangeEvent) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
         {...swipe.panHandlers}
       >
         {area.w > 0 && (
           <BookPage
             book={book}
+            variant={onCover ? 'cover' : 'page'}
             page={page}
-            posts={posts}
+            posts={pagePosts}
             width={area.w - 31 * s}
             height={area.h}
             scale={s}
+            onPressCover={openFromCover}
             onPressPost={(p) => router.push(`/post/${p.id}`)}
+            emptyHint={isEmpty ? '아직 남겨진 게시물이 없어요.\n오른쪽 아래 + 버튼으로\n첫 댓글을 작성해보세요!' : undefined}
           />
         )}
       </View>
 
       {menuOpen && <Pressable style={StyleSheet.absoluteFill} onPress={() => setMenuOpen(false)} accessibilityLabel="메뉴 닫기" />}
 
-      <View style={[styles.fabArea, { right: 16 * s, bottom: panelHeight + 13 * s }]} pointerEvents="box-none">
+      <View style={[styles.fabArea, { right: 16 * s, bottom: (onCover ? 40 + insets.bottom : panelHeight) + 13 * s }]} pointerEvents="box-none">
         {menuOpen &&
           MENU.map((m) => (
             <Pressable
@@ -137,17 +181,46 @@ export default function BoardScreen() {
         </Pressable>
       </View>
 
-      <View style={[styles.panel, { height: panelHeight, paddingBottom: insets.bottom }]}>
-        <PageSlider page={page} total={total} onChange={setLocalPage} />
-      </View>
+      {!onCover && (
+        <View style={[styles.panel, { height: panelHeight, paddingBottom: insets.bottom }]}>
+          <Pressable
+            onPress={() => setBarOpen((v) => !v)}
+            style={styles.panelHandle}
+            accessibilityRole="button"
+            accessibilityLabel={barOpen ? '페이지 이동 바 내리기' : '페이지 이동 바 올리기'}
+          >
+            <View style={styles.grabber} />
+            {!barOpen && (
+              <View style={styles.collapsedRow}>
+                <Txt variant="smallBold" color={colors.ink} style={{ opacity: 0.7, letterSpacing: 0.84 }}>
+                  {isEmpty ? `게시물 없음 · ${book.totalPages}쪽` : `${page}/${book.totalPages}`}
+                </Txt>
+                <Icon name="chevron-up" size={20} color={colors.gray} />
+              </View>
+            )}
+          </Pressable>
+          {barOpen && (
+            <View style={styles.sliderWrap}>
+              {postPages.length > 0 ? (
+                <PageSlider page={Math.max(page, postPages[0])} total={book.totalPages} stops={postPages} onChange={go} />
+              ) : (
+                <Txt variant="small" color={colors.gray}>
+                  게시물이 달린 페이지가 생기면 여기서 이동할 수 있어요.
+                </Txt>
+              )}
+            </View>
+          )}
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.main },
-  filterRow: { height: 83 - 60 + 40, alignItems: 'flex-end', justifyContent: 'center', paddingHorizontal: 16, paddingBottom: 8 },
-  pageArea: { flex: 1, paddingLeft: 16, marginTop: 0 },
+  filterRow: { height: 63, alignItems: 'flex-end', justifyContent: 'center', paddingHorizontal: 16, paddingBottom: 8 },
+  pageArea: { flex: 1, paddingLeft: 16 },
+  locked: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingBottom: 80 },
   fabArea: { position: 'absolute', alignItems: 'flex-end', gap: 11 },
   pill: {
     flexDirection: 'row',
@@ -167,9 +240,12 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     backgroundColor: colors.white2,
-    paddingHorizontal: 17,
-    paddingTop: 26,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
     ...shadow.panel,
   },
-  label: { fontFamily: fonts.bold },
+  panelHandle: { paddingTop: 8, paddingHorizontal: 17, minHeight: 44 },
+  grabber: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.grayMid },
+  collapsedRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
+  sliderWrap: { paddingHorizontal: 17 },
 });

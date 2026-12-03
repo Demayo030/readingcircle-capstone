@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, type ReactNode } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { colors, DESIGN_WIDTH } from '@/theme/tokens';
@@ -13,8 +13,38 @@ const FrameContext = createContext({ width: DESIGN_WIDTH, height: 932 });
 const PHONE = { width: 430, height: 932 };
 const DESKTOP_BREAKPOINT = 600;
 
+/**
+ * 모바일 웹(특히 아이폰 사파리)은 입력창에 포커스가 가면 문서 전체를 위로 밀어 올리고,
+ * 키보드를 내려도 되돌리지 않는 경우가 있다. 키보드가 닫히면 스크롤을 원위치로 돌린다.
+ */
+function useWebKeyboardReset() {
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const reset = () => {
+      const active = document.activeElement;
+      const typing = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA');
+      if (!typing) window.scrollTo(0, 0);
+    };
+    const onFocusOut = () => setTimeout(reset, 80);
+    const vv = window.visualViewport;
+    let lastHeight = vv?.height ?? window.innerHeight;
+    const onViewport = () => {
+      const h = vv?.height ?? window.innerHeight;
+      if (h > lastHeight + 80) reset(); // 키보드가 내려감
+      lastHeight = h;
+    };
+    document.addEventListener('focusout', onFocusOut);
+    vv?.addEventListener('resize', onViewport);
+    return () => {
+      document.removeEventListener('focusout', onFocusOut);
+      vv?.removeEventListener('resize', onViewport);
+    };
+  }, []);
+}
+
 export function AppFrame({ children }: { children: ReactNode }) {
   const win = useWindowDimensions();
+  useWebKeyboardReset();
   const desktop = Platform.OS === 'web' && win.width >= DESKTOP_BREAKPOINT;
 
   if (!desktop) {

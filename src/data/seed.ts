@@ -5,7 +5,7 @@ import type { AppData, Book, Circle, Member, MemberId, Post, Reply } from './typ
  * Figma 게시판 플로우 1·2의 문구를 그대로 사용했다.
  */
 
-export const DATA_VERSION = 1;
+export const DATA_VERSION = 2;
 
 export const members: Member[] = [
   { id: 'yewon', name: '예원', color: '#35438B', isAdmin: true },
@@ -17,11 +17,12 @@ export const members: Member[] = [
 export const memberById = (id: MemberId) => members.find((m) => m.id === id)!;
 
 // 쪽수는 예시 값(혼모노 342쪽은 Figma 기준)
+// holders: 1차 → 4차 순서. 책은 매 차수 시계방향(위 → 오른쪽 → 아래 → 왼쪽)으로 다음 멤버에게 넘어간다.
 export const books: Book[] = [
-  { id: 'pyeonuijeom', title: '불편한 편의점', author: '김호연', totalPages: 268, cover: 'pyeonuijeom', holderId: 'yewon' },
-  { id: '7nyeon', title: '7년의 밤', author: '정유정', totalPages: 523, cover: '7nyeon', holderId: 'jisu' },
-  { id: 'geupryu', title: '급류', author: '정대건', totalPages: 300, cover: 'geupryu', holderId: 'hwayeon' },
-  { id: 'honmono', title: '혼모노', author: '성해나', totalPages: 342, cover: 'honmono', holderId: 'minji' },
+  { id: 'honmono', title: '혼모노', author: '성해나', totalPages: 342, cover: 'honmono', holders: ['yewon', 'jisu', 'hwayeon', 'minji'] },
+  { id: 'pyeonuijeom', title: '불편한 편의점', author: '김호연', totalPages: 268, cover: 'pyeonuijeom', holders: ['jisu', 'hwayeon', 'minji', 'yewon'] },
+  { id: '7nyeon', title: '7년의 밤', author: '정유정', totalPages: 523, cover: '7nyeon', holders: ['hwayeon', 'minji', 'yewon', 'jisu'] },
+  { id: 'geupryu', title: '급류', author: '정대건', totalPages: 300, cover: 'geupryu', holders: ['minji', 'yewon', 'jisu', 'hwayeon'] },
 ];
 
 export const bookById = (id: string) => books.find((b) => b.id === id);
@@ -31,11 +32,21 @@ export const circles: Circle[] = [
     id: 'maeumbap',
     name: '마음밥',
     date: '2026.09.30',
-    round: 4,
+    round: 3,
     memberIds: ['yewon', 'jisu', 'hwayeon', 'minji'],
-    bookIds: ['pyeonuijeom', '7nyeon', 'geupryu', 'honmono'],
+    bookIds: ['honmono', 'pyeonuijeom', '7nyeon', 'geupryu'],
   },
 ];
+
+/** 이번 차수에 이 멤버가 들고 있는 책 */
+export const bookHeldBy = (circle: Circle, memberId: MemberId) =>
+  books.find((b) => circle.bookIds.includes(b.id) && b.holders[circle.round - 1] === memberId);
+
+/** 자기 차례에 이미 읽었거나 지금 읽고 있는 책인지 */
+export const hasRead = (circle: Circle, book: Book, memberId: MemberId) =>
+  book.holders.slice(0, circle.round).includes(memberId);
+
+export const circleOfBook = (bookId: string) => circles.find((c) => c.bookIds.includes(bookId));
 
 const posts: Post[] = [
   // ── 혼모노 p.120 (Figma 1:2188 화면 그대로) ──
@@ -61,6 +72,7 @@ const posts: Post[] = [
     emotion: 'angry',
     title: '이 장면 너무 답답해',
     body: '왜 아무도 말리지 않는 거야… 읽다가 책 덮을 뻔했어',
+    image: { kind: 'asset', key: 'honmono-p120-b' },
     sticker: { x: 0.19, y: 0.155, rotate: -15.3 },
     createdAt: '2026.09.03',
   },
@@ -73,6 +85,7 @@ const posts: Post[] = [
     emotion: 'frustrated',
     title: '여기서 한숨 나옴',
     body: '어른들 대화가 진짜 숨 막힌다',
+    image: { kind: 'asset', key: 'honmono-p120-c' },
     sticker: { x: 0.72, y: 0.33, rotate: -9 },
     createdAt: '2026.09.04',
   },
@@ -128,20 +141,9 @@ const posts: Post[] = [
     emotion: 'angry',
     title: '참다참다 하다',
     body: '이 부분에서 진짜 화났었다',
+    image: { kind: 'asset', key: 'honmono-p120-a' },
     sticker: { x: 0.3, y: 0.3, rotate: -8 },
     createdAt: '2026.08.24',
-  },
-  {
-    id: 'p-minji-45',
-    bookId: 'honmono',
-    page: 45,
-    type: 'comment',
-    authorId: 'minji',
-    emotion: 'fun',
-    title: '첫 장부터 웃기다',
-    body: '대사 하나하나가 너무 웃겨서 소리 내서 읽음',
-    sticker: { x: 0.62, y: 0.6, rotate: 12 },
-    createdAt: '2026.08.20',
   },
   {
     id: 'p-hwayeon-200',
@@ -152,6 +154,7 @@ const posts: Post[] = [
     emotion: 'sad',
     title: '여기서 울었어',
     body: '마지막 문장 읽고 한참 멍하니 있었다',
+    image: { kind: 'asset', key: 'honmono-p120-b' },
     sticker: { x: 0.45, y: 0.45, rotate: -6 },
     createdAt: '2026.09.10',
   },
@@ -186,6 +189,6 @@ export function createSeedData(): AppData {
     currentUserId: null,
     posts: posts.map((p) => ({ ...p, options: p.options?.map((o) => ({ ...o, voterIds: [...o.voterIds] })) })),
     replies: [...replies],
-    pageByBook: { honmono: 1 },
+    pageByBook: {},
   };
 }
