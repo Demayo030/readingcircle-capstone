@@ -1,14 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import {
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  type ScrollViewInstance,
-} from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { coverImages } from '@/data/assets';
@@ -16,6 +6,8 @@ import type { Book, Member } from '@/data/types';
 import { colors, fonts, shadow } from '@/theme/tokens';
 import { Icon } from './Icon';
 import { Txt } from './Txt';
+
+export { Carousel } from './Carousel';
 
 /**
  * 리포트 작성(리포트 플로우 1:7034) 화면 조각들.
@@ -99,64 +91,6 @@ export function Stars({
         );
       })}
     </View>
-  );
-}
-
-// ── 가로 캐러셀 (가운데 온 항목이 선택됨) ──
-export function Carousel<T extends { id: string }>({
-  items,
-  index,
-  onIndex,
-  width,
-  itemWidth,
-  gap,
-  renderItem,
-}: {
-  items: T[];
-  index: number;
-  onIndex: (i: number) => void;
-  width: number;
-  itemWidth: number;
-  gap: number;
-  renderItem: (item: T, active: boolean) => ReactNode;
-}) {
-  const ref = useRef<ScrollViewInstance>(null);
-  const step = itemWidth + gap;
-  const [first] = useState(index);
-
-  useEffect(() => {
-    if (first > 0) setTimeout(() => ref.current?.scrollTo({ x: first * step, animated: false }), 0);
-  }, [first, step]);
-
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const i = Math.round(e.nativeEvent.contentOffset.x / step);
-    const clamped = Math.max(0, Math.min(items.length - 1, i));
-    if (clamped !== index) onIndex(clamped);
-  };
-
-  return (
-    <ScrollView
-      ref={ref}
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      snapToInterval={step}
-      decelerationRate="fast"
-      disableIntervalMomentum
-      onScroll={onScroll}
-      scrollEventThrottle={16}
-      contentContainerStyle={{ paddingHorizontal: (width - itemWidth) / 2, gap, paddingTop: 10, paddingBottom: 18 }}
-    >
-      {items.map((it, i) => (
-        <Pressable
-          key={it.id}
-          onPress={() => ref.current?.scrollTo({ x: i * step, animated: true })}
-          accessibilityRole="button"
-          accessibilityState={{ selected: i === index }}
-        >
-          {renderItem(it, i === index)}
-        </Pressable>
-      ))}
-    </ScrollView>
   );
 }
 

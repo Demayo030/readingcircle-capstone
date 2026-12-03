@@ -12,6 +12,7 @@ import { Paper } from '@/components/Paper';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
 import { bookById, circleOfBook, hasRead } from '@/data/seed';
+import { useReports } from '@/data/reportStore';
 import { useMe, useStore } from '@/data/store';
 import type { PostType } from '@/data/types';
 import { useLatest } from '@/hooks/useLatest';
@@ -41,6 +42,8 @@ export default function BoardScreen() {
   const { data, setPage } = useStore();
   const s = useScale();
   const insets = useSafeAreaInsets();
+  // 종료된 교환독서(아카이브룸)의 게시판은 읽기 전용
+  const archived = !!useReports().reports[circle?.id ?? ''];
 
   // 글을 쓰고 돌아오면 store의 페이지가 바뀌므로 그 페이지로 이동한다.
   const storedPage = data.pageByBook[bookId] ?? COVER;
@@ -153,7 +156,7 @@ export default function BoardScreen() {
 
       {menuOpen && <Pressable style={StyleSheet.absoluteFill} onPress={() => setMenuOpen(false)} accessibilityLabel="메뉴 닫기" />}
 
-      <View style={[styles.fabArea, { right: 16 * s, bottom: (onCover ? 40 + insets.bottom : panelHeight) + 13 * s }]} pointerEvents="box-none">
+      {!archived && <View style={[styles.fabArea, { right: 16 * s, bottom: (onCover ? 40 + insets.bottom : panelHeight) + 13 * s }]} pointerEvents="box-none">
         {menuOpen &&
           MENU.map((m) => (
             <Pressable
@@ -179,7 +182,7 @@ export default function BoardScreen() {
             <Icon name="plus" size={44 * s} color={colors.ink} strokeWidth={1.4} />
           </View>
         </Pressable>
-      </View>
+      </View>}
 
       {!onCover && (
         <View style={[styles.panel, { height: panelHeight, paddingBottom: insets.bottom }]}>

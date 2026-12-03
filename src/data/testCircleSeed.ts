@@ -69,6 +69,21 @@ const extraPosts: Post[] = [
   createdAt: `2026.10.${String(5 + i * 2).padStart(2, '0')}`,
 }));
 
+const extraReplies: Reply[] = (
+  [
+    ['t-extra-1', 'hwayeon', '나도 여기서 빵 터짐ㅋㅋ'],
+    ['t-extra-1', 'minji', '독고 씨 최고'],
+    ['t-extra-1', 'yewon', '말투 따라 하게 된다'],
+    ['t-extra-2', 'jisu', '나도 울컥했어'],
+    ['t-extra-3', 'yewon', '난 시현이!'],
+    ['t-extra-3', 'minji', '오 여사님 인정'],
+    ['t-extra-6', 'hwayeon', '이건 진짜 용서 안 됨'],
+    ['t-extra-6', 'jisu', '다시 읽어도 화나'],
+    ['t-extra-9', 'yewon', '나도 열린 결말 좋아'],
+    ['t-extra-9', 'jisu', '난 좀 더 보여줬으면 했어'],
+  ] as [string, MemberId, string][]
+).map(([postId, authorId, text], i) => ({ id: `${postId}-r${i}`, postId, authorId, text, createdAt: '2026.10.20' }));
+
 /** 마음밥 예시 게시물·답글에서 더미 서클용 게시물·답글을 만든다 */
 export function makeTestCircleData(posts: Post[], replies: Reply[]) {
   const copied = posts
@@ -77,5 +92,5 @@ export function makeTestCircleData(posts: Post[], replies: Reply[]) {
   const copiedReplies = replies
     .filter((r) => HONMONO_COPY[r.postId])
     .map((r) => ({ ...r, id: `t-${r.id}`, postId: `t-${r.postId}` }));
-  return { posts: [...copied, ...extraPosts], replies: copiedReplies };
+  return { posts: [...copied, ...extraPosts], replies: [...copiedReplies, ...extraReplies] };
 }

@@ -5,22 +5,20 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ArchiveCard, TypeTabs, type ArchiveTab } from '@/components/ArchiveParts';
 import { useFrame, useScale } from '@/components/Frame';
-import { Icon } from '@/components/Icon';
 import { Paper } from '@/components/Paper';
-import { AvatarBlock, PageBadge, PostPhoto, ReplyList, TYPE_LABEL, TypeChip } from '@/components/PostParts';
 import { Carousel, CoverCard, MemberCard, Stars, StepHeading, WideButton } from '@/components/ReportParts';
 import { ReportTicket } from '@/components/ReportTicket';
-import { FaceSticker } from '@/components/Sticker';
 import { TopBar, TopBarAction } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
-import { coverImages, imageSource, images } from '@/data/assets';
+import { coverImages, images } from '@/data/assets';
 import { type BookReview, useReports } from '@/data/reportStore';
+import { sampleReports } from '@/data/reportSamples';
 import { bookById, circles, memberById } from '@/data/seed';
 import { useMe, useStore } from '@/data/store';
-import type { Book, Post } from '@/data/types';
+import type { Book } from '@/data/types';
 import { colors, fonts, shadow } from '@/theme/tokens';
 
-type Step = 'intro' | 'best' | 'worst' | 'reviews' | 'review' | 'reader' | 'post' | 'postView' | 'ticket' | 'done';
+type Step = 'intro' | 'best' | 'worst' | 'reviews' | 'review' | 'reader' | 'post' | 'ticket' | 'done';
 
 const ORDER: Step[] = ['intro', 'best', 'worst', 'reviews', 'reader', 'post', 'ticket', 'done'];
 
@@ -50,7 +48,6 @@ export default function ReportScreen() {
   const [readerIdx, setReaderIdx] = useState(0);
   const [postBookIdx, setPostBookIdx] = useState(0);
   const [postTab, setPostTab] = useState<ArchiveTab>('all');
-  const [pending, setPending] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
@@ -65,8 +62,7 @@ export default function ReportScreen() {
   }
 
   const bestBook = books[bestIdx];
-  const worstBooks = books.filter((b) => b.id !== bestBook.id);
-  const worstBook = worstBooks[Math.min(worstIdx, worstBooks.length - 1)];
+  const worstBook = books[worstIdx];
   const reviewBook = books[reviewIdx];
   const doneCount = books.filter((b) => reviews[b.id]).length;
   const reader = others[readerIdx];
@@ -77,12 +73,10 @@ export default function ReportScreen() {
     (p) => p.authorId === reader?.id && p.bookId === postBook?.id && (postTab === 'all' || p.type === postTab),
   );
   const pickedPost = data.posts.find((p) => p.id === picked);
-  const viewPost = data.posts.find((p) => p.id === pending);
 
   const go = (next: Step) => setStep(next);
   const back = () => {
     if (step === 'review') return go('reviews');
-    if (step === 'postView') return go('post');
     const i = ORDER.indexOf(step);
     if (i <= 0) return router.back();
     go(ORDER[i - 1]);
@@ -90,10 +84,7 @@ export default function ReportScreen() {
 
   const chooseReader = (i: number) => {
     setReaderIdx(i);
-    if (i !== readerIdx) {
-      setPicked(null);
-      setPending(null);
-    }
+    if (i !== readerIdx) setPicked(null);
   };
 
   const submit = () => {
@@ -103,7 +94,7 @@ export default function ReportScreen() {
       worstBookId: worstBook.id,
       reviews,
       bestReader: { memberId: reader.id, postId: pickedPost.id, rating, comment: comment.trim() },
-    });
+    }, sampleReports(circle.id));
     go('done');
   };
 
@@ -143,7 +134,6 @@ export default function ReportScreen() {
   // ── 베스트북 / 워스트북 (1:7334, 1:7825) ──
   if (step === 'best' || step === 'worst') {
     const best = step === 'best';
-    const list = best ? books : worstBooks;
     return (
       <Paper>
         {bar(next('다음', true, () => go(best ? 'worst' : 'reviews')))}
@@ -156,8 +146,8 @@ export default function ReportScreen() {
           <View style={{ marginTop: 50 * s }}>
             <Carousel
               key={step}
-              items={list}
-              index={best ? bestIdx : Math.min(worstIdx, list.length - 1)}
+              items={books}
+              index={best ? bestIdx : worstIdx}
               onIndex={best ? setBestIdx : setWorstIdx}
               width={width}
               itemWidth={264 * s}
@@ -269,38 +259,12 @@ export default function ReportScreen() {
     );
   }
 
-  // ── 베스트리더 게시물 보기 (6:10014) ──
-  if (step === 'postView' && viewPost) {
-    return (
-      <Paper>
-        <TopBar
-          onBack={back}
-          right={
-            <Pressable
-              onPress={() => {
-                setPicked(viewPost.id);
-                setPending(null);
-                go('post');
-              }}
-              hitSlop={12}
-              accessibilityRole="button"
-              accessibilityLabel="이 게시물 선택"
-            >
-              <Icon name="check" size={30} color={colors.black} />
-            </Pressable>
-          }
-        />
-        <PostPreview post={viewPost} replies={data.replies.filter((r) => r.postId === viewPost.id)} bottom={insets.bottom} />
-      </Paper>
-    );
-  }
-
   // ── 베스트리더: 게시물 고르기 (1:7414 ~ 6:9738) ──
-  if (step === 'post' || step === 'postView') {
+  if (step === 'post') {
     return (
       <Paper>
         {bar(next('다음', !!picked, () => go('ticket')))}
-        <ScrollView contentContainerStyle={{ paddingBottom: (pending ? 110 : 32) + insets.bottom }}>
+        <ScrollView contentContainerStyle={{ paddingBottom: 32 + insets.bottom }}>
           <StepHeading icon="award" label="베스트리더 어워드" title={'해당 멤버가 남긴 가장 인상 깊은\n게시물을 선택해주세요.'} />
           <View style={[styles.bookRow, { marginTop: 34 * s, gap: 10 * s }]}>
             {books.map((b, i) => (
@@ -322,27 +286,14 @@ export default function ReportScreen() {
                   post={p}
                   replyCount={replyCount(p.id)}
                   s={s}
-                  selected={pending ? p.id === pending : p.id === picked}
+                  selected={p.id === picked}
                   checked={p.id === picked}
-                  onPress={() => setPending((cur) => (cur === p.id ? null : p.id))}
+                  onPress={() => setPicked((cur) => (cur === p.id ? null : p.id))}
                 />
               ))
             )}
           </View>
         </ScrollView>
-        {pending && (
-          <View style={[styles.bottomBar, { paddingBottom: 14 + insets.bottom }]}>
-            <WideButton label="게시물 보러가기" variant="soft" onPress={() => go('postView')} style={{ flex: 1, height: 54 }} />
-            <WideButton
-              label="선택하기"
-              onPress={() => {
-                setPicked(pending);
-                setPending(null);
-              }}
-              style={{ flex: 1, height: 54 }}
-            />
-          </View>
-        )}
       </Paper>
     );
   }
@@ -403,34 +354,6 @@ function BookThumb({ book, active, s, onPress }: { book: Book; active: boolean; 
   );
 }
 
-/** 게시물 보기(읽기 전용). post/[postId]와 같은 구성에서 답글 입력만 뺐다. */
-function PostPreview({ post, replies, bottom }: { post: Post; replies: ReturnType<typeof useStore>['data']['replies']; bottom: number }) {
-  return (
-    <ScrollView contentContainerStyle={[styles.preview, { paddingBottom: 32 + bottom }]}>
-      <TypeChip label={TYPE_LABEL[post.type]} />
-      <View style={{ marginTop: 22 }}>
-        <AvatarBlock memberId={post.authorId} date={post.createdAt} />
-      </View>
-      <View style={[styles.previewTitle, post.type === 'comment' ? { marginTop: 18, marginLeft: -7 } : { marginTop: 32 }]}>
-        {post.type === 'comment' && post.emotion && (
-          <FaceSticker color={memberById(post.authorId).color} emotion={post.emotion} size={52} />
-        )}
-        <Txt variant="title" style={{ flexShrink: 1, marginRight: 6 }}>
-          {post.title}{' '}
-        </Txt>
-        <PageBadge page={post.page} />
-      </View>
-      <View style={{ marginTop: 18, gap: 24 }}>
-        {post.image && <PostPhoto source={imageSource(post.image)} height={85} />}
-        {post.commentImage && <PostPhoto source={imageSource(post.commentImage)} height={252} />}
-        <Txt variant="body">{post.body}</Txt>
-      </View>
-      <View style={styles.previewDivider} />
-      <ReplyList replies={replies} post={post} />
-    </ScrollView>
-  );
-}
-
 const styles = StyleSheet.create({
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 60, paddingHorizontal: 16 },
   centerText: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 27, textAlign: 'center', color: colors.black },
@@ -458,20 +381,4 @@ const styles = StyleSheet.create({
   bookRow: { flexDirection: 'row', justifyContent: 'center' },
   thumb: { borderRadius: 4, padding: 2 },
   thumbOn: { backgroundColor: colors.white2, borderWidth: 1.5, borderColor: colors.main },
-  bottomBar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    flexDirection: 'row',
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    backgroundColor: colors.white2,
-    borderTopWidth: 0.8,
-    borderTopColor: colors.grayMid,
-  },
-  preview: { paddingHorizontal: 16, paddingTop: 27 },
-  previewTitle: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4 },
-  previewDivider: { height: 0.8, backgroundColor: colors.grayMid, marginHorizontal: -16, marginTop: 40, marginBottom: 20 },
 });

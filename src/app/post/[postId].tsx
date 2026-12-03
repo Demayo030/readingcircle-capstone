@@ -9,7 +9,8 @@ import { FaceSticker } from '@/components/Sticker';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
 import { imageSource } from '@/data/assets';
-import { memberById } from '@/data/seed';
+import { useReports } from '@/data/reportStore';
+import { circleOfBook, memberById } from '@/data/seed';
 import { useMe, useStore } from '@/data/store';
 import type { Post } from '@/data/types';
 import { colors, radius } from '@/theme/tokens';
@@ -21,6 +22,9 @@ export default function PostScreen() {
   const me = useMe();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const post = data.posts.find((p) => p.id === postId);
+  // 종료된 교환독서(아카이브룸)의 게시물은 읽기 전용
+  const { reports } = useReports();
+  const archived = !!post && !!reports[circleOfBook(post.bookId)?.id ?? ''];
 
   if (!post) {
     return (
@@ -78,12 +82,12 @@ export default function PostScreen() {
           <View style={styles.divider} />
           <ReplyList replies={replies} post={post} />
         </ScrollView>
-        <ReplyInput
+        {!archived && <ReplyInput
           onSend={(text) => {
             addReply(post.id, text);
             setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
           }}
-        />
+        />}
       </KeyboardAvoidingView>
     </Paper>
   );

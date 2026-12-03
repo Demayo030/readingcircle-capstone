@@ -21,16 +21,20 @@ export function ReportTicket({
   comment,
   onComment,
   s,
+  notchColor = colors.paper,
 }: {
   to: MemberId;
   from: MemberId;
   book: Book;
   post: Post;
   rating: number;
-  onRating: (v: number) => void;
+  /** 없으면 읽기 전용 (리포트 확인의 베스트리더 티켓) */
+  onRating?: (v: number) => void;
   comment: string;
-  onComment: (t: string) => void;
+  onComment?: (t: string) => void;
   s: number;
+  /** 톱니 구멍 색 = 티켓 뒤 배경색 */
+  notchColor?: string;
 }) {
   const W = 264 * s;
   const H = 496 * s;
@@ -48,7 +52,7 @@ export function ReportTicket({
         return [-notch / 2, W - notch / 2].map((left) => (
           <View
             key={`${i}-${left}`}
-            style={[styles.notch, { width: notch, height: notch, borderRadius: notch / 2, top, left }]}
+            style={[styles.notch, { width: notch, height: notch, borderRadius: notch / 2, top, left, backgroundColor: notchColor }]}
           />
         ));
       })}
@@ -122,6 +126,7 @@ export function ReportTicket({
             <Txt style={styles.small} color={inner}>
               Comment
             </Txt>
+            {onComment ? (
             <TextInput
               value={comment}
               onChangeText={(t) => onComment(t.slice(0, 80))}
@@ -130,6 +135,11 @@ export function ReportTicket({
               multiline
               style={[styles.input, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
             />
+            ) : (
+              <Txt style={styles.input} color={inner}>
+                {comment}
+              </Txt>
+            )}
           </View>
         </View>
 

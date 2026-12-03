@@ -1,15 +1,18 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Carousel } from '@/components/Carousel';
 import { useFrame, useScale } from '@/components/Frame';
 import { Icon } from '@/components/Icon';
 import { notify } from '@/components/notify';
 import { Paper } from '@/components/Paper';
+import { ArrivalPopup } from '@/components/ReportView';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
 import { coverImages, images } from '@/data/assets';
-import { circleStatus, useReports } from '@/data/reportStore';
+import { circleStatus, reportReady, useReports } from '@/data/reportStore';
 import { bookById, circles, memberById } from '@/data/seed';
 import { useMe, useStore } from '@/data/store';
 import type { Circle } from '@/data/types';
@@ -24,14 +27,16 @@ export default function Home() {
   const s = Math.min(sw, (height - insets.top - insets.bottom - 60 - 92 - 24) / 717);
   const me = useMe();
   const { logout } = useStore();
-  const { reports } = useReports();
+  const { reports, markSeen } = useReports();
+  // 리포트가 도착했는데 아직 팝업을 안 본 서클 (리포트확인1)
+  const arrived = circles.find((c) => me && reportReady(reports[c.id], c.memberIds) && !reports[c.id]?.seen?.includes(me));
   const { width } = useFrame();
   // 리포트까지 제출한 서클은 홈에서 빠지고 완료된 교환독서로 간다
   const visible = circles.filter((c) => circleStatus(reports, c.id, me) !== 'submitted');
 
   const coverW = 316 * s;
   const gap = 37 * s;
-  const side = (width - coverW) / 2;
+  const [index, setIndex] = useState(0);
 
   return (
     <Paper>
@@ -66,23 +71,26 @@ export default function Home() {
           </View>
         </View>
 
-        {/* 진행 중인 교환독서가 여러 개면 옆으로 넘긴다 */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          snapToInterval={coverW + gap}
-          decelerationRate="fast"
-          disableIntervalMomentum
-          contentContainerStyle={{ paddingHorizontal: side, gap, marginTop: 68 * s }}
-        >
-          {visible.map((c) => (
-            <CircleCard key={c.id} circle={c} s={s} alert={circleStatus(reports, c.id, me) === 'needsReport'} />
-          ))}
-        </ScrollView>
+        {/* 진행 중인 교환독서가 여러 개면 옆으로 넘긴다 (손을 떼면 가운데에 딱 멈춤) */}
+        <View style={{ marginTop: 58 * s }}>
+          <Carousel
+            items={visible}
+            index={Math.min(index, Math.max(0, visible.length - 1))}
+            onIndex={setIndex}
+            width={width}
+            itemWidth={coverW}
+            gap={gap}
+            onPressActive={(c) => router.push(circleStatus(reports, c.id, me) === 'needsReport' ? `/report/${c.id}` : `/circle/${c.id}`)}
+            itemLabel={(c) =>
+              `${c.name} 서클 열기${circleStatus(reports, c.id, me) === 'needsReport' ? ', 교환독서가 종료되어 리포트 작성이 필요해요' : ''}`
+            }
+            renderItem={(c) => <CircleCard circle={c} s={s} alert={circleStatus(reports, c.id, me) === 'needsReport'} />}
+          />
+        </View>
       </ScrollView>
 
       <Pressable
-        onPress={() => notify('완료된 교환독서는 다음 단계에서 연결돼요.')}
+        onPress={() => router.push('/completed')}
         style={[styles.sheet, { paddingBottom: insets.bottom + 22, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet }]}
         accessibilityRole="button"
         accessibilityLabel="완료된 교환독서 확인"
@@ -92,6 +100,17 @@ export default function Home() {
           {'스와이프하여\n완료된 교환독서 확인'}
         </Txt>
       </Pressable>
+
+      {arrived && me && (
+        <ArrivalPopup
+          circle={arrived}
+          onClose={() => markSeen(arrived.id, me)}
+          onConfirm={() => {
+            markSeen(arrived.id, me);
+            router.push('/completed');
+          }}
+        />
+      )}
     </Paper>
   );
 }
@@ -103,12 +122,7 @@ function CircleCard({ circle, s, alert }: { circle: Circle; s: number; alert: bo
   const mini = { w: 57 * s, h: 80 * s };
   const dot = 18 * s;
   return (
-    <Pressable
-      onPress={() => router.push(alert ? `/report/${circle.id}` : `/circle/${circle.id}`)}
-      style={({ pressed }) => [styles.coverWrap, { width: coverW }, pressed && { opacity: 0.9 }]}
-      accessibilityRole="button"
-      accessibilityLabel={`${circle.name} 서클 열기${alert ? ', 교환독서가 종료되어 리포트 작성이 필요해요' : ''}`}
-    >
+    <View style={[styles.coverWrap, { width: coverW }]}>
       <View style={[shadow.cover, { width: coverW, height: coverH, backgroundColor: '#fff' }]}>
         <Image source={images.circleCover} style={{ width: coverW, height: coverH }} resizeMode="cover" />
         <View
@@ -158,7 +172,7 @@ function CircleCard({ circle, s, alert }: { circle: Circle; s: number; alert: bo
           />
         ))}
       </View>
-    </Pressable>
+    </View>
   );
 }
 
