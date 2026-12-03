@@ -33,6 +33,10 @@ export interface Circle {
   /** 사이클 자리 순서(위 → 오른쪽 → 아래 → 왼쪽). 멤버 자리는 고정, 책이 시계방향으로 넘어간다. */
   memberIds: MemberId[];
   bookIds: string[];
+  /** 마지막 차수까지 다 읽었고 교환일도 지나서, 관리자가 교환독서를 종료할 수 있는 상태 */
+  readingDone?: boolean;
+  /** 교환 기간 (완료된 교환독서·리포트에 표시) */
+  period?: string;
 }
 
 export type PostType = 'comment' | 'question' | 'vote' | 'link';

@@ -1,4 +1,5 @@
 import { archivePosts, archiveReplies } from './archiveSeed';
+import { makeTestCircleData, testBooks, testCircle } from './testCircleSeed';
 import type { AppData, Book, Circle, Member, MemberId, Post, Reply } from './types';
 
 /**
@@ -6,7 +7,7 @@ import type { AppData, Book, Circle, Member, MemberId, Post, Reply } from './typ
  * Figma 게시판 플로우 1·2의 문구를 그대로 사용했다.
  */
 
-export const DATA_VERSION = 3;
+export const DATA_VERSION = 4;
 
 export const members: Member[] = [
   { id: 'yewon', name: '예원', color: '#35438B', isAdmin: true },
@@ -24,6 +25,8 @@ export const books: Book[] = [
   { id: 'pyeonuijeom', title: '불편한 편의점', author: '김호연', totalPages: 268, cover: 'pyeonuijeom', holders: ['jisu', 'hwayeon', 'minji', 'yewon'] },
   { id: '7nyeon', title: '7년의 밤', author: '정유정', totalPages: 523, cover: '7nyeon', holders: ['hwayeon', 'minji', 'yewon', 'jisu'] },
   { id: 'geupryu', title: '급류', author: '정대건', totalPages: 300, cover: 'geupryu', holders: ['minji', 'yewon', 'jisu', 'hwayeon'] },
+  // 리포트 플로우 시연용 더미 서클의 책 (testCircleSeed.ts)
+  ...testBooks,
 ];
 
 export const bookById = (id: string) => books.find((b) => b.id === id);
@@ -37,6 +40,7 @@ export const circles: Circle[] = [
     memberIds: ['yewon', 'jisu', 'hwayeon', 'minji'],
     bookIds: ['honmono', 'pyeonuijeom', '7nyeon', 'geupryu'],
   },
+  testCircle,
 ];
 
 /** 이번 차수에 이 멤버가 들고 있는 책 */
@@ -189,11 +193,12 @@ const replies: Reply[] = [
 ];
 
 export function createSeedData(): AppData {
+  const test = makeTestCircleData([...posts, ...archivePosts], [...replies, ...archiveReplies]);
   return {
     version: DATA_VERSION,
     currentUserId: null,
-    posts: [...posts, ...archivePosts].map((p) => ({ ...p, options: p.options?.map((o) => ({ ...o, voterIds: [...o.voterIds] })) })),
-    replies: [...replies, ...archiveReplies],
+    posts: [...posts, ...archivePosts, ...test.posts].map((p) => ({ ...p, options: p.options?.map((o) => ({ ...o, voterIds: [...o.voterIds] })) })),
+    replies: [...replies, ...archiveReplies, ...test.replies],
     pageByBook: {},
   };
 }

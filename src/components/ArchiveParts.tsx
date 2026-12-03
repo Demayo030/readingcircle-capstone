@@ -162,58 +162,84 @@ export function SortToggle({ value, onChange }: { value: SortKey; onChange: (v: 
   );
 }
 
-/** 게시물 카드 (1:8236): 398 × 100, 왼쪽 멤버 색 띠, 오른쪽 아래 반쯤 잘린 스티커 */
-export function ArchiveCard({ post, replyCount, onPress, s }: { post: Post; replyCount: number; onPress: () => void; s: number }) {
+/**
+ * 게시물 카드 (1:8236): 398 × 100, 왼쪽 멤버 색 띠, 오른쪽 아래 반쯤 잘린 스티커
+ * selected: 리포트 베스트리더 게시물 고르기에서 누른 카드(남색, 6:9453), checked: 고른 게시물(6:9738)
+ */
+export function ArchiveCard({
+  post,
+  replyCount,
+  onPress,
+  s,
+  selected = false,
+  checked = false,
+}: {
+  post: Post;
+  replyCount: number;
+  onPress: () => void;
+  s: number;
+  selected?: boolean;
+  checked?: boolean;
+}) {
   const m = memberById(post.authorId);
   const hasImage = !!post.commentImage;
+  const fg = selected ? colors.white2 : colors.black;
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.card, { height: 100 * s }, pressed && { opacity: 0.85 }]}
+      style={({ pressed }) => [{ height: 100 * s }, pressed && { opacity: 0.85 }]}
       accessibilityRole="button"
-      accessibilityLabel={`${post.page}쪽 ${TYPE_LABEL[post.type]} ${post.title}, 답글 ${replyCount}개`}
+      accessibilityState={{ selected: selected || checked }}
+      accessibilityLabel={`${post.page}쪽 ${TYPE_LABEL[post.type]} ${post.title}, 답글 ${replyCount}개${checked ? ', 선택됨' : ''}`}
     >
-      <View style={[styles.cardBar, { width: 11 * s, backgroundColor: m.color }]} />
-      <View style={[styles.cardSticker, { left: 328 * s, top: 39 * s }]} pointerEvents="none">
-        <PostSticker color={m.color} type={post.type} emotion={post.emotion} size={85 * s} />
-      </View>
-      <View style={[styles.chips, { left: 28 * s, top: 21 * s }]}>
-        <View style={[styles.chip, { backgroundColor: colors.white2 }]}>
-          <Txt style={styles.chipText} color={colors.black}>
-            P.{post.page}
-          </Txt>
+      <View style={[styles.card, selected && { backgroundColor: colors.main }]}>
+        <View style={[styles.cardBar, { width: 11 * s, backgroundColor: m.color }]} />
+        <View style={[styles.cardSticker, { left: 328 * s, top: 39 * s }]} pointerEvents="none">
+          <PostSticker color={m.color} type={post.type} emotion={post.emotion} size={85 * s} />
         </View>
-        <View style={[styles.chip, { backgroundColor: colors.grayMid }]}>
-          <Txt style={styles.chipText} color={colors.black}>
-            {TYPE_LABEL[post.type]}
-          </Txt>
-        </View>
-      </View>
-      <View style={[styles.titleRow, { left: 28 * s, top: 54 * s }]}>
-        <Txt variant="bodyBold" color={colors.black} numberOfLines={1} style={[styles.titleText, { maxWidth: 292 * s - (hasImage ? 62 : 40) }]}>
-          {post.title}
-        </Txt>
-        <Txt variant="body" color={colors.black} style={styles.count}>
-          {` (${replyCount})`}
-        </Txt>
-        {hasImage && (
-          <View style={{ marginLeft: 6 }}>
-            <ImageMark />
+        <View style={[styles.chips, { left: 28 * s, top: 21 * s }]}>
+          <View style={[styles.chip, { backgroundColor: colors.white2 }]}>
+            <Txt style={styles.chipText} color={colors.black}>
+              P.{post.page}
+            </Txt>
           </View>
-        )}
+          <View style={[styles.chip, { backgroundColor: selected ? 'rgba(251,250,250,0.75)' : colors.grayMid }]}>
+            <Txt style={styles.chipText} color={colors.black}>
+              {TYPE_LABEL[post.type]}
+            </Txt>
+          </View>
+        </View>
+        <View style={[styles.titleRow, { left: 28 * s, top: 54 * s }]}>
+          <Txt variant="bodyBold" color={fg} numberOfLines={1} style={[styles.titleText, { maxWidth: 292 * s - (hasImage ? 62 : 40) }]}>
+            {post.title}
+          </Txt>
+          <Txt variant="body" color={fg} style={styles.count}>
+            {` (${replyCount})`}
+          </Txt>
+          {hasImage && (
+            <View style={{ marginLeft: 6 }}>
+              <ImageMark color={selected ? colors.white2 : colors.gray} />
+            </View>
+          )}
+        </View>
       </View>
+      {checked && (
+        <View style={styles.checkBadge}>
+          <Icon name="check" size={16} color={colors.black} />
+        </View>
+      )}
     </Pressable>
   );
 }
 
 /** 제목 옆 사진 표시 (Simple Design System "Image" 아이콘) */
-function ImageMark() {
+function ImageMark({ color = colors.gray }: { color?: string }) {
   return (
     <Svg width={16} height={16} viewBox="0 0 16 16">
       <Path
         d="M2.5 2.5h11v11h-11zM2.5 11l3-3 2.5 2.5 2-2 3.5 3.5M10.3 5.7h.01"
         fill="none"
-        stroke={colors.gray}
+        stroke={color}
         strokeWidth={1.3}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -246,7 +272,20 @@ const styles = StyleSheet.create({
   sortOn: { fontFamily: fonts.bold },
   sortOff: { fontFamily: fonts.light, opacity: 0.7 },
   sortBar: { width: 1, height: 15, backgroundColor: colors.ink },
-  card: { width: '100%', borderRadius: 9, backgroundColor: colors.grayLight, overflow: 'hidden' },
+  card: { flex: 1, borderRadius: 9, backgroundColor: colors.grayLight, overflow: 'hidden' },
+  checkBadge: {
+    position: 'absolute',
+    top: -7,
+    right: -5,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: colors.white2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.grayMid,
+  },
   cardBar: { position: 'absolute', left: 0, top: 0, bottom: 0 },
   cardSticker: { position: 'absolute', opacity: 0.5 },
   chips: { position: 'absolute', flexDirection: 'row', gap: 5 },
