@@ -125,7 +125,7 @@ export default function BoardScreen() {
     <View style={styles.screen}>
       <TopBar tone="main" title={book.title} />
       <View style={styles.filterRow}>
-        <Pressable onPress={() => notify('필터(게시물 모아보기)는 다음 단계에서 연결돼요.')} hitSlop={10} accessibilityLabel="필터">
+        <Pressable onPress={() => router.push({ pathname: '/archive/[bookId]', params: { bookId } })} hitSlop={10} accessibilityLabel="필터">
           <Icon name="filter" size={26} color={colors.white2} />
         </Pressable>
       </View>
