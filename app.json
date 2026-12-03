@@ -1,0 +1,57 @@
+{
+  "expo": {
+    "name": "Reading Circle",
+    "slug": "reading-circle",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "readingcircle",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.readingcircle.capstone"
+    },
+    "android": {
+      "package": "com.readingcircle.capstone",
+      "adaptiveIcon": {
+        "backgroundColor": "#FBFBF2",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "softwareKeyboardLayoutMode": "resize"
+    },
+    "web": {
+      "output": "single",
+      "bundler": "metro",
+      "favicon": "./assets/images/favicon.png",
+      "name": "Reading Circle",
+      "shortName": "Reading Circle",
+      "themeColor": "#FBFAFA",
+      "backgroundColor": "#FBFAF8"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FBFBF2",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 160
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "책 속 문장 사진을 게시물에 올리기 위해 사진 보관함에 접근합니다."
+        }
+      ],
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

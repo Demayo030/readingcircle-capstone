@@ -1,0 +1,154 @@
+import { useLocalSearchParams } from 'expo-router';
+import { useRef } from 'react';
+import { Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+
+import { Icon } from '@/components/Icon';
+import { Paper } from '@/components/Paper';
+import { AvatarBlock, PageBadge, PostPhoto, ReplyInput, ReplyList, TYPE_LABEL, TypeChip, VoteCard } from '@/components/PostParts';
+import { FaceSticker } from '@/components/Sticker';
+import { TopBar } from '@/components/TopBar';
+import { Txt } from '@/components/Txt';
+import { imageSource } from '@/data/assets';
+import { memberById } from '@/data/seed';
+import { useMe, useStore } from '@/data/store';
+import type { Post } from '@/data/types';
+import { colors, radius } from '@/theme/tokens';
+
+/** 게시물 보기: 댓글(1:2325) · 질문(1:3275) · 투표(1:3085~) · 링크(1:3302) */
+export default function PostScreen() {
+  const { postId } = useLocalSearchParams<{ postId: string }>();
+  const { data, addReply, vote } = useStore();
+  const me = useMe();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const post = data.posts.find((p) => p.id === postId);
+
+  if (!post) {
+    return (
+      <Paper>
+        <TopBar />
+        <Txt style={{ padding: 16 }}>게시물을 찾을 수 없어요.</Txt>
+      </Paper>
+    );
+  }
+
+  const replies = data.replies.filter((r) => r.postId === post.id);
+
+  return (
+    <Paper>
+      <TopBar />
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView ref={scrollRef} contentContainerStyle={styles.content}>
+          <TypeChip label={TYPE_LABEL[post.type]} />
+          <View style={{ marginTop: 22 }}>
+            <AvatarBlock memberId={post.authorId} date={post.createdAt} />
+          </View>
+
+          <View style={[styles.titleRow, post.type === 'comment' ? { marginTop: 18, marginLeft: -7 } : { marginTop: 32 }]}>
+            {post.type === 'comment' && post.emotion && (
+              <FaceSticker color={memberById(post.authorId).color} emotion={post.emotion} size={52} />
+            )}
+            <Txt variant="title" style={styles.title}>
+              {post.title}{' '}
+            </Txt>
+            <PageBadge page={post.page} />
+          </View>
+
+          <View style={styles.bodyStack}>
+            {post.image && <PostPhoto source={imageSource(post.image)} height={post.type === 'question' ? 143 : post.image.kind === 'uri' ? 200 : 85} />}
+            {post.type === 'link' && post.link && <LinkCard post={post} />}
+            {post.type === 'vote' && <VoteCard post={post} me={me} onVote={(o) => vote(post.id, o)} />}
+            <Txt variant="body">{post.body}</Txt>
+            {post.type === 'link' && post.link && (
+              <Pressable onPress={() => Linking.openURL(post.link!.url)} style={styles.urlPill} accessibilityRole="link">
+                <Icon name="attachment" size={18} color={colors.gray} />
+                <Txt variant="small" color={colors.ink} numberOfLines={1} style={{ flexShrink: 1 }}>
+                  {post.link.url}
+                </Txt>
+              </Pressable>
+            )}
+          </View>
+
+          <View style={styles.divider} />
+          <ReplyList replies={replies} post={post} />
+        </ScrollView>
+        <ReplyInput
+          onSend={(text) => {
+            addReply(post.id, text);
+            setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
+          }}
+        />
+      </KeyboardAvoidingView>
+    </Paper>
+  );
+}
+
+function youtubeId(url: string) {
+  const m = url.match(/(?:youtu\.be\/|v=)([\w-]{6,})/);
+  return m?.[1];
+}
+
+/** 링크 게시물의 영상 미리보기 */
+function LinkCard({ post }: { post: Post }) {
+  const link = post.link!;
+  const id = youtubeId(link.url);
+  return (
+    <Pressable onPress={() => Linking.openURL(link.url)} style={styles.video} accessibilityRole="link" accessibilityLabel={`${link.title} 열기`}>
+      {id && (
+        <Image
+          source={{ uri: `https://img.youtube.com/vi/${id}/hqdefault.jpg` }}
+          style={[StyleSheet.absoluteFill, { opacity: 0.55 }]}
+          resizeMode="cover"
+        />
+      )}
+      <Txt variant="headerBold" color="#fff" style={styles.videoTitle} numberOfLines={1}>
+        {link.title}
+      </Txt>
+      <View style={styles.play}>
+        <Icon name="play" size={40} color="#fff" />
+      </View>
+      <View style={styles.progress}>
+        <View style={styles.progressFill} />
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { paddingHorizontal: 16, paddingTop: 27, paddingBottom: 32 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4 },
+  title: { flexShrink: 1, marginRight: 6 },
+  bodyStack: { marginTop: 18, gap: 24 },
+  divider: { height: 0.8, backgroundColor: colors.grayMid, marginHorizontal: -16, marginTop: 40, marginBottom: 20 },
+  urlPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+    backgroundColor: colors.grayLight,
+    borderRadius: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  video: {
+    height: 254,
+    backgroundColor: '#1B1B22',
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginHorizontal: -16,
+  },
+  videoTitle: { position: 'absolute', top: 24, left: 16, right: 16, textAlign: 'center' },
+  play: {
+    width: 74,
+    height: 74,
+    borderRadius: 37,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingLeft: 4,
+  },
+  progress: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: 'rgba(255,255,255,0.3)' },
+  progressFill: { width: '50%', height: 3, backgroundColor: '#E62117' },
+  radius: { borderRadius: radius.photo },
+});

@@ -1,0 +1,449 @@
+import * as ImagePicker from 'expo-image-picker';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useMemo, useState } from 'react';
+import {
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+  type LayoutChangeEvent,
+  type TextInputProps,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { BookPage } from '@/components/BookPage';
+import { useScale } from '@/components/Frame';
+import { Icon } from '@/components/Icon';
+import { notify } from '@/components/notify';
+import { Paper } from '@/components/Paper';
+import { EMOTIONS, FaceSticker } from '@/components/Sticker';
+import { TopBar, TopBarAction } from '@/components/TopBar';
+import { Txt } from '@/components/Txt';
+import { imageSource, photoImages, samplePhotoKeys } from '@/data/assets';
+import { bookById, memberById } from '@/data/seed';
+import { useMe, useStore } from '@/data/store';
+import type { Emotion, ImageRef, StickerPlacement } from '@/data/types';
+import { colors, fonts, radius } from '@/theme/tokens';
+
+type WriteType = 'comment' | 'vote';
+type Step = 'form' | 'emotion' | 'options' | 'place';
+
+const noOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
+
+/** 게시물 작성: 댓글(1:4420→1:4504→1:6408) · 투표(1:5047→1:4744→1:6005) */
+export default function WriteScreen() {
+  const params = useLocalSearchParams<{ bookId: string; type?: string; page?: string }>();
+  const type: WriteType = params.type === 'vote' ? 'vote' : 'comment';
+  const book = bookById(params.bookId);
+  const me = useMe();
+  const { data, addPost } = useStore();
+  const s = useScale();
+  const insets = useSafeAreaInsets();
+
+  const [step, setStep] = useState<Step>('form');
+  const [page, setPage] = useState(params.page ?? '');
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const [image, setImage] = useState<ImageRef | undefined>();
+  const [emotion, setEmotion] = useState<Emotion | null>(null);
+  const [options, setOptions] = useState(['', '']);
+  const [placement, setPlacement] = useState<StickerPlacement>(() => ({
+    x: 0.5,
+    y: 0.5,
+    rotate: Math.round(Math.random() * 24 - 12),
+  }));
+  const [area, setArea] = useState({ w: 0, h: 0 });
+
+  const total = book?.totalPages ?? 0;
+  const pageNo = Number(page);
+  const pageValid = Number.isInteger(pageNo) && pageNo >= 2 && pageNo <= total;
+  const formValid = pageValid && title.trim().length > 0 && body.trim().length > 0;
+  const optionsValid = options.filter((o) => o.trim()).length >= 2;
+
+  const pagePosts = useMemo(
+    () => data.posts.filter((p) => p.bookId === book?.id && p.page === pageNo),
+    [data.posts, book?.id, pageNo],
+  );
+
+  if (!book || !me) {
+    return (
+      <Paper>
+        <TopBar />
+        <Txt style={{ padding: 16 }}>작성할 수 없어요.</Txt>
+      </Paper>
+    );
+  }
+
+  const heading = type === 'comment' ? '댓글 작성' : '투표 작성';
+  const myColor = memberById(me).color;
+
+  const pickImage = async () => {
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: Platform.OS !== 'web',
+      quality: 0.6,
+    });
+    if (!res.canceled && res.assets[0]) setImage({ kind: 'uri', uri: res.assets[0].uri });
+  };
+
+  const goNext = () => {
+    if (step === 'form') {
+      if (!pageValid) {
+        notify(`페이지는 2~${total} 사이로 입력해주세요. (1페이지는 표지예요)`);
+        return;
+      }
+      setStep(type === 'comment' ? 'emotion' : 'options');
+    } else if (step === 'emotion' || step === 'options') {
+      setStep('place');
+    } else {
+      addPost({
+        bookId: book.id,
+        page: pageNo,
+        type,
+        title: title.trim(),
+        body: body.trim(),
+        image,
+        emotion: type === 'comment' ? emotion ?? 'fun' : undefined,
+        options:
+          type === 'vote'
+            ? options
+                .map((o) => o.trim())
+                .filter(Boolean)
+                .map((label, i) => ({ id: `o${i + 1}`, label, voterIds: [] }))
+            : undefined,
+        sticker: placement,
+      });
+      router.back();
+    }
+  };
+
+  const goBack = () => {
+    if (step === 'place') setStep(type === 'comment' ? 'emotion' : 'options');
+    else if (step === 'emotion' || step === 'options') setStep('form');
+    else router.back();
+  };
+
+  const nextEnabled =
+    step === 'form' ? formValid : step === 'emotion' ? emotion !== null : step === 'options' ? optionsValid : true;
+
+  // ── 3단계: 스티커 배치 ──
+  if (step === 'place') {
+    return (
+      <View style={styles.placeScreen}>
+        <TopBar
+          tone="dark"
+          title={heading}
+          onBack={goBack}
+          right={<TopBarAction label="완료" color={colors.white2} onPress={goNext} />}
+        />
+        <Txt variant="small" color={colors.white2} style={styles.placeHint}>
+          원하는 위치에 게시물을 배치해주세요.
+        </Txt>
+        <View
+          style={[styles.placeArea, { marginBottom: insets.bottom + 40 }]}
+          onLayout={(e: LayoutChangeEvent) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+        >
+          {area.w > 0 && (
+            <BookPage
+              book={book}
+              page={pageNo}
+              posts={pagePosts}
+              width={area.w - 31 * s}
+              height={area.h}
+              scale={s}
+              dimmed
+              draft={{
+                type,
+                emotion: emotion ?? undefined,
+                authorId: me,
+                placement,
+                onMove: setPlacement,
+              }}
+            />
+          )}
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <Paper>
+      <TopBar
+        title={heading}
+        onBack={goBack}
+        right={<TopBarAction label="다음" enabled={nextEnabled} onPress={goNext} />}
+      />
+
+      {step === 'form' && (
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+            <View style={styles.pageRow}>
+              {page !== '' && (
+                <Txt variant="body" style={styles.pagePrefix}>
+                  P.
+                </Txt>
+              )}
+              <Field
+                value={page}
+                onChangeText={(t) => setPage(t.replace(/[^0-9]/g, ''))}
+                placeholder="페이지 번호를 입력하세요."
+                keyboardType="number-pad"
+                style={styles.pageInput}
+                required={page === ''}
+              />
+            </View>
+            <View style={styles.hr} />
+            <Field
+              value={title}
+              onChangeText={setTitle}
+              placeholder="제목을 입력하세요."
+              style={styles.titleInput}
+              required={title === ''}
+            />
+
+            {image ? (
+              <View style={{ marginTop: 18 }}>
+                <Image
+                  source={imageSource(image)}
+                  style={[styles.preview, { height: image.kind === 'asset' ? 104 : 200 }]}
+                  resizeMode="cover"
+                />
+                <Pressable onPress={() => setImage(undefined)} style={styles.removeImage} hitSlop={8} accessibilityLabel="사진 빼기">
+                  <Icon name="close" size={14} color="#000" />
+                </Pressable>
+              </View>
+            ) : (
+              <>
+                <Pressable onPress={pickImage} style={styles.upload} accessibilityRole="button" accessibilityLabel="사진 올리기">
+                  <View style={styles.uploadPlus}>
+                    <Icon name="plus" size={20} color="#000" strokeWidth={1.6} />
+                  </View>
+                  <Txt style={styles.uploadText} color={colors.gray}>
+                    {'책 속 문장이나 멤버들의 댓글을\n업로드해주세요.'}
+                  </Txt>
+                </Pressable>
+                <View style={styles.samples}>
+                  <Txt variant="caption" color={colors.gray}>
+                    예시 사진
+                  </Txt>
+                  {samplePhotoKeys.map((k) => (
+                    <Pressable key={k} onPress={() => setImage({ kind: 'asset', key: k })} accessibilityLabel="예시 사진 선택">
+                      <Image source={photoImages[k]} style={styles.sampleThumb} />
+                    </Pressable>
+                  ))}
+                </View>
+              </>
+            )}
+
+            <Field
+              value={body}
+              onChangeText={setBody}
+              placeholder="멤버들과 이야기를 나눠보세요."
+              multiline
+              style={styles.bodyInput}
+              required={body === ''}
+            />
+          </ScrollView>
+          <View style={[styles.toolbar, { paddingBottom: 10 + insets.bottom }]}>
+            <Pressable onPress={pickImage} hitSlop={8} accessibilityLabel="앨범에서 사진 선택">
+              <Icon name="image" size={28} color={colors.ink} />
+            </Pressable>
+            <Pressable onPress={() => notify('동영상 첨부는 다음 단계에서 지원돼요.')} hitSlop={8} accessibilityLabel="동영상 첨부">
+              <Icon name="video" size={28} color={colors.ink} />
+            </Pressable>
+          </View>
+        </KeyboardAvoidingView>
+      )}
+
+      {step === 'emotion' && (
+        <View style={styles.emotionWrap}>
+          <Txt variant="headerBold" style={styles.emotionTitle}>
+            {'해당 댓글을 작성하면서\n느낀 감정을 선택해주세요.'}
+          </Txt>
+          <View style={styles.emotionRow}>
+            {EMOTIONS.map((e) => {
+              const active = emotion === e.key;
+              const faded = emotion !== null && !active;
+              return (
+                <Pressable
+                  key={e.key}
+                  onPress={() => setEmotion(e.key)}
+                  style={[styles.emotionItem, faded && { opacity: 0.35 }]}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={e.label}
+                >
+                  <View style={{ transform: [{ scale: active ? 1.12 : 1 }] }}>
+                    <FaceSticker color={myColor} emotion={e.key} size={60 * Math.min(s, 1)} />
+                  </View>
+                  <Txt style={styles.emotionLabel}>{e.label}</Txt>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      )}
+
+      {step === 'options' && (
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <ScrollView contentContainerStyle={styles.optionsWrap} keyboardShouldPersistTaps="handled">
+            <View style={styles.optionsCard}>
+              {options.map((o, i) => (
+                <View key={i} style={styles.optionRow}>
+                  <TextInput
+                    value={o}
+                    onChangeText={(t) => setOptions((prev) => prev.map((p, j) => (j === i ? t : p)))}
+                    placeholder={`항목 ${i + 1}`}
+                    placeholderTextColor={colors.gray}
+                    style={[styles.optionInput, noOutline]}
+                  />
+                  {options.length > 2 && (
+                    <Pressable
+                      onPress={() => setOptions((prev) => prev.filter((_, j) => j !== i))}
+                      hitSlop={8}
+                      style={styles.optionRemove}
+                      accessibilityLabel={`항목 ${i + 1} 삭제`}
+                    >
+                      <Icon name="close" size={16} color={colors.gray} />
+                    </Pressable>
+                  )}
+                </View>
+              ))}
+              <Pressable
+                onPress={() => (options.length < 6 ? setOptions((p) => [...p, '']) : notify('항목은 최대 6개까지 만들 수 있어요.'))}
+                style={styles.addOption}
+                accessibilityRole="button"
+              >
+                <Txt variant="bodyBold" color={colors.white2}>
+                  항목 추가하기
+                </Txt>
+              </Pressable>
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      )}
+    </Paper>
+  );
+}
+
+/** 필수 입력칸: 비어 있을 때 placeholder 뒤에 빨간 * 표시 */
+function Field({ required, style, ...props }: TextInputProps & { required?: boolean }) {
+  return (
+    <View style={styles.fieldWrap}>
+      <TextInput {...props} placeholder="" style={[style, noOutline]} />
+      {props.value === '' && (
+        <View style={styles.placeholder} pointerEvents="none">
+          <Txt style={[StyleSheet.flatten(style), styles.placeholderText]} color={colors.gray}>
+            {props.placeholder}
+            {required && <Txt style={StyleSheet.flatten(style)} color="#E0393E">{' *'}</Txt>}
+          </Txt>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  form: { paddingHorizontal: 16, paddingTop: 20, paddingBottom: 40 },
+  fieldWrap: { position: 'relative' },
+  placeholder: { position: 'absolute', left: 0, right: 0, top: 0 },
+  placeholderText: { borderWidth: 0 },
+  pageRow: { flexDirection: 'row', alignItems: 'center' },
+  pagePrefix: { marginRight: 4 },
+  pageInput: { fontFamily: fonts.medium, fontSize: 16, color: '#000', paddingVertical: 8, minWidth: 260 },
+  hr: { height: 0.8, backgroundColor: colors.grayMid, marginTop: 8, marginBottom: 22 },
+  titleInput: { fontFamily: fonts.bold, fontSize: 20, color: '#000', paddingVertical: 6, minWidth: 300 },
+  upload: {
+    marginTop: 18,
+    height: 142,
+    borderRadius: radius.photo,
+    backgroundColor: '#EAEAEA',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  uploadPlus: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  uploadText: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 15, textAlign: 'center' },
+  samples: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
+  sampleThumb: { width: 72, height: 28, borderRadius: 4 },
+  preview: { width: '100%', borderRadius: radius.photo },
+  removeImage: {
+    position: 'absolute',
+    top: -9,
+    right: -6,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 0.5,
+    borderColor: colors.grayMid,
+  },
+  bodyInput: {
+    marginTop: 22,
+    fontFamily: fonts.medium,
+    fontSize: 16,
+    lineHeight: 24,
+    color: '#000',
+    minHeight: 160,
+    textAlignVertical: 'top',
+    paddingVertical: 0,
+  },
+  toolbar: {
+    flexDirection: 'row',
+    gap: 22,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    backgroundColor: colors.white2,
+    borderTopWidth: 0.5,
+    borderTopColor: colors.grayMid,
+  },
+  emotionWrap: { flex: 1, justifyContent: 'center', paddingBottom: 120, paddingHorizontal: 16 },
+  emotionTitle: { textAlign: 'center', lineHeight: 30 },
+  emotionRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 40, paddingHorizontal: 12 },
+  emotionItem: { alignItems: 'center', gap: 8 },
+  emotionLabel: { fontFamily: fonts.medium, fontSize: 11, color: '#000' },
+  optionsWrap: { padding: 16, paddingTop: 30 },
+  optionsCard: {
+    borderRadius: radius.card,
+    borderWidth: 0.5,
+    borderColor: 'rgba(63,58,51,0.12)',
+    padding: 20,
+    gap: 10,
+    backgroundColor: 'rgba(255,255,255,0.4)',
+  },
+  optionRow: { justifyContent: 'center' },
+  optionInput: {
+    height: 51,
+    borderRadius: radius.option,
+    backgroundColor: colors.grayLight,
+    paddingHorizontal: 15,
+    paddingRight: 40,
+    fontFamily: fonts.medium,
+    fontSize: 16,
+    color: '#000',
+  },
+  optionRemove: { position: 'absolute', right: 14 },
+  addOption: {
+    height: 51,
+    borderRadius: radius.option,
+    backgroundColor: colors.main,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  placeScreen: { flex: 1, backgroundColor: '#000' },
+  placeHint: { paddingHorizontal: 16, marginTop: 14, marginBottom: 20 },
+  placeArea: { flex: 1, paddingLeft: 16 },
+});

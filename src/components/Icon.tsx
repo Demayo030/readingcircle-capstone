@@ -1,0 +1,71 @@
+import Svg, { Path, Rect } from 'react-native-svg';
+
+/** Figma에서 쓰인 Material 계열 아이콘을 SVG로 옮긴 것 (24×24 기준) */
+const filled: Record<string, string> = {
+  'chevron-left': 'M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z',
+  'chevron-up': 'M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z',
+  bell:
+    'M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z',
+  filter: 'M3.5 4h17c.5 0 .8.6.5 1L14 13.6V20l-4-2v-4.4L3 5c-.3-.4 0-1 .5-1z',
+  'reply-arrow': 'M19 15l-6 6-1.42-1.42L15.17 16H4V4h2v10h9.17l-3.59-3.58L13 9l6 6z',
+  attachment:
+    'M2 12.5C2 9.46 4.46 7 7.5 7H18c2.21 0 4 1.79 4 4s-1.79 4-4 4H9.5C8.12 15 7 13.88 7 12.5S8.12 10 9.5 10H17v2H9.41c-.55 0-.55 1 0 1H18c1.1 0 2-.9 2-2s-.9-2-2-2H7.5C5.57 9 4 10.57 4 12.5S5.57 16 7.5 16H17v2H7.5C4.46 18 2 15.54 2 12.5z',
+  chat: 'M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z',
+  check: 'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
+  close:
+    'M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
+  mood:
+    'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z',
+  play: 'M8 5v14l11-7z',
+  more: 'M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z',
+};
+
+const stroked: Record<string, string> = {
+  plus: 'M12 3v18M3 12h18',
+  send: 'M21.5 2.5 10.5 13.5M21.5 2.5l-7 19-4-8-8-4z',
+  'chat-outline': 'M4 19.5l1.2-3.6A8 8 0 1 1 8.4 19z',
+  calendar: 'M4 6.5h16v13.5H4zM4 10.5h16M8.5 3.5v5M15.5 3.5v5',
+  image: 'M4 4h16v16H4zM4 16l4.5-4.5 4 4 2.5-2.5L20 18M15 8.5h.01',
+  video: 'M3 6.5h12v11H3zM15 10.5l6-3.5v10l-6-3.5',
+};
+
+export type IconName = keyof typeof filled | keyof typeof stroked | 'archive';
+
+interface Props {
+  name: IconName;
+  size?: number;
+  color?: string;
+  strokeWidth?: number;
+}
+
+export function Icon({ name, size = 24, color = '#000', strokeWidth = 1.8 }: Props) {
+  if (name === 'archive') {
+    // 투표 아이콘: 뚜껑 있는 상자
+    return (
+      <Svg width={size} height={size} viewBox="0 0 24 24">
+        <Rect x={3} y={4} width={18} height={5} rx={1} fill={color} />
+        <Path d="M4.5 10h15v9a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 19z" fill="none" stroke={color} strokeWidth={2} />
+        <Path d="M9.5 13.5h5" stroke={color} strokeWidth={2} strokeLinecap="round" />
+      </Svg>
+    );
+  }
+  if (name in stroked) {
+    return (
+      <Svg width={size} height={size} viewBox="0 0 24 24">
+        <Path
+          d={stroked[name]}
+          fill="none"
+          stroke={color}
+          strokeWidth={strokeWidth}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </Svg>
+    );
+  }
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d={filled[name]} fill={color} />
+    </Svg>
+  );
+}
