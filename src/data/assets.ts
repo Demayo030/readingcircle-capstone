@@ -3,10 +3,10 @@ import type { ImageSourcePropType } from 'react-native';
 import type { CoverKey, ImageRef, PhotoKey } from './types';
 
 export const coverImages: Record<CoverKey, ImageSourcePropType> = {
-  honmono: require('../../assets/images/covers/honmono.png'),
-  '7nyeon': require('../../assets/images/covers/7nyeon.png'),
-  pyeonuijeom: require('../../assets/images/covers/pyeonuijeom.png'),
-  geupryu: require('../../assets/images/covers/geupryu.png'),
+  honmono: require('../../assets/images/covers/honmono.jpg'),
+  '7nyeon': require('../../assets/images/covers/7nyeon.jpg'),
+  pyeonuijeom: require('../../assets/images/covers/pyeonuijeom.jpg'),
+  geupryu: require('../../assets/images/covers/geupryu.jpg'),
 };
 
 export const photoImages: Record<PhotoKey, ImageSourcePropType> = {
@@ -18,7 +18,7 @@ export const photoImages: Record<PhotoKey, ImageSourcePropType> = {
 export const samplePhotoKeys = Object.keys(photoImages) as PhotoKey[];
 
 export const images = {
-  circleCover: require('../../assets/images/circle-cover-check.png'),
+  circleCover: require('../../assets/images/circle-cover-check.jpg'),
   paper: require('../../assets/images/paper-texture.jpg'),
   page: require('../../assets/images/page-texture.jpg'),
 };
