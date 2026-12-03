@@ -60,10 +60,11 @@ export default function BoardScreen() {
 
   // 슬라이더를 움직이는 동안에는 저장을 미룬다
   useEffect(() => {
-    if (view.page <= 0 || view.page === storedPage) return;
+    // 글을 올려서 저장된 페이지가 바뀐 뒤에는(view가 오래된 값) 예전 페이지로 덮어쓰지 않는다
+    if (view.base !== base || view.page <= 0 || view.page === storedPage) return;
     const t = setTimeout(() => setPage(bookId, view.page), 400);
     return () => clearTimeout(t);
-  }, [view, storedPage, bookId, setPage]);
+  }, [view, base, storedPage, bookId, setPage]);
 
   const latest = useLatest({ page, postPages, go });
   const [swipe] = useState(() =>
