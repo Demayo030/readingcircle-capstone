@@ -34,13 +34,18 @@ export default function CircleScreen() {
     { x: 15, y: 197 },
   ];
 
-  // Figma 교환독서 사이클(54:6976)의 꺾쇠 화살표 위치 — 책이 넘어가는 시계방향을 가리킨다
-  const ticks = [
-    { x: 113, y: 167, rot: 0 },
-    { x: 310, y: 163, rot: 90 },
-    { x: 314, y: 422, rot: 180 },
-    { x: 118, y: 425, rot: 270 },
-  ];
+  // 꺾쇠 화살표: 링 위 책 사이 4곳에 놓고, 책이 넘어가는 시계방향을 가리키게 돌린다.
+  // 아래쪽 두 개는 양옆 이름표에 가리지 않도록 조금 더 아래(60°, 120°)에 둔다.
+  const ringR = 152 * s;
+  const ticks = [225, 315, 60, 120].map((deg) => {
+    const a = (deg * Math.PI) / 180;
+    // 'ㄱ' 모양의 꼭짓점이 접선(시계방향)을 향하도록: 회전각 = 각도 + 90 + 45
+    return { x: cx + ringR * Math.cos(a), y: cy + ringR * Math.sin(a), rot: (deg + 135) % 360 };
+  });
+
+  // 로그인한 사람이 항상 맨 위에 오도록 자리 순서를 돌린다 (시계방향 순서는 유지)
+  const start = me ? Math.max(0, circle.memberIds.indexOf(me)) : 0;
+  const seats = [...circle.memberIds.slice(start), ...circle.memberIds.slice(0, start)];
 
   const openBook = (b: Book) => {
     if (me && !hasRead(circle, b, me)) {
@@ -88,29 +93,29 @@ export default function CircleScreen() {
             <Circle cx={cx} cy={cy} r={152 * s} stroke={colors.ring} strokeWidth={36 * s} fill="none" />
           </Svg>
 
-          {circle.memberIds.map((memberId, i) => {
+          {seats.map((memberId, i) => {
             const holder = memberById(memberId);
             const b = bookHeldBy(circle, memberId);
             const slot = slots[i];
             if (!b) return null;
             const locked = !!me && !hasRead(circle, b, me);
             return (
-              <Pressable
-                key={memberId}
-                onPress={() => openBook(b)}
-                style={[styles.bookSlot, { left: slot.x * s, top: slot.y * s, width: book.w }]}
-                accessibilityRole="button"
-                accessibilityLabel={`${b.title} 게시판 열기, ${holder.name} 차례${locked ? ', 아직 읽지 않은 책' : ''}`}
-              >
-                <View style={shadow.sticker}>
+              <View key={memberId} style={[styles.bookSlot, { left: slot.x * s, top: slot.y * s, width: book.w }]}>
+                {/* 표지만 누를 수 있고 이름표는 누르지 않는다 */}
+                <Pressable
+                  onPress={() => openBook(b)}
+                  style={({ pressed }) => [shadow.sticker, pressed && { opacity: 0.85 }]}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${b.title} 게시판 열기, ${holder.name} 차례${locked ? ', 아직 읽지 않은 책' : ''}`}
+                >
                   <Image source={coverImages[b.cover]} style={{ width: book.w, height: book.h }} resizeMode="cover" />
-                </View>
+                </Pressable>
                 <View style={[styles.chip, { backgroundColor: holder.color, marginTop: 15 * s, width: 80 * s }]}>
                   <Txt variant="small" color={colors.white2}>
                     {holder.name}
                   </Txt>
                 </View>
-              </Pressable>
+              </View>
             );
           })}
 
@@ -127,7 +132,7 @@ export default function CircleScreen() {
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   fill="none"
-                  transform={`translate(${t.x * s} ${t.y * s}) rotate(${t.rot})`}
+                  transform={`translate(${t.x} ${t.y}) rotate(${t.rot})`}
                 />
               );
             })}

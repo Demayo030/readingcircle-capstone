@@ -16,13 +16,13 @@ export const members: Member[] = [
 
 export const memberById = (id: MemberId) => members.find((m) => m.id === id)!;
 
-// 쪽수는 예시 값(혼모노 342쪽은 Figma 기준)
+// 책의 총 쪽수는 앱이 모르는 값이라 저장하지 않는다.
 // holders: 1차 → 4차 순서. 책은 매 차수 시계방향(위 → 오른쪽 → 아래 → 왼쪽)으로 다음 멤버에게 넘어간다.
 export const books: Book[] = [
-  { id: 'honmono', title: '혼모노', author: '성해나', totalPages: 342, cover: 'honmono', holders: ['yewon', 'jisu', 'hwayeon', 'minji'] },
-  { id: 'pyeonuijeom', title: '불편한 편의점', author: '김호연', totalPages: 268, cover: 'pyeonuijeom', holders: ['jisu', 'hwayeon', 'minji', 'yewon'] },
-  { id: '7nyeon', title: '7년의 밤', author: '정유정', totalPages: 523, cover: '7nyeon', holders: ['hwayeon', 'minji', 'yewon', 'jisu'] },
-  { id: 'geupryu', title: '급류', author: '정대건', totalPages: 300, cover: 'geupryu', holders: ['minji', 'yewon', 'jisu', 'hwayeon'] },
+  { id: 'honmono', title: '혼모노', author: '성해나', cover: 'honmono', holders: ['yewon', 'jisu', 'hwayeon', 'minji'] },
+  { id: 'pyeonuijeom', title: '불편한 편의점', author: '김호연', cover: 'pyeonuijeom', holders: ['jisu', 'hwayeon', 'minji', 'yewon'] },
+  { id: '7nyeon', title: '7년의 밤', author: '정유정', cover: '7nyeon', holders: ['hwayeon', 'minji', 'yewon', 'jisu'] },
+  { id: 'geupryu', title: '급류', author: '정대건', cover: 'geupryu', holders: ['minji', 'yewon', 'jisu', 'hwayeon'] },
 ];
 
 export const bookById = (id: string) => books.find((b) => b.id === id);

@@ -17,7 +17,6 @@ export interface Book {
   id: string;
   title: string;
   author: string;
-  totalPages: number;
   cover: CoverKey;
   /** 차수별로 이 책을 읽는 멤버 (index 0 = 1차) */
   holders: MemberId[];

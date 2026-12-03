@@ -1,36 +1,41 @@
 import { useState } from 'react';
-
-import { useLatest } from '@/hooks/useLatest';
 import { PanResponder, Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
+import { useLatest } from '@/hooks/useLatest';
 import { colors, fonts } from '@/theme/tokens';
 import { Txt } from './Txt';
 
 interface Props {
   page: number;
-  total: number;
-  /** 지정하면 이 페이지들(게시물이 있는 페이지)에서만 멈춘다 */
-  stops?: number[];
+  /** 게시물이 있는 페이지(오름차순). 슬라이더는 이 페이지들에서만 멈춘다. */
+  stops: number[];
   onChange: (page: number) => void;
 }
 
 const THUMB = 16;
 
-/** 하단 페이지 슬라이더 (1:2288): 끌거나 눌러서 페이지 이동 */
-export function PageSlider({ page, total, stops, onChange }: Props) {
+/**
+ * 하단 페이지 슬라이더.
+ * 책의 총 쪽수는 모르므로, 왼쪽 끝 = 게시물이 있는 가장 앞 페이지, 오른쪽 끝 = 가장 뒤 페이지.
+ * 예) 1, 293, 400쪽에 게시물이 있으면 [1 ---- 293 --- 400]
+ */
+export function PageSlider({ page, stops, onChange }: Props) {
   const [width, setWidth] = useState(0);
-  const latest = useLatest({ onChange, total, width, stops });
+  const latest = useLatest({ onChange, width, stops });
+
+  const min = stops[0] ?? 1;
+  const max = stops[stops.length - 1] ?? 1;
+  const pos = (p: number) => (max > min ? (p - min) / (max - min) : 0.5);
 
   const [pan] = useState(() => {
     const toPage = (x: number) => {
-      const { width: w, total: t, stops: st } = latest.current;
-      if (!w) return st?.[0] ?? 1;
-      const ratio = Math.min(1, Math.max(0, x / w));
-      const raw = 1 + ratio * (t - 1);
-      if (st && st.length) {
-        return st.reduce((best, p) => (Math.abs(p - raw) < Math.abs(best - raw) ? p : best), st[0]);
-      }
-      return Math.round(raw);
+      const { width: w, stops: st } = latest.current;
+      if (!st.length) return 1;
+      const lo = st[0];
+      const hi = st[st.length - 1];
+      if (!w || hi === lo) return lo;
+      const raw = lo + Math.min(1, Math.max(0, x / w)) * (hi - lo);
+      return st.reduce((best, p) => (Math.abs(p - raw) < Math.abs(best - raw) ? p : best), st[0]);
     };
     let startX = 0;
     return PanResponder.create({
@@ -46,8 +51,7 @@ export function PageSlider({ page, total, stops, onChange }: Props) {
     });
   });
 
-  const ratio = total > 1 ? (page - 1) / (total - 1) : 0;
-  const filled = ratio * width;
+  const filled = pos(page) * width;
 
   return (
     <View>
@@ -56,23 +60,27 @@ export function PageSlider({ page, total, stops, onChange }: Props) {
         onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
         accessibilityRole="adjustable"
         accessibilityLabel="페이지 이동"
-        accessibilityValue={{ min: 1, max: total, now: page }}
+        accessibilityValue={{ min, max, now: page }}
         {...pan.panHandlers}
       >
         <View style={styles.track} pointerEvents="none" />
         <View style={[styles.fill, { width: filled }]} pointerEvents="none" />
-        {stops?.map((p) => (
-          <View
-            key={p}
-            pointerEvents="none"
-            style={[styles.stop, { left: (total > 1 ? (p - 1) / (total - 1) : 0) * width - 2 }]}
-          />
+        {stops.map((p) => (
+          <View key={p} pointerEvents="none" style={[styles.stop, { left: pos(p) * width - 2 }]} />
         ))}
         <View style={[styles.thumb, { left: filled - THUMB / 2 }]} pointerEvents="none" />
       </View>
-      <Txt variant="smallBold" style={styles.label}>
-        {page}/{total}
-      </Txt>
+      <View style={styles.labels} pointerEvents="none">
+        <Txt variant="captionBold" color={colors.gray}>
+          p.{min}
+        </Txt>
+        <Txt variant="smallBold" style={styles.current}>
+          {page}쪽
+        </Txt>
+        <Txt variant="captionBold" color={colors.gray}>
+          p.{max}
+        </Txt>
+      </View>
     </View>
   );
 }
@@ -81,6 +89,7 @@ const styles = StyleSheet.create({
   touch: { height: 28, justifyContent: 'center' },
   track: { position: 'absolute', left: 0, right: 0, height: 3, borderRadius: 2, backgroundColor: colors.grayMid },
   fill: { position: 'absolute', left: 0, height: 3, borderRadius: 2, backgroundColor: colors.main },
+  stop: { position: 'absolute', width: 4, height: 9, borderRadius: 2, backgroundColor: colors.gray, opacity: 0.6 },
   thumb: {
     position: 'absolute',
     width: THUMB,
@@ -88,6 +97,6 @@ const styles = StyleSheet.create({
     borderRadius: THUMB / 2,
     backgroundColor: colors.main,
   },
-  stop: { position: 'absolute', width: 4, height: 9, borderRadius: 2, backgroundColor: colors.gray, opacity: 0.6 },
-  label: { fontFamily: fonts.bold, opacity: 0.7, letterSpacing: 0.84, marginTop: 2 },
+  labels: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 2 },
+  current: { fontFamily: fonts.bold, opacity: 0.7, letterSpacing: 0.84 },
 });

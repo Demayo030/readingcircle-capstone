@@ -50,16 +50,17 @@ export default function WriteScreen() {
   const [body, setBody] = useState('');
   const [image, setImage] = useState<ImageRef | undefined>();
   const [commentImage, setCommentImage] = useState<ImageRef | undefined>();
-  const [sheetOpen, setSheetOpen] = useState(false);
+  /** 이미지 등록 팝업을 어느 이미지(본문/댓글)에 쓰는지. null이면 닫힘 */
+  const [sheetFor, setSheetFor] = useState<'body' | 'comment' | null>(null);
   const [emotion, setEmotion] = useState<Emotion | null>(null);
   const [options, setOptions] = useState(['', '']);
   // 기본은 수평(0°). 배치 화면에서 꼭짓점을 돌려 각도를 바꾼다.
   const [placement, setPlacement] = useState<StickerPlacement>({ x: 0.5, y: 0.5, rotate: 0 });
   const [area, setArea] = useState({ w: 0, h: 0 });
 
-  const total = book?.totalPages ?? 0;
   const pageNo = Number(page);
-  const pageValid = Number.isInteger(pageNo) && pageNo >= 2 && pageNo <= total;
+  // 책의 총 쪽수는 모르므로 1쪽 이상이면 받는다
+  const pageValid = Number.isInteger(pageNo) && pageNo >= 1 && pageNo <= 9999;
   const formValid = pageValid && title.trim().length > 0 && body.trim().length > 0 && !!image;
   const optionsValid = options.filter((o) => o.trim()).length >= 2;
 
@@ -100,22 +101,20 @@ export default function WriteScreen() {
     return { kind: 'uri', uri: res.assets[0].uri };
   };
 
-  // 본문 이미지(책 속 문장, 필수): 이미지 등록 시트 → 앨범 / 촬영
-  const pickBodyImage = async (source: 'library' | 'camera') => {
-    setSheetOpen(false);
+  // 본문 이미지(책 속 문장, 필수)와 댓글 이미지(선택) 모두 같은 '이미지 등록' 팝업 → 앨범 / 촬영
+  const pickFromSheet = async (source: 'library' | 'camera') => {
+    const target = sheetFor;
+    setSheetFor(null);
     const ref = await pick(source);
-    if (ref) setImage(ref);
-  };
-  // 댓글 이미지(선택): 하단 이미지 아이콘 → 앨범
-  const pickCommentImage = async () => {
-    const ref = await pick('library');
-    if (ref) setCommentImage(ref);
+    if (!ref) return;
+    if (target === 'body') setImage(ref);
+    else if (target === 'comment') setCommentImage(ref);
   };
 
   const goNext = () => {
     if (step === 'form') {
       if (!pageValid) {
-        notify(`페이지는 2~${total} 사이로 입력해주세요. (1페이지는 표지예요)`);
+        notify('페이지 번호를 1 이상의 숫자로 입력해주세요.');
         return;
       }
       setStep(type === 'comment' ? 'emotion' : 'options');
@@ -241,7 +240,7 @@ export default function WriteScreen() {
               </View>
             ) : (
               <>
-                <Pressable onPress={() => setSheetOpen(true)} style={styles.upload} accessibilityRole="button" accessibilityLabel="책 속 문장 사진 올리기">
+                <Pressable onPress={() => setSheetFor('body')} style={styles.upload} accessibilityRole="button" accessibilityLabel="책 속 문장 사진 올리기">
                   <View style={styles.uploadPlus}>
                     <Icon name="plus" size={20} color="#000" strokeWidth={1.6} />
                   </View>
@@ -283,7 +282,7 @@ export default function WriteScreen() {
             </View>
           )}
           <View style={[styles.toolbar, { paddingBottom: 10 + insets.bottom }]}>
-            <Pressable onPress={pickCommentImage} hitSlop={8} accessibilityLabel="댓글 이미지 첨부(선택)">
+            <Pressable onPress={() => setSheetFor('comment')} hitSlop={8} accessibilityLabel="댓글 이미지 첨부(선택)">
               <Icon name="image" size={28} color={colors.ink} />
             </Pressable>
             <Pressable onPress={() => notify('동영상 첨부는 다음 단계에서 지원돼요.')} hitSlop={8} accessibilityLabel="동영상 첨부">
@@ -293,16 +292,16 @@ export default function WriteScreen() {
         </KeyboardAvoidingView>
       )}
 
-      {step === 'form' && sheetOpen && (
-        <Pressable style={styles.sheetDim} onPress={() => setSheetOpen(false)} accessibilityLabel="이미지 등록 닫기">
+      {step === 'form' && sheetFor && (
+        <Pressable style={styles.sheetDim} onPress={() => setSheetFor(null)} accessibilityLabel="이미지 등록 닫기">
           <Pressable style={styles.sheet} onPress={() => {}}>
             <Txt variant="headerBold" style={{ marginBottom: 14 }}>
               이미지 등록
             </Txt>
-            <Pressable onPress={() => pickBodyImage('library')} style={styles.sheetItem} accessibilityRole="button">
+            <Pressable onPress={() => pickFromSheet('library')} style={styles.sheetItem} accessibilityRole="button">
               <Txt variant="body">앨범에서 사진 선택</Txt>
             </Pressable>
-            <Pressable onPress={() => pickBodyImage('camera')} style={styles.sheetItem} accessibilityRole="button">
+            <Pressable onPress={() => pickFromSheet('camera')} style={styles.sheetItem} accessibilityRole="button">
               <Txt variant="body">사진 촬영</Txt>
             </Pressable>
           </Pressable>

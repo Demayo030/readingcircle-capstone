@@ -108,7 +108,7 @@ export default function BoardScreen() {
 
   const onCover = page === COVER;
   const isEmpty = page === EMPTY;
-  const panelHeight = onCover ? 0 : (barOpen ? 104 : 52) + insets.bottom;
+  const panelHeight = onCover ? 0 : (barOpen ? 108 : 52) + insets.bottom;
 
   const openFromCover = () => go(postPages[0] ?? EMPTY);
 
@@ -193,7 +193,7 @@ export default function BoardScreen() {
             {!barOpen && (
               <View style={styles.collapsedRow}>
                 <Txt variant="smallBold" color={colors.ink} style={{ opacity: 0.7, letterSpacing: 0.84 }}>
-                  {isEmpty ? `게시물 없음 · ${book.totalPages}쪽` : `${page}/${book.totalPages}`}
+                  {isEmpty ? '아직 게시물이 없어요' : `P. ${page}`}
                 </Txt>
                 <Icon name="chevron-up" size={20} color={colors.gray} />
               </View>
@@ -202,7 +202,7 @@ export default function BoardScreen() {
           {barOpen && (
             <View style={styles.sliderWrap}>
               {postPages.length > 0 ? (
-                <PageSlider page={Math.max(page, postPages[0])} total={book.totalPages} stops={postPages} onChange={go} />
+                <PageSlider page={Math.max(page, postPages[0])} stops={postPages} onChange={go} />
               ) : (
                 <Txt variant="small" color={colors.gray}>
                   게시물이 달린 페이지가 생기면 여기서 이동할 수 있어요.
