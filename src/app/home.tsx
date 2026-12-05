@@ -1,16 +1,20 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Avatar } from '@/components/AuthParts';
 import { useFrame, useScale } from '@/components/Frame';
 import { Icon } from '@/components/Icon';
 import { notify } from '@/components/notify';
 import { Paper } from '@/components/Paper';
-import { TopBar } from '@/components/TopBar';
+import { TOP_BAR_HEIGHT, TopBar } from '@/components/TopBar';
+import { Tutorial } from '@/components/Tutorial';
 import { Txt } from '@/components/Txt';
 import { coverImages, images } from '@/data/assets';
 import { bookById, circles, memberById } from '@/data/seed';
-import { useMe, useStore } from '@/data/store';
+import { useAuth } from '@/data/authStore';
+import { useMe } from '@/data/store';
 import { colors, radius, shadow } from '@/theme/tokens';
 
 /** 홈 (전원도서설정완료_홈, 15:15693) */
@@ -21,7 +25,11 @@ export default function Home() {
   // 세로가 짧은 폰에서도 표지·멤버 색상이 하단 시트 위에 다 보이도록 세로 기준으로도 맞춘다
   const s = Math.min(sw, (height - insets.top - insets.bottom - 60 - 92 - 24) / 717);
   const me = useMe();
-  const { logout } = useStore();
+  const { signOut, data: auth, dismissTutorial } = useAuth();
+  // 튜토리얼에서 + 버튼 위치를 강조하기 위한 레이아웃 값
+  const [rowY, setRowY] = useState(0);
+  const [icons, setIcons] = useState({ x: 0, y: 0 });
+  const [plus, setPlus] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
   const circle = circles[0];
 
   const coverW = 316 * s;
@@ -33,30 +41,33 @@ export default function Home() {
       <TopBar
         tone="clear"
         onBack={() => {
-          logout();
+          signOut();
           router.replace('/login');
         }}
       />
       <ScrollView contentContainerStyle={{ paddingBottom: 110 + insets.bottom }} showsVerticalScrollIndicator={false}>
-        <View style={styles.headRow}>
+        <View style={styles.headRow} onLayout={(e) => setRowY(e.nativeEvent.layout.y)}>
           <Txt variant="logo" style={{ fontSize: 32 * s, lineHeight: 40 * s }}>
             {'Reading\nCircle'}
           </Txt>
-          <View style={styles.headIcons}>
-            <Pressable onPress={() => notify('새 서클 만들기는 다음 단계에서 연결돼요.')} hitSlop={8} accessibilityLabel="새 서클 만들기">
+          <View style={styles.headIcons} onLayout={(e) => setIcons(e.nativeEvent.layout)}>
+            <Pressable
+              onPress={() => notify('새 서클 만들기는 다음 단계에서 연결돼요.')}
+              onLayout={(e) => setPlus(e.nativeEvent.layout)}
+              hitSlop={8}
+              accessibilityLabel="새 서클 만들기"
+            >
               <Icon name="plus" size={38 * s} color={colors.black} strokeWidth={2.2} />
             </Pressable>
             <Pressable onPress={() => notify('알림은 다음 단계에서 연결돼요.')} hitSlop={8} accessibilityLabel="알림">
               <Icon name="bell" size={42 * s} color={colors.black} />
             </Pressable>
             <Pressable onPress={() => notify(`${me ? memberById(me).name : ''}님의 마이페이지는 다음 단계에서 연결돼요.`)} accessibilityLabel="마이페이지">
-              <View
-                style={[
-                  styles.profile,
-                  { width: 43 * s, height: 43 * s, borderRadius: 22 * s },
-                  me && { borderWidth: 3, borderColor: memberById(me).color },
-                ]}
-              />
+              {me ? (
+                <Avatar id={me} size={43 * s} border={3} />
+              ) : (
+                <View style={[styles.profile, { width: 43 * s, height: 43 * s, borderRadius: 22 * s }]} />
+              )}
             </Pressable>
           </View>
         </View>
@@ -125,6 +136,18 @@ export default function Home() {
           {'스와이프하여\n완료된 교환독서 확인'}
         </Txt>
       </Pressable>
+      {auth.tutorialPending && plus && (
+        <Tutorial
+          s={s}
+          onClose={dismissTutorial}
+          target={{
+            x: icons.x + plus.x,
+            y: insets.top + TOP_BAR_HEIGHT + rowY + icons.y + plus.y,
+            w: plus.width,
+            h: plus.height,
+          }}
+        />
+      )}
     </Paper>
   );
 }

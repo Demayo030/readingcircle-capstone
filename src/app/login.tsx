@@ -1,17 +1,47 @@
 import { router } from 'expo-router';
-import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { FieldHint, PrimaryButton, RadioDot, UnderlineInput, type InputRef } from '@/components/AuthParts';
+import { useScale } from '@/components/Frame';
+import { notify } from '@/components/notify';
 import { Paper } from '@/components/Paper';
 import { Txt } from '@/components/Txt';
+import { DEMO_PASSWORD, useAuth } from '@/data/authStore';
 import { members } from '@/data/seed';
 import { useStore } from '@/data/store';
-import { colors, radius } from '@/theme/tokens';
+import { colors, fonts, radius } from '@/theme/tokens';
 
-/** 시연용 간단 로그인: 멤버를 골라서 들어간다 (정식 로그인 화면은 2차 범위) */
+/** 소셜 로그인 자리 (Figma 원본 아이콘은 내보내서 교체 예정 — 지금은 같은 크기의 원) */
+const SOCIAL = [
+  { key: 'naver', label: 'N', bg: '#03C75A', fg: '#FFFFFF', name: '네이버' },
+  { key: 'kakao', label: 'K', bg: '#FEE500', fg: '#3C1E1E', name: '카카오' },
+  { key: 'google', label: 'G', bg: '#FFFFFF', fg: '#3F3A33', name: '구글' },
+  { key: 'apple', label: 'A', bg: '#FFFFFF', fg: '#000000', name: '애플' },
+  { key: 'x', label: 'X', bg: '#000000', fg: '#FFFFFF', name: 'X' },
+];
+
+/** 신규사용자_첫화면 (104:9767) = 로그인 */
 export default function Login() {
-  const { login, resetDemo } = useStore();
+  const s = useScale();
   const insets = useSafeAreaInsets();
+  const { signIn, signInDemo } = useAuth();
+  const { resetDemo } = useStore();
+  const [id, setId] = useState('');
+  const [pw, setPw] = useState('');
+  const [keep, setKeep] = useState(true);
+  const [error, setError] = useState<string>();
+  const pwRef = useRef<InputRef>(null);
+
+  const submit = () => {
+    const err = signIn(id, pw, keep);
+    if (err) {
+      setError(err);
+      return;
+    }
+    router.replace('/home');
+  };
 
   const confirmReset = () => {
     const msg = '작성한 게시물·답글·투표를 지우고 예시 데이터로 되돌릴까요?';
@@ -27,60 +57,173 @@ export default function Login() {
 
   return (
     <Paper>
-      <View style={[styles.wrap, { paddingTop: insets.top + 120, paddingBottom: insets.bottom + 32 }]}>
-        <Txt variant="logo" style={styles.logo}>
-          {'Reading\nCircle'}
-        </Txt>
-        <Txt variant="body" color={colors.ink} style={styles.lead}>
-          누구로 들어갈까요?
-        </Txt>
-        <View style={styles.grid}>
-          {members.map((m) => (
-            <Pressable
-              key={m.id}
-              onPress={() => {
-                login(m.id);
-                router.replace('/home');
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingTop: insets.top + 96 * s, paddingBottom: insets.bottom + 24, paddingHorizontal: 16, flexGrow: 1 }}
+        >
+          <Txt variant="title" color={colors.ink} style={{ fontFamily: fonts.medium, fontSize: 24 * s, lineHeight: 34 * s }}>
+            친구들과 함께하는 교환독서,
+          </Txt>
+          <Txt variant="logo" color={colors.ink} style={{ fontSize: 36 * s, lineHeight: 50 * s, marginTop: 4 * s }}>
+            Reading Circle
+          </Txt>
+
+          <View style={{ marginTop: 88 * s, gap: 10 * s }}>
+            <UnderlineInput
+              s={s}
+              value={id}
+              onChangeText={(t) => {
+                setId(t);
+                setError(undefined);
               }}
-              style={({ pressed }) => [styles.member, pressed && { opacity: 0.7 }]}
-              accessibilityRole="button"
-              accessibilityLabel={`${m.name}(으)로 로그인`}
-            >
-              <View style={[styles.circle, { backgroundColor: m.color }]}>
-                {m.isAdmin && (
-                  <Txt variant="small" color={colors.white}>
-                    관리자
-                  </Txt>
-                )}
-              </View>
-              <Txt variant="bodyBold" color={colors.ink}>
-                {m.name}
+              placeholder="아이디를 입력해주세요."
+              returnKeyType="next"
+              onSubmitEditing={() => pwRef.current?.focus()}
+              accessibilityLabel="아이디"
+            />
+            <UnderlineInput
+              ref={pwRef}
+              s={s}
+              value={pw}
+              onChangeText={(t) => {
+                setPw(t);
+                setError(undefined);
+              }}
+              placeholder="비밀번호를 입력해주세요."
+              secureTextEntry
+              returnKeyType="done"
+              onSubmitEditing={submit}
+              accessibilityLabel="비밀번호"
+            />
+          </View>
+
+          <Pressable
+            onPress={() => setKeep((k) => !k)}
+            style={[styles.keep, { marginTop: 16 * s }]}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: keep }}
+            hitSlop={8}
+          >
+            <RadioDot on={keep} />
+            <Txt variant="body" color={colors.ink}>
+              로그인 유지
+            </Txt>
+          </Pressable>
+          <FieldHint text={error} tone="error" />
+
+          <PrimaryButton label="로그인" onPress={submit} s={s} style={{ marginTop: (error ? 12 : 20) * s }} />
+
+          <View style={[styles.links, { marginTop: 16 * s }]}>
+            <Pressable onPress={() => router.push('/signup')} hitSlop={8} accessibilityRole="link">
+              <Txt variant="body" color={colors.ink}>
+                회원가입
               </Txt>
             </Pressable>
-          ))}
-        </View>
-        <View style={{ flex: 1 }} />
-        <Pressable onPress={confirmReset} style={styles.reset} accessibilityRole="button">
-          <Txt variant="small" color={colors.gray}>
-            예시 데이터로 초기화
+            <View style={styles.vbar} />
+            <Pressable
+              onPress={() => notify('서버가 없는 시연 버전이라 계정 찾기는 지원하지 않아요.\n시연 계정 비밀번호는 1234예요.')}
+              hitSlop={8}
+              accessibilityRole="link"
+            >
+              <Txt variant="body" color={colors.ink}>
+                계정 찾기
+              </Txt>
+            </Pressable>
+          </View>
+
+          <View style={[styles.orRow, { marginTop: 56 * s }]}>
+            <View style={styles.orLine} />
+            <Txt variant="body" color={colors.ink} style={{ opacity: 0.6, marginHorizontal: 24 }}>
+              OR
+            </Txt>
+            <View style={styles.orLine} />
+          </View>
+          <View style={[styles.social, { marginTop: 36 * s, gap: 12.5 * s }]}>
+            {SOCIAL.map((x) => (
+              <Pressable
+                key={x.key}
+                onPress={() => notify(`${x.name} 로그인은 시연 버전에서 지원하지 않아요.\n아이디로 로그인하거나 회원가입해 주세요.`)}
+                accessibilityRole="button"
+                accessibilityLabel={`${x.name}로 로그인`}
+                style={[
+                  styles.socialBtn,
+                  { width: 59 * s, height: 59 * s, borderRadius: 30 * s, backgroundColor: x.bg },
+                ]}
+              >
+                <Txt variant="headerBold" color={x.fg} style={{ fontSize: 22 * s }}>
+                  {x.label}
+                </Txt>
+              </Pressable>
+            ))}
+          </View>
+
+          <View style={{ flex: 1, minHeight: 32 }} />
+
+          {/* 시연용: 예시 멤버로 바로 입장 */}
+          <Txt variant="caption" color={colors.gray} style={{ textAlign: 'center' }}>
+            {`시연 계정  ${members.map((m) => m.id).join(' · ')}  /  비밀번호 ${DEMO_PASSWORD}`}
           </Txt>
-        </Pressable>
-      </View>
+          <View style={styles.demoRow}>
+            {members.map((m) => (
+              <Pressable
+                key={m.id}
+                onPress={() => {
+                  signInDemo(m.id);
+                  router.replace('/home');
+                }}
+                style={({ pressed }) => [styles.demoBtn, pressed && { opacity: 0.7 }]}
+                accessibilityRole="button"
+                accessibilityLabel={`${m.name}(으)로 바로 입장`}
+              >
+                <View style={[styles.demoDot, { backgroundColor: m.color }]} />
+                <Txt variant="caption" color={colors.ink}>
+                  {m.name}
+                </Txt>
+              </Pressable>
+            ))}
+            <Pressable onPress={confirmReset} style={styles.reset} accessibilityRole="button">
+              <Txt variant="caption" color={colors.gray}>
+                초기화
+              </Txt>
+            </Pressable>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Paper>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, paddingHorizontal: 16 },
-  logo: { color: colors.black, fontSize: 40, lineHeight: 50 },
-  lead: { marginTop: 56, marginBottom: 24 },
-  grid: { flexDirection: 'row', justifyContent: 'space-between' },
-  member: { alignItems: 'center', gap: 8 },
-  circle: { width: 80, height: 80, borderRadius: 40, alignItems: 'center', justifyContent: 'center' },
+  keep: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start' },
+  links: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 15 },
+  vbar: { width: 1, height: 18, backgroundColor: colors.ink },
+  orRow: { flexDirection: 'row', alignItems: 'center' },
+  orLine: { flex: 1, height: 1, backgroundColor: colors.ink, opacity: 0.6 },
+  social: { flexDirection: 'row', justifyContent: 'center' },
+  socialBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 2,
+  },
+  demoRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 10 },
+  demoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(251, 250, 250, 0.8)',
+  },
+  demoDot: { width: 12, height: 12, borderRadius: 6 },
   reset: {
-    alignSelf: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.grayMid,
