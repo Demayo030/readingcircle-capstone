@@ -59,10 +59,10 @@ export default function Home() {
             >
               <Icon name="plus" size={38 * s} color={colors.black} strokeWidth={2.2} />
             </Pressable>
-            <Pressable onPress={() => notify('알림은 다음 단계에서 연결돼요.')} hitSlop={8} accessibilityLabel="알림">
+            <Pressable onPress={() => router.push('/notifications')} hitSlop={8} accessibilityLabel="알림">
               <Icon name="bell" size={42 * s} color={colors.black} />
             </Pressable>
-            <Pressable onPress={() => notify(`${me ? memberById(me).name : ''}님의 마이페이지는 다음 단계에서 연결돼요.`)} accessibilityLabel="마이페이지">
+            <Pressable onPress={() => router.push('/mypage')} accessibilityLabel="마이페이지">
               {me ? (
                 <Avatar id={me} size={43 * s} border={3} />
               ) : (

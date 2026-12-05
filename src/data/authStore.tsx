@@ -41,6 +41,8 @@ export interface Settings {
   pushPost: boolean;
   pushExchange: boolean;
   pushChat: boolean;
+  /** 모든 그룹(서클)에 같은 설정 적용 */
+  applyAll: boolean;
 }
 
 interface AuthData {
@@ -74,7 +76,7 @@ const createAuthData = (): AuthData => ({
   sessionLoginId: null,
   keepLogin: true,
   profiles: {},
-  settings: { push: true, pushReply: true, pushPost: true, pushExchange: true, pushChat: true },
+  settings: { push: true, pushReply: true, pushPost: true, pushExchange: true, pushChat: true, applyAll: true },
   tutorialPending: false,
 });
 
@@ -135,8 +137,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!raw) return;
         const saved = JSON.parse(raw) as AuthData;
         if (saved.version === AUTH_VERSION) {
-          applyProfiles(saved.profiles);
-          setData(saved);
+          const base = createAuthData();
+          const merged = { ...base, ...saved, settings: { ...base.settings, ...saved.settings } };
+          applyProfiles(merged.profiles);
+          setData(merged);
         }
       })
       .catch(() => {})
@@ -159,7 +163,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [ready, store, data.keepLogin]);
 
-  const update = useCallback((fn: (d: AuthData) => AuthData) => setData((d) => fn(d)), []);
+  // 프로필 변경이 바로 다음 렌더에 보이도록 members 반영을 상태 갱신과 같이 한다
+  const update = useCallback(
+    (fn: (d: AuthData) => AuthData) =>
+      setData((d) => {
+        const next = fn(d);
+        if (next.profiles !== d.profiles) applyProfiles(next.profiles);
+        return next;
+      }),
+    [],
+  );
 
   const auth = useMemo<Auth>(() => {
     const account = data.accounts.find((a) => a.loginId === data.sessionLoginId) ?? null;
