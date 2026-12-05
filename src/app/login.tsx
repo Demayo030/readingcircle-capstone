@@ -9,6 +9,7 @@ import { notify } from '@/components/notify';
 import { Paper } from '@/components/Paper';
 import { Txt } from '@/components/Txt';
 import { DEMO_PASSWORD, useAuth } from '@/data/authStore';
+import { useChat } from '@/data/chatStore';
 import { members } from '@/data/seed';
 import { useStore } from '@/data/store';
 import { colors, fonts, radius } from '@/theme/tokens';
@@ -27,7 +28,12 @@ export default function Login() {
   const s = useScale();
   const insets = useSafeAreaInsets();
   const { signIn, signInDemo } = useAuth();
-  const { resetDemo } = useStore();
+  const { resetDemo: resetPosts } = useStore();
+  const { resetChat } = useChat();
+  const resetDemo = () => {
+    resetPosts();
+    resetChat();
+  };
   const [id, setId] = useState('');
   const [pw, setPw] = useState('');
   const [keep, setKeep] = useState(true);
@@ -44,7 +50,7 @@ export default function Login() {
   };
 
   const confirmReset = () => {
-    const msg = '작성한 게시물·답글·투표를 지우고 예시 데이터로 되돌릴까요?';
+    const msg = '작성한 게시물·답글·투표·채팅을 지우고 예시 데이터로 되돌릴까요?';
     if (Platform.OS === 'web') {
       if (window.confirm(msg)) resetDemo();
       return;

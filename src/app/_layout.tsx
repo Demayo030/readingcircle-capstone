@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppFrame } from '@/components/Frame';
 import { AuthProvider, useAuth } from '@/data/authStore';
+import { ChatProvider, useChat } from '@/data/chatStore';
 import { StoreProvider, useStore } from '@/data/store';
 import { colors, fonts } from '@/theme/tokens';
 
@@ -26,10 +27,12 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <StoreProvider>
         <AuthProvider>
-          <AppFrame>
-            <StatusBar style="dark" />
-            <Gate />
-          </AppFrame>
+          <ChatProvider>
+            <AppFrame>
+              <StatusBar style="dark" />
+              <Gate />
+            </AppFrame>
+          </ChatProvider>
         </AuthProvider>
       </StoreProvider>
     </SafeAreaProvider>
@@ -39,7 +42,8 @@ export default function RootLayout() {
 function Gate() {
   const { ready: storeReady } = useStore();
   const { ready: authReady } = useAuth();
-  const ready = storeReady && authReady;
+  const { ready: chatReady } = useChat();
+  const ready = storeReady && authReady && chatReady;
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);

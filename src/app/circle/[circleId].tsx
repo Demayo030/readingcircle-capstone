@@ -64,7 +64,7 @@ export default function CircleScreen() {
         style={{ backgroundColor: 'transparent' }}
         right={
           <View style={styles.icons}>
-            <Pressable onPress={() => notify('채팅방은 다음 단계에서 연결돼요.')} hitSlop={6} accessibilityLabel="채팅방">
+            <Pressable onPress={() => router.push(`/chat/${circle.id}`)} hitSlop={6} accessibilityLabel="채팅방">
               <Icon name="chat-outline" size={26} color={colors.white2} strokeWidth={2} />
             </Pressable>
             <Pressable onPress={() => notify('교환 일정은 다음 단계에서 연결돼요.')} hitSlop={6} accessibilityLabel="교환 일정">
