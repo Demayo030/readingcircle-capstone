@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { pastReports } from './pastCircleSeed';
 import { today } from './store';
 import type { MemberId } from './types';
 
@@ -45,7 +46,8 @@ interface ReportData {
   circles: Record<string, CircleReportState>;
 }
 
-const empty = (): ReportData => ({ version: VERSION, circles: {} });
+// 완료된 교환독서 예시(책갈피)는 처음부터 리포트가 모두 도착한 상태
+const empty = (): ReportData => ({ version: VERSION, circles: { ...pastReports } });
 
 interface ReportStore {
   reports: Record<string, CircleReportState>;
@@ -72,7 +74,7 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       .then((raw) => {
         if (!raw) return;
         const saved = JSON.parse(raw) as ReportData;
-        if (saved.version === VERSION) setData(saved);
+        if (saved.version === VERSION) setData({ ...saved, circles: { ...pastReports, ...saved.circles } });
       })
       .catch(() => {})
       .finally(() => setReady(true));

@@ -7,6 +7,10 @@ export const coverImages: Record<CoverKey, ImageSourcePropType> = {
   '7nyeon': require('../../assets/images/covers/7nyeon.jpg'),
   pyeonuijeom: require('../../assets/images/covers/pyeonuijeom.jpg'),
   geupryu: require('../../assets/images/covers/geupryu.jpg'),
+  almond: require('../../assets/images/covers/almond.jpg'),
+  dallergut: require('../../assets/images/covers/dallergut.jpg'),
+  hyunam: require('../../assets/images/covers/hyunam.jpg'),
+  farewell: require('../../assets/images/covers/farewell.jpg'),
 };
 
 export const photoImages: Record<PhotoKey, ImageSourcePropType> = {
@@ -27,6 +31,7 @@ const circleArts: Record<CircleArt, ImageSourcePropType> = {
   check: require('../../assets/images/circle-cover-check.jpg'),
   // 리포트작성21(리포트 제출 완료된 뒤의 홈화면, 1:14873)의 표지
   cake: require('../../assets/images/circle-cover-cake.jpg'),
+  dots: require('../../assets/images/circle-dots.jpg'),
 };
 
 /** 서클 표지 그림 */

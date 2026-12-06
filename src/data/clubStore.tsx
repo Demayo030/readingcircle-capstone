@@ -28,6 +28,10 @@ export const BOOK_CATALOG: { cover: CoverKey; title: string; author: string; tot
   { cover: 'pyeonuijeom', title: '불편한 편의점', author: '김호연', totalPages: 268, year: '2021' },
   { cover: '7nyeon', title: '7년의 밤', author: '정유정', totalPages: 523, year: '2011' },
   { cover: 'geupryu', title: '급류', author: '정대건', totalPages: 300, year: '2022' },
+  { cover: 'almond', title: '아몬드', author: '손원평', totalPages: 264, year: '2017' },
+  { cover: 'dallergut', title: '달러구트 꿈 백화점', author: '이미예', totalPages: 300, year: '2020' },
+  { cover: 'hyunam', title: '어서 오세요, 휴남동 서점입니다', author: '황보름', totalPages: 368, year: '2022' },
+  { cover: 'farewell', title: '작별인사', author: '김영하', totalPages: 308, year: '2022' },
 ];
 
 export interface Notice {

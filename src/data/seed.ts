@@ -1,6 +1,7 @@
 import { archivePosts, archiveReplies } from './archiveSeed';
 import { makeTestCircleData, testBooks, testCircle } from './testCircleSeed';
 import { otherBookPosts, otherBookReplies } from './otherBooksSeed';
+import { pastBooks, pastCircle, pastPosts, pastReplies } from './pastCircleSeed';
 import type { AppData, Book, Circle, Member, MemberId, Post, Reply } from './types';
 
 /**
@@ -8,7 +9,7 @@ import type { AppData, Book, Circle, Member, MemberId, Post, Reply } from './typ
  * Figma 게시판 플로우 1·2의 문구를 그대로 사용했다.
  */
 
-export const DATA_VERSION = 8;
+export const DATA_VERSION = 9;
 
 export const members: Member[] = [
   { id: 'yewon', name: '예원', color: '#35438B', isAdmin: true },
@@ -28,6 +29,8 @@ export const books: Book[] = [
   { id: 'geupryu', title: '급류', author: '정대건', cover: 'geupryu', holders: ['minji', 'yewon', 'jisu', 'hwayeon'] },
   // 리포트 플로우 시연용 더미 서클의 책 (testCircleSeed.ts)
   ...testBooks,
+  // 완료된 교환독서 예시 서클의 책 (pastCircleSeed.ts)
+  ...pastBooks,
 ];
 
 export const bookById = (id: string) => books.find((b) => b.id === id);
@@ -36,12 +39,14 @@ export const circles: Circle[] = [
   {
     id: 'maeumbap',
     name: '마음밥',
-    date: '2026.09.30',
+    // 6월에 시작해 지금 3차 (예시 게시물 날짜와 맞춤)
+    date: '2026.06.01',
     round: 3,
     memberIds: ['yewon', 'jisu', 'hwayeon', 'minji'],
     bookIds: ['honmono', 'pyeonuijeom', '7nyeon', 'geupryu'],
   },
   testCircle,
+  pastCircle,
 ];
 
 /** 마지막 교환 차수 = 멤버(책) 수 */
@@ -198,12 +203,12 @@ const replies: Reply[] = [
 
 export function createSeedData(): AppData {
   const test = makeTestCircleData([...posts, ...archivePosts], [...replies, ...archiveReplies]);
-  const allPosts = [...posts, ...archivePosts, ...otherBookPosts, ...test.posts];
+  const allPosts = [...posts, ...archivePosts, ...otherBookPosts, ...test.posts, ...pastPosts];
   return {
     version: DATA_VERSION,
     currentUserId: null,
     posts: allPosts.map((p) => ({ ...p, options: p.options?.map((o) => ({ ...o, voterIds: [...o.voterIds] })) })),
-    replies: [...replies, ...archiveReplies, ...otherBookReplies, ...test.replies],
+    replies: [...replies, ...archiveReplies, ...otherBookReplies, ...test.replies, ...pastReplies],
     pageByBook: {},
     roundByCircle: {},
   };

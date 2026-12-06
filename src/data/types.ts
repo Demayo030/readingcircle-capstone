@@ -9,9 +9,10 @@ export interface Member {
 }
 
 /** 서클 표지 그림 */
-export type CircleArt = 'check' | 'cake';
+export type CircleArt = 'check' | 'cake' | 'dots';
 
-export type CoverKey = 'honmono' | '7nyeon' | 'pyeonuijeom' | 'geupryu';
+/** 뒤의 넷은 완료된 교환독서(책갈피)용으로 직접 만든 표지 */
+export type CoverKey = 'honmono' | '7nyeon' | 'pyeonuijeom' | 'geupryu' | 'almond' | 'dallergut' | 'hyunam' | 'farewell';
 export type PhotoKey = 'honmono-p120-a' | 'honmono-p120-b' | 'honmono-p120-c';
 
 /** 저장 가능한 이미지 참조: 앱에 포함된 예시 사진 또는 기기에서 고른 사진 */

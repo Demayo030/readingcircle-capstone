@@ -9,7 +9,7 @@ import type { MemberId } from './types';
  * 예시 멤버들이 미리 보낸 대화 + 내가 보낸 메시지 + 앱 활동(새 게시물) 카드로 실제 대화처럼 보이게 한다.
  */
 const STORAGE_KEY = 'reading-circle/chat';
-const CHAT_VERSION = 1;
+const CHAT_VERSION = 2;
 
 export type ChatMessage =
   | { id: string; circleId: string; kind: 'system'; text: string; ts: number }
@@ -38,10 +38,10 @@ function seedMessages(): ChatMessage[] {
   const c = 'maeumbap';
   const t = (authorId: MemberId, date: string, hm: string, text: string): ChatMessage => ({ id: sid(), circleId: c, kind: 'text', authorId, text, ts: at(date, hm) });
   return [
-    { id: sid(), circleId: c, kind: 'system', text: '마음밥 서클이 만들어졌어요. 4명이 책 4권을 시계방향으로 돌려 읽어요.', ts: at('2026.08.01', '10:00') },
-    t('yewon', '2026.08.01', '10:02', '다들 들어왔다! 첫 책 다 골랐지?'),
-    t('jisu', '2026.08.01', '10:05', '난 불편한 편의점으로 할게'),
-    t('minji', '2026.08.01', '10:07', '급류! 요즘 제일 궁금했던 책'),
+    { id: sid(), circleId: c, kind: 'system', text: '마음밥 서클이 만들어졌어요. 4명이 책 4권을 시계방향으로 돌려 읽어요.', ts: at('2026.06.01', '10:00') },
+    t('yewon', '2026.06.01', '10:02', '다들 들어왔다! 첫 책 다 골랐지?'),
+    t('jisu', '2026.06.01', '10:05', '난 불편한 편의점으로 할게'),
+    t('minji', '2026.06.01', '10:07', '급류! 요즘 제일 궁금했던 책'),
     { id: sid(), circleId: c, kind: 'system', text: '3차 교환이 시작됐어요. 책이 시계방향으로 한 칸씩 넘어갔어요.', ts: at('2026.10.02', '09:00') },
     t('jisu', '2026.10.02', '14:10', '다들 책 잘 받았지?'),
     t('hwayeon', '2026.10.02', '14:12', '응! 혼모노 오늘부터 읽는다'),
