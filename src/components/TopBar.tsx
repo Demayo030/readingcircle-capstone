@@ -9,7 +9,7 @@ import { Txt } from './Txt';
 
 interface Props {
   title?: string;
-  /** light: 흰 상단바(게시물·작성), main: 남색(게시판), dark: 검정(스티커 배치), clear: 투명(홈) */
+  /** light: 흰 상단바(댓글·작성), main: 남색(게시판), dark: 검정(스티커 배치), clear: 투명(홈) */
   tone?: 'light' | 'main' | 'dark' | 'clear';
   onBack?: (() => void) | null;
   right?: ReactNode;
@@ -24,18 +24,11 @@ export const TOP_BAR_HEIGHT = 60;
 export function TopBar({ title, tone = 'light', onBack, right, titleBold = tone !== 'main', style, children }: Props) {
   const insets = useSafeAreaInsets();
   const fg = tone === 'light' || tone === 'clear' ? colors.black : colors.white2;
-  const bg =
-    tone === 'light' ? colors.white2 : tone === 'main' ? colors.main : tone === 'dark' ? '#000' : 'transparent';
+  const bg = tone === 'light' ? colors.white2 : tone === 'main' ? colors.main : tone === 'dark' ? '#000' : 'transparent';
   const back = onBack === undefined ? () => (router.canGoBack() ? router.back() : router.replace('/')) : onBack;
 
   return (
-    <View
-      style={[
-        { paddingTop: insets.top, backgroundColor: bg, overflow: 'hidden' },
-        tone === 'light' && styles.border,
-        style,
-      ]}
-    >
+    <View style={[{ paddingTop: insets.top, backgroundColor: bg, overflow: 'hidden' }, tone === 'light' && styles.border, style]}>
       {children}
       <View style={styles.row}>
         <View style={styles.side}>

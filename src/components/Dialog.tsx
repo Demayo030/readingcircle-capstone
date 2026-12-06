@@ -24,10 +24,24 @@ export function DialogCard({ title, message, children }: { title: string; messag
 }
 
 /** 팝업 카드의 한 줄 항목 (예: 앨범에서 사진 선택 / 사진 촬영) */
-export function DialogItem({ label, onPress, color = colors.black, bold }: { label: string; onPress: () => void; color?: string; bold?: boolean }) {
+export function DialogItem({
+  label,
+  onPress,
+  color = colors.black,
+  bold,
+}: {
+  label: string;
+  onPress: () => void;
+  color?: string;
+  bold?: boolean;
+}) {
   const s = useScale();
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [{ height: 43 * s, justifyContent: 'center' }, pressed && { opacity: 0.5 }]} accessibilityRole="button">
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [{ height: 43 * s, justifyContent: 'center' }, pressed && { opacity: 0.5 }]}
+      accessibilityRole="button"
+    >
       <Txt style={{ fontFamily: bold ? fonts.bold : fonts.medium, fontSize: 16 }} color={color}>
         {label}
       </Txt>
@@ -35,11 +49,28 @@ export function DialogItem({ label, onPress, color = colors.black, bold }: { lab
   );
 }
 
-/** 화면 위에 카드를 띄우는 바탕 (바깥을 누르면 onDismiss) */
-export function DialogBackdrop({ onDismiss, children, label = '팝업 닫기' }: { onDismiss: () => void; children: ReactNode; label?: string }) {
+/**
+ * 화면 위에 카드를 띄우는 바탕.
+ * 팝업 닫는 방법은 앱 전체에서 '맨 아래 닫기'로 통일했으므로 바깥을 눌러도 닫히지 않는다.
+ */
+export function DialogBackdrop({ children }: { onDismiss?: () => void; children: ReactNode; label?: string }) {
+  return <View style={styles.backdrop}>{children}</View>;
+}
+
+/** 모든 팝업 맨 아래에 놓는 '닫기' (가운데 정렬, 회색) */
+export function CloseRow({ onPress, label = '닫기', light }: { onPress: () => void; label?: string; light?: boolean }) {
+  const s = useScale();
   return (
-    <Pressable style={styles.backdrop} onPress={onDismiss} accessibilityLabel={label}>
-      <Pressable onPress={() => {}}>{children}</Pressable>
+    <Pressable
+      onPress={onPress}
+      hitSlop={8}
+      style={({ pressed }) => [{ height: 44 * s, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.5 }]}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <Txt style={{ fontFamily: fonts.medium, fontSize: 15 }} color={light ? colors.white2 : colors.gray}>
+        {label}
+      </Txt>
     </Pressable>
   );
 }
@@ -82,29 +113,36 @@ const toneColor = (tone: DialogAction['tone']) =>
 
 /** 루트에 한 번 놓아두면 showDialog로 띄운 팝업을 그린다 */
 export function DialogHost() {
-  const d = useSyncExternalStore(subscribe, () => current, () => null);
+  const d = useSyncExternalStore(
+    subscribe,
+    () => current,
+    () => null,
+  );
   if (!d) return null;
   const cancel = d.actions.find((a) => a.tone === 'cancel');
   return (
-    <DialogBackdrop
-      onDismiss={() => {
-        close();
-        cancel?.onPress?.();
-      }}
-    >
+    <DialogBackdrop>
       <DialogCard title={d.title} message={d.message}>
-        {d.actions.map((a) => (
-          <DialogItem
-            key={a.label}
-            label={a.label}
-            color={toneColor(a.tone)}
-            bold={a.tone === 'danger' || a.tone === 'primary'}
-            onPress={() => {
-              close();
-              a.onPress?.();
-            }}
-          />
-        ))}
+        {d.actions
+          .filter((a) => a.tone !== 'cancel')
+          .map((a) => (
+            <DialogItem
+              key={a.label}
+              label={a.label}
+              color={toneColor(a.tone)}
+              bold={a.tone === 'danger' || a.tone === 'primary'}
+              onPress={() => {
+                close();
+                a.onPress?.();
+              }}
+            />
+          ))}
+        <CloseRow
+          onPress={() => {
+            close();
+            cancel?.onPress?.();
+          }}
+        />
       </DialogCard>
     </DialogBackdrop>
   );

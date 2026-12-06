@@ -54,7 +54,10 @@ export function ReportTicket({
         return [-notch / 2, W - notch / 2].map((left) => (
           <View
             key={`${i}-${left}`}
-            style={[styles.notch, { width: notch, height: notch, borderRadius: notch / 2, top, left, backgroundColor: notchColor }]}
+            style={[
+              styles.notch,
+              { width: notch, height: notch, borderRadius: notch / 2, top, left, backgroundColor: notchColor },
+            ]}
           />
         ));
       })}
@@ -64,7 +67,10 @@ export function ReportTicket({
         onLayout={(e) => setH(Math.max(e.nativeEvent.layout.height, 300 * s))}
       >
         <Txt style={styles.to} color={inner}>
-          to. <Txt style={styles.toName} color={inner}>{memberById(to).name}</Txt>
+          to.{' '}
+          <Txt style={styles.toName} color={inner}>
+            {memberById(to).name}
+          </Txt>
         </Txt>
 
         <View style={[styles.box, { marginTop: 10 * s }]}>
@@ -120,7 +126,14 @@ export function ReportTicket({
             <Txt style={styles.small} color={inner}>
               Rating
             </Txt>
-            <Stars value={rating} onChange={onRating} size={30 * s} gap={4 * s} color={inner} emptyColor="rgba(251,250,250,0.3)" />
+            <Stars
+              value={rating}
+              onChange={onRating}
+              size={30 * s}
+              gap={4 * s}
+              color={inner}
+              emptyColor="rgba(251,250,250,0.3)"
+            />
             <Txt style={[styles.small, { marginLeft: 'auto' }]} color={inner}>
               ({rating || '-'}/5)
             </Txt>
@@ -132,14 +145,14 @@ export function ReportTicket({
               Comment
             </Txt>
             {onComment ? (
-            <TxtInput
-              value={comment}
-              onChangeText={(t) => onComment(t.slice(0, 100))}
-              placeholder="게시물에 대한 의견을 남겨주세요. *"
-              placeholderTextColor="rgba(251,250,250,0.55)"
-              multiline
-              style={[styles.input, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
-            />
+              <TxtInput
+                value={comment}
+                onChangeText={(t) => onComment(t.slice(0, 100))}
+                placeholder="댓글에 대한 의견을 남겨주세요. *"
+                placeholderTextColor="rgba(251,250,250,0.55)"
+                multiline
+                style={[styles.input, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
+              />
             ) : (
               <Txt style={styles.input} color={inner}>
                 {comment}
@@ -149,7 +162,10 @@ export function ReportTicket({
         </View>
 
         <Txt style={[styles.to, { marginTop: 12 * s }]} color={inner}>
-          from. <Txt style={styles.toName} color={inner}>{memberById(from).name}</Txt>
+          from.{' '}
+          <Txt style={styles.toName} color={inner}>
+            {memberById(from).name}
+          </Txt>
         </Txt>
       </View>
     </View>
@@ -176,5 +192,14 @@ const styles = StyleSheet.create({
     borderRadius: 3,
     backgroundColor: 'rgba(0,0,0,0.55)',
   },
-  input: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: colors.white2, marginTop: 8, minHeight: 80, textAlignVertical: 'top', padding: 0 },
+  input: {
+    fontFamily: fonts.medium,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.white2,
+    marginTop: 8,
+    minHeight: 80,
+    textAlignVertical: 'top',
+    padding: 0,
+  },
 });

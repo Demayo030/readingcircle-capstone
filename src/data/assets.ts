@@ -11,7 +11,12 @@ export const coverImages: Record<CoverKey, ImageSourcePropType> = {
   dallergut: require('../../assets/images/covers/dallergut.jpg'),
   hyunam: require('../../assets/images/covers/hyunam.jpg'),
   farewell: require('../../assets/images/covers/farewell.jpg'),
+  blank: require('../../assets/images/covers/blank.jpg'),
 };
+
+/** 책 표지: 카카오 검색으로 고른 책은 표지 주소, 아니면 앱에 들어 있는 표지 */
+export const bookCover = (b: { cover: CoverKey; coverUrl?: string }): ImageSourcePropType =>
+  b.coverUrl ? { uri: b.coverUrl } : coverImages[b.cover];
 
 export const photoImages: Record<PhotoKey, ImageSourcePropType> = {
   'honmono-p120-a': require('../../assets/images/photos/honmono-p120-a.jpg'),

@@ -4,6 +4,7 @@ import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, St
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/AuthParts';
+import { CloseRow } from '@/components/Dialog';
 import { Icon } from '@/components/Icon';
 import { Paper } from '@/components/Paper';
 import { pickPhoto } from '@/components/pickPhoto';
@@ -12,7 +13,7 @@ import { Txt } from '@/components/Txt';
 import { imageSource } from '@/data/assets';
 import { notify } from '@/components/notify';
 import { useChat, type ChatMessage } from '@/data/chatStore';
-import { parseDate, penColor, useClub } from '@/data/clubStore';
+import { isCircleAdmin, parseDate, penColor, useClub } from '@/data/clubStore';
 import { bookById, bookHeldBy, circles, hasRead, memberById } from '@/data/seed';
 import { useCircle, useMe, useStore } from '@/data/store';
 import type { Circle, MemberId, Post, PostType } from '@/data/types';
@@ -22,8 +23,8 @@ const TYPE_LABEL: Record<PostType, string> = { comment: '코멘트', question: '
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 
 /**
- * 앱 활동 카드: 새 게시물을 하루 단위로 한 장에 묶어 대화 사이에 끼운다.
- * (게시물이 많아져도 대화가 묻히지 않게, 자세한 건 도서별 게시판에서 본다)
+ * 앱 활동 카드: 새 댓글을 하루 단위로 한 장에 묶어 대화 사이에 끼운다.
+ * (댓글이 많아져도 대화가 묻히지 않게, 자세한 건 도서별 게시판에서 본다)
  */
 type Item = ChatMessage | { id: string; kind: 'digest'; posts: Post[]; ts: number };
 
@@ -62,13 +63,13 @@ export default function ChatRoom() {
   const { data } = useStore();
   const { messagesOf, send, markRead } = useChat();
   const [text, setText] = useState('');
-  const [sheet, setSheet] = useState<null | 'menu' | 'posts' | 'members'>(null);
+  const [sheet, setSheet] = useState<null | 'menu' | 'members'>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const { schedules } = useClub();
   const [now] = useState(() => Date.now());
   const circlePosts = data.posts.filter((p) => circle.bookIds.includes(p.bookId));
-  // 새 게시물(작성 시각이 있는 것)을 날짜별로 묶는다
+  // 새 댓글(작성 시각이 있는 것)을 날짜별로 묶는다
   const byDay = new Map<string, Post[]>();
   for (const p of circlePosts) {
     const ts = postTs(p.id);
@@ -109,7 +110,12 @@ export default function ChatRoom() {
         title={`${circle.name}  ${circle.memberIds.length}`}
         right={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <Pressable onPress={() => router.push(`/notice/${circle.id}`)} hitSlop={10} accessibilityRole="button" accessibilityLabel="공지사항">
+            <Pressable
+              onPress={() => router.push(`/notice/${circle.id}`)}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="공지사항"
+            >
               <Icon name="notice" size={26} color={colors.white2} />
             </Pressable>
             <Pressable onPress={() => setSheet('members')} hitSlop={10} accessibilityRole="button" accessibilityLabel="멤버 보기">
@@ -118,7 +124,11 @@ export default function ChatRoom() {
           </View>
         }
       />
-      <Pressable onPress={() => router.push(`/notice/${circle.id}`)} style={[styles.notice, shadow.card]} accessibilityRole="button">
+      <Pressable
+        onPress={() => router.push(`/notice/${circle.id}`)}
+        style={[styles.notice, shadow.card]}
+        accessibilityRole="button"
+      >
         <Icon name="calendar" size={20} color={colors.point} strokeWidth={2} />
         {next ? (
           <>
@@ -167,7 +177,13 @@ export default function ChatRoom() {
                 ) : m.kind === 'digest' ? (
                   <Digest posts={m.posts} circle={circle} me={me} />
                 ) : (
-                  <Bubble m={m} circle={circle} me={me} mine={author === me} showHead={author !== prevAuthor || m.kind === 'post'} />
+                  <Bubble
+                    m={m}
+                    circle={circle}
+                    me={me}
+                    mine={author === me}
+                    showHead={author !== prevAuthor || m.kind === 'post'}
+                  />
                 )}
               </Fragment>
             );
@@ -228,43 +244,6 @@ export default function ChatRoom() {
                 if (uri) send(circle.id, me, { kind: 'image', uri });
               }}
             />
-            <SheetRow icon="attachment" label="게시물 공유하기" onPress={() => setSheet('posts')} />
-          </>
-        )}
-        {sheet === 'posts' && (
-          <>
-            <Txt variant="bodyBold" color={colors.ink} style={{ marginBottom: 8 }}>
-              공유할 게시물
-            </Txt>
-            <ScrollView style={{ maxHeight: 360 }}>
-              {[...circlePosts]
-                .filter((p) => {
-                  const b = bookById(p.bookId);
-                  return b && hasRead(circle, b, me);
-                })
-                .reverse()
-                .map((p) => (
-                <Pressable
-                  key={p.id}
-                  onPress={() => {
-                    send(circle.id, me, { kind: 'post', postId: p.id });
-                    setSheet(null);
-                  }}
-                  style={styles.postRow}
-                  accessibilityRole="button"
-                >
-                  <View style={[styles.dot, { backgroundColor: penColor(p.authorId, circle.id) }]} />
-                  <View style={{ flex: 1 }}>
-                    <Txt variant="body" color={colors.ink} numberOfLines={1}>
-                      {p.title || p.body}
-                    </Txt>
-                    <Txt variant="caption" color={colors.gray}>
-                      {`${bookById(p.bookId)?.title ?? ''} p.${p.page} · ${TYPE_LABEL[p.type]} · ${memberById(p.authorId).name}`}
-                    </Txt>
-                  </View>
-                </Pressable>
-              ))}
-            </ScrollView>
           </>
         )}
         {sheet === 'members' && (
@@ -282,7 +261,7 @@ export default function ChatRoom() {
                     <Txt variant="bodyBold" color={colors.ink}>
                       {mm.name}
                       {id === me ? ' (나)' : ''}
-                      {mm.isAdmin ? (
+                      {isCircleAdmin(circle, id) ? (
                         <Txt variant="caption" color={colors.main}>
                           {'  관리자'}
                         </Txt>
@@ -367,16 +346,15 @@ function Bubble({
   );
 }
 
-/** 이 책을 내 차례에 읽었는지 (아직이면 게시물 내용을 가린다) */
+/** 이 책을 내 차례에 읽었는지 (아직이면 댓글 내용을 가린다) */
 const canSee = (circle: Circle, bookId: string, me: MemberId) => {
   const b = bookById(bookId);
   return !!b && hasRead(circle, b, me);
 };
 
-const lockedNotice = (title: string) =>
-  notify(`아직 읽지 않은 책이에요\n「${title}」은 내 차례가 되면 게시물을 볼 수 있어요.`);
+const lockedNotice = (title: string) => notify(`아직 읽지 않은 책이에요\n「${title}」은 내 차례가 되면 댓글을 볼 수 있어요.`);
 
-/** 공유된 게시물 카드 (작게). 아직 안 읽은 책이면 내용 대신 잠금 */
+/** 공유된 댓글 카드 (작게). 아직 안 읽은 책이면 내용 대신 잠금 */
 function PostCard({ postId, circle, me }: { postId: string; circle: Circle; me: MemberId }) {
   const { data } = useStore();
   const p = data.posts.find((x) => x.id === postId);
@@ -384,7 +362,7 @@ function PostCard({ postId, circle, me }: { postId: string; circle: Circle; me: 
     return (
       <View style={[styles.card, shadow.card]}>
         <Txt variant="small" color={colors.gray}>
-          삭제된 게시물이에요.
+          삭제된 댓글이에요.
         </Txt>
       </View>
     );
@@ -396,7 +374,7 @@ function PostCard({ postId, circle, me }: { postId: string; circle: Circle; me: 
       onPress={() => (open ? router.push(`/post/${p.id}`) : lockedNotice(title))}
       style={[styles.card, shadow.card]}
       accessibilityRole="button"
-      accessibilityLabel={open ? `${title} p.${p.page} 게시물 보기` : `${title} 게시물, 아직 읽지 않은 책이라 잠겨 있어요`}
+      accessibilityLabel={open ? `${title} p.${p.page} 댓글 보기` : `${title} 댓글, 아직 읽지 않은 책이라 잠겨 있어요`}
     >
       {open && p.image ? (
         <Image source={imageSource(p.image)} style={styles.thumb} />
@@ -418,7 +396,7 @@ function PostCard({ postId, circle, me }: { postId: string; circle: Circle; me: 
   );
 }
 
-/** 하루치 새 게시물 묶음: 책 이름을 누르면 그 도서별 게시판으로 */
+/** 하루치 새 댓글 묶음: 책 이름을 누르면 그 도서별 게시판으로 */
 function Digest({ posts, circle, me }: { posts: Post[]; circle: Circle; me: MemberId }) {
   const byBook = new Map<string, number>();
   posts.forEach((p) => byBook.set(p.bookId, (byBook.get(p.bookId) ?? 0) + 1));
@@ -432,7 +410,7 @@ function Digest({ posts, circle, me }: { posts: Post[]; circle: Circle; me: Memb
           ))}
         </View>
         <Txt variant="captionBold" color={colors.ink}>
-          {`새 게시물 ${posts.length}개`}
+          {`새 댓글 ${posts.length}개`}
         </Txt>
       </View>
       <View style={styles.chips}>
@@ -445,7 +423,7 @@ function Digest({ posts, circle, me }: { posts: Post[]; circle: Circle; me: Memb
               onPress={() => (open ? router.push(`/book/${bookId}`) : lockedNotice(title))}
               style={[styles.chip, !open && { borderColor: colors.grayMid }]}
               accessibilityRole="button"
-              accessibilityLabel={open ? `${title} 게시판 열기, 새 게시물 ${n}개` : `${title}, 아직 읽지 않은 책`}
+              accessibilityLabel={open ? `${title} 게시판 열기, 새 댓글 ${n}개` : `${title}, 아직 읽지 않은 책`}
             >
               {!open && <Icon name="lock" size={12} color={colors.gray} />}
               <Txt variant="caption" color={open ? colors.main : colors.gray}>
@@ -463,11 +441,12 @@ function Sheet({ visible, onClose, children }: { visible: boolean; onClose: () =
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.dim} onPress={onClose} accessibilityLabel="닫기">
-        <Pressable style={[styles.sheet, { paddingBottom: insets.bottom + 24 }]} onPress={() => {}}>
+      <View style={styles.dim}>
+        <View style={[styles.sheet, { paddingBottom: insets.bottom + 12 }]}>
           {children}
-        </Pressable>
-      </Pressable>
+          <CloseRow onPress={onClose} />
+        </View>
+      </View>
     </Modal>
   );
 }
@@ -497,20 +476,68 @@ const styles = StyleSheet.create({
   },
   list: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16, gap: 14 },
   day: { alignSelf: 'center', marginTop: 4 },
-  system: { alignSelf: 'center', maxWidth: 330, backgroundColor: 'rgba(53, 67, 139, 0.1)', borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 6 },
+  system: {
+    alignSelf: 'center',
+    maxWidth: 330,
+    backgroundColor: 'rgba(53, 67, 139, 0.1)',
+    borderRadius: radius.pill,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+  },
   rowTheirs: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingRight: 40 },
   rowMine: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'flex-end', gap: 6, paddingLeft: 60 },
   bodyRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
   bubble: { paddingHorizontal: 14, paddingVertical: 10, flexShrink: 1 },
-  theirs: { backgroundColor: colors.white2, borderTopLeftRadius: 4, borderTopRightRadius: 15, borderBottomLeftRadius: 15, borderBottomRightRadius: 15 },
-  mine: { backgroundColor: colors.main, borderTopLeftRadius: 15, borderTopRightRadius: 4, borderBottomLeftRadius: 15, borderBottomRightRadius: 15 },
+  theirs: {
+    backgroundColor: colors.white2,
+    borderTopLeftRadius: 4,
+    borderTopRightRadius: 15,
+    borderBottomLeftRadius: 15,
+    borderBottomRightRadius: 15,
+  },
+  mine: {
+    backgroundColor: colors.main,
+    borderTopLeftRadius: 15,
+    borderTopRightRadius: 4,
+    borderBottomLeftRadius: 15,
+    borderBottomRightRadius: 15,
+  },
   photo: { width: 180, height: 180, borderRadius: radius.photo, backgroundColor: colors.grayLight },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 10, width: 240, paddingVertical: 8, paddingHorizontal: 10, borderRadius: radius.card, backgroundColor: colors.white2 },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    width: 240,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: radius.card,
+    backgroundColor: colors.white2,
+  },
   thumb: { width: 36, height: 36, borderRadius: radius.sticker, alignItems: 'center', justifyContent: 'center' },
-  digest: { alignSelf: 'center', maxWidth: 340, gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.card, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.main, backgroundColor: colors.white2 },
+  digest: {
+    alignSelf: 'center',
+    maxWidth: 340,
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.main,
+    backgroundColor: colors.white2,
+  },
   digestHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.main },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.main,
+  },
   dot: { width: 12, height: 12, borderRadius: 6 },
   inputBar: {
     flexDirection: 'row',
@@ -536,9 +563,29 @@ const styles = StyleSheet.create({
     color: colors.ink,
     outlineStyle: 'none',
   } as object,
-  sendBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.main, alignItems: 'center', justifyContent: 'center' },
+  sendBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.main,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   dim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.white2, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingHorizontal: 24, paddingTop: 24 },
+  sheet: {
+    backgroundColor: colors.white2,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
+    paddingHorizontal: 24,
+    paddingTop: 24,
+  },
   sheetRow: { flexDirection: 'row', alignItems: 'center', gap: 14, height: 52 },
-  postRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: 0.5, borderBottomColor: colors.grayMid },
+  postRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 0.5,
+    borderBottomColor: colors.grayMid,
+  },
 });

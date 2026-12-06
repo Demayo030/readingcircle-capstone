@@ -5,6 +5,7 @@ import { useAuth, type GroupPush } from '@/data/authStore';
 import { memberById } from '@/data/seed';
 import type { MemberId } from '@/data/types';
 import { colors, fonts } from '@/theme/tokens';
+import { CloseRow } from './Dialog';
 import { Icon } from './Icon';
 import { choosePhoto } from './pickPhoto';
 import { Txt } from './Txt';
@@ -12,13 +13,23 @@ import { Txt } from './Txt';
 /** 알림 설정의 세부 항목 */
 export const PUSH_ITEMS: { key: keyof GroupPush; label: string }[] = [
   { key: 'pushChat', label: '채팅 알림' },
-  { key: 'pushPost', label: '새 게시글 알림' },
-  { key: 'pushReply', label: '내 게시물에 달린 답글 알림' },
+  { key: 'pushPost', label: '새 댓글 알림' },
+  { key: 'pushReply', label: '내 댓글에 달린 답글 알림' },
   { key: 'pushExchange', label: '교환일 알림' },
 ];
 
 /** 알림 설정(2:6414)의 토글: 55×27, 꺼짐 회색 / 켜짐 연두 */
-export function Toggle({ on, onChange, disabled, label }: { on: boolean; onChange: (v: boolean) => void; disabled?: boolean; label: string }) {
+export function Toggle({
+  on,
+  onChange,
+  disabled,
+  label,
+}: {
+  on: boolean;
+  onChange: (v: boolean) => void;
+  disabled?: boolean;
+  label: string;
+}) {
   return (
     <Pressable
       onPress={() => onChange(!on)}
@@ -52,11 +63,8 @@ export function ProfilePopup({ me, onClose }: { me: MemberId; onClose: () => voi
   };
 
   return (
-    <Pressable style={styles.dim} onPress={onClose} accessibilityLabel="팝업 닫기">
-      <Pressable style={styles.card} onPress={() => {}}>
-        <Pressable onPress={onClose} style={styles.x} hitSlop={12} accessibilityRole="button" accessibilityLabel="닫기">
-          <Icon name="close" size={22} color={colors.black} />
-        </Pressable>
+    <View style={styles.dim}>
+      <View style={styles.card}>
         <View style={styles.row}>
           <Pressable
             onPress={() =>
@@ -97,8 +105,9 @@ export function ProfilePopup({ me, onClose }: { me: MemberId; onClose: () => voi
             완료
           </Txt>
         </Pressable>
-      </Pressable>
-    </Pressable>
+        <CloseRow onPress={onClose} />
+      </View>
+    </View>
   );
 }
 
@@ -116,7 +125,17 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 1 },
     elevation: 1,
   },
-  dim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 500, backgroundColor: 'rgba(0, 0, 0, 0.53)', justifyContent: 'center', paddingHorizontal: 16 },
+  dim: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 500,
+    backgroundColor: 'rgba(0, 0, 0, 0.53)',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
   card: {
     alignSelf: 'center',
     width: '100%',

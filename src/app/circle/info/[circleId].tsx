@@ -8,18 +8,20 @@ import { confirmAsk } from '@/components/notify';
 import { Paper } from '@/components/Paper';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
-import { circleArt, coverImages } from '@/data/assets';
+import { circleArt, bookCover } from '@/data/assets';
+import { useAuth } from '@/data/authStore';
 import { useChat } from '@/data/chatStore';
-import { isCircleAdmin, nameIn, penColor } from '@/data/clubStore';
+import { inkOn, isCircleAdmin, nameIn, penColor } from '@/data/clubStore';
 import { bookById } from '@/data/seed';
 import { useCircle, useMe, useStore } from '@/data/store';
 import { colors, fonts } from '@/theme/tokens';
 
-/** 서클 정보 보기 (모임 정보 보기 창 2:7088) */
+/** 서클 정보 보기 (서클 정보 보기 창 2:7088) */
 export default function CircleInfo() {
   const { circleId } = useLocalSearchParams<{ circleId: string }>();
   const circle = useCircle(circleId);
   const me = useMe();
+  const { profileOf } = useAuth();
   const { setRound } = useStore();
   const { addSystem } = useChat();
   if (!circle) return null;
@@ -90,27 +92,41 @@ export default function CircleInfo() {
             </Pressable>
           )}
         </View>
-        <View style={styles.members}>
+        {/* 6명까지 들어가도록 넘치면 옆으로 넘겨 본다 */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.members}>
           {circle.memberIds.map((id) => (
             <View key={id} style={{ alignItems: 'center', gap: 6 }}>
-              <Avatar id={id} size={66} ring={false} color={circle.pendingIds?.includes(id) ? colors.grayMid : penColor(id, circle.id)}>
-                {isCircleAdmin(circle, id) && <Txt style={styles.adminTag}>관리자</Txt>}
+              <Avatar
+                id={id}
+                size={66}
+                ring={false}
+                color={circle.pendingIds?.includes(id) ? colors.grayMid : penColor(id, circle.id)}
+              >
+                {isCircleAdmin(circle, id) &&
+                  (profileOf(id).photoUri ? (
+                    // 프로필 사진이 있으면 사진 밝기와 상관없이 보이도록 흰 바탕 + 검은 글씨
+                    <View style={styles.adminPill}>
+                      <Txt style={[styles.adminTag, { color: colors.black, opacity: 1, fontSize: 11 }]}>관리자</Txt>
+                    </View>
+                  ) : (
+                    <Txt style={[styles.adminTag, { color: inkOn(penColor(id, circle.id)), opacity: 0.85 }]}>관리자</Txt>
+                  ))}
               </Avatar>
               <Txt style={{ fontFamily: fonts.medium, fontSize: 13.7 }} color={colors.black}>
                 {nameIn(id, circle.id)}
               </Txt>
             </View>
           ))}
-        </View>
+        </ScrollView>
 
         <View style={styles.line} />
         <Txt variant="bodyBold" color={colors.black} style={{ marginTop: 14 }}>
           읽고있는 책
         </Txt>
-        <View style={styles.books}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.books}>
           {books.map((b) => (
             <View key={b!.id} style={{ width: 91.6, alignItems: 'center', gap: 4 }}>
-              <Image source={coverImages[b!.cover]} style={styles.cover} />
+              <Image source={bookCover(b!)} style={styles.cover} />
               <Txt style={{ fontFamily: fonts.medium, fontSize: 12, marginTop: 6 }} color={colors.black} numberOfLines={1}>
                 {b!.title}
               </Txt>
@@ -124,7 +140,7 @@ export default function CircleInfo() {
               아직 정해진 책이 없어요.
             </Txt>
           )}
-        </View>
+        </ScrollView>
       </ScrollView>
     </Paper>
   );
@@ -159,8 +175,9 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
     elevation: 2,
   },
-  members: { flexDirection: 'row', gap: 16.6, marginTop: 16 },
+  members: { flexDirection: 'row', gap: 16.6, marginTop: 16, paddingRight: 8 },
+  adminPill: { backgroundColor: 'rgba(255,255,255,0.85)', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1 },
   adminTag: { fontFamily: fonts.bold, fontSize: 13.7, color: colors.white, opacity: 0.7 },
-  books: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },
+  books: { flexDirection: 'row', gap: 14, marginTop: 16, paddingRight: 8 },
   cover: { width: 91.6, height: 128.6 },
 });

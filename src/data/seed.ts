@@ -2,6 +2,7 @@ import { archivePosts, archiveReplies } from './archiveSeed';
 import { makeTestCircleData, testBooks, testCircle } from './testCircleSeed';
 import { otherBookPosts, otherBookReplies } from './otherBooksSeed';
 import { pastBooks, pastCircle, pastPosts, pastReplies } from './pastCircleSeed';
+import { alignSeedDates } from './seedDates';
 import type { AppData, Book, Circle, Member, MemberId, Post, Reply } from './types';
 
 /**
@@ -9,13 +10,16 @@ import type { AppData, Book, Circle, Member, MemberId, Post, Reply } from './typ
  * Figma 게시판 플로우 1·2의 문구를 그대로 사용했다.
  */
 
-export const DATA_VERSION = 10;
+export const DATA_VERSION = 11;
 
 export const members: Member[] = [
   { id: 'yewon', name: '예원', color: '#35438B', isAdmin: true },
   { id: 'jisu', name: '지수', color: '#BE4B4D' },
   { id: 'hwayeon', name: '화연', color: '#3F3A33' },
   { id: 'minji', name: '민지', color: '#4D7F51' },
+  // 서클에 아직 속하지 않은 예시 계정 (5~6명 서클 만들기 시연용)
+  { id: 'seoyeon', name: '서연', color: '#C35E32' },
+  { id: 'doyun', name: '도윤', color: '#8E44A0' },
 ];
 
 export const memberById = (id: MemberId) => members.find((m) => m.id === id)!;
@@ -24,7 +28,13 @@ export const memberById = (id: MemberId) => members.find((m) => m.id === id)!;
 // holders: 1차 → 4차 순서. 책은 매 차수 시계방향(위 → 오른쪽 → 아래 → 왼쪽)으로 다음 멤버에게 넘어간다.
 export const books: Book[] = [
   { id: 'honmono', title: '혼모노', author: '성해나', cover: 'honmono', holders: ['yewon', 'jisu', 'hwayeon', 'minji'] },
-  { id: 'pyeonuijeom', title: '불편한 편의점', author: '김호연', cover: 'pyeonuijeom', holders: ['jisu', 'hwayeon', 'minji', 'yewon'] },
+  {
+    id: 'pyeonuijeom',
+    title: '불편한 편의점',
+    author: '김호연',
+    cover: 'pyeonuijeom',
+    holders: ['jisu', 'hwayeon', 'minji', 'yewon'],
+  },
   { id: '7nyeon', title: '7년의 밤', author: '정유정', cover: '7nyeon', holders: ['hwayeon', 'minji', 'yewon', 'jisu'] },
   { id: 'geupryu', title: '급류', author: '정대건', cover: 'geupryu', holders: ['minji', 'yewon', 'jisu', 'hwayeon'] },
   // 리포트 플로우 시연용 더미 서클의 책 (testCircleSeed.ts)
@@ -39,7 +49,7 @@ export const circles: Circle[] = [
   {
     id: 'maeumbap',
     name: '마음밥',
-    // 6월에 시작해 지금 3차 (예시 게시물 날짜와 맞춤)
+    // 6월에 시작해 지금 3차 (예시 댓글 날짜와 맞춤)
     date: '2026.06.01',
     round: 3,
     memberIds: ['yewon', 'jisu', 'hwayeon', 'minji'],
@@ -57,8 +67,7 @@ export const bookHeldBy = (circle: Circle, memberId: MemberId) =>
   books.find((b) => circle.bookIds.includes(b.id) && b.holders[circle.round - 1] === memberId);
 
 /** 자기 차례에 이미 읽었거나 지금 읽고 있는 책인지 */
-export const hasRead = (circle: Circle, book: Book, memberId: MemberId) =>
-  book.holders.slice(0, circle.round).includes(memberId);
+export const hasRead = (circle: Circle, book: Book, memberId: MemberId) => book.holders.slice(0, circle.round).includes(memberId);
 
 export const circleOfBook = (bookId: string) => circles.find((c) => c.bookIds.includes(bookId));
 
@@ -139,8 +148,7 @@ const posts: Post[] = [
     type: 'question',
     authorId: 'jisu',
     title: '근데 서원이도 이상하지 않아?',
-    body:
-      '상황이 완전 막장인데 초등학생 애기가 어떻게 이렇게\n침착할 수가 있지? 처음엔 그냥 씩씩한가보다 싶었는데\n읽다보니까 얘도 정상은 아닌 것 같아 ㅋㅋ ㅜㅜ\n너희들은 읽으면서 아무 생각도 없었음? 내가 예민한가…',
+    body: '상황이 완전 막장인데 초등학생 애기가 어떻게 이렇게\n침착할 수가 있지? 처음엔 그냥 씩씩한가보다 싶었는데\n읽다보니까 얘도 정상은 아닌 것 같아 ㅋㅋ ㅜㅜ\n너희들은 읽으면서 아무 생각도 없었음? 내가 예민한가…',
     image: { kind: 'asset', key: 'honmono-p120-b' },
     sticker: { x: 0.76, y: 0.88, rotate: 10.6 },
     createdAt: '2026.09.01',
@@ -204,11 +212,15 @@ const replies: Reply[] = [
 export function createSeedData(): AppData {
   const test = makeTestCircleData([...posts, ...archivePosts], [...replies, ...archiveReplies]);
   const allPosts = [...posts, ...archivePosts, ...otherBookPosts, ...test.posts, ...pastPosts];
+  const outPosts = allPosts.map((p) => ({ ...p, options: p.options?.map((o) => ({ ...o, voterIds: [...o.voterIds] })) }));
+  const outReplies = [...replies, ...archiveReplies, ...otherBookReplies, ...test.replies, ...pastReplies].map((r) => ({ ...r }));
+  // 댓글·답글 날짜를 서클 회차 기간에 맞춘다 (읽기 전 책에 쓴 글, 댓글보다 앞선 답글 같은 모순 방지)
+  alignSeedDates(outPosts, outReplies, books, circles);
   return {
     version: DATA_VERSION,
     currentUserId: null,
-    posts: allPosts.map((p) => ({ ...p, options: p.options?.map((o) => ({ ...o, voterIds: [...o.voterIds] })) })),
-    replies: [...replies, ...archiveReplies, ...otherBookReplies, ...test.replies, ...pastReplies],
+    posts: outPosts,
+    replies: outReplies,
     pageByBook: {},
     roundByCircle: {},
   };

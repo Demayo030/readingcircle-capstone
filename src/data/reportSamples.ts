@@ -72,19 +72,19 @@ export function sampleReports(
       const reviews = Object.fromEntries(Object.entries(sample.reviews).filter(([b]) => ctx.bookIds.includes(b)));
       const worst = ctx.bookIds.includes(sample.worstBookId)
         ? sample.worstBookId
-        : Object.entries(reviews).sort((a, b) => a[1].rating - b[1].rating)[0]?.[0] ?? ctx.bookIds[0];
+        : (Object.entries(reviews).sort((a, b) => a[1].rating - b[1].rating)[0]?.[0] ?? ctx.bookIds[0]);
       out[id] = { ...sample, reviews, worstBookId: worst };
     }
     return out;
   }
   if (!ctx) return {};
   // 다른 서클(마음밥 등)은 독서팟 예시를 책 순서대로 옮겨 쓴다.
-  // 베스트리더 게시물은 그 서클에 실제로 있는 게시물로 고른다.
+  // 베스트리더 댓글은 그 서클에 실제로 있는 댓글로 고른다.
   const base = samples[TEST_CIRCLE_ID];
   const testBooks = ['t-honmono', 't-pyeonuijeom', 't-7nyeon', 't-geupryu'];
   const mapBook = (id: string) => {
     const plain = id.replace(/^t-/, '');
-    return ctx.bookIds.includes(plain) ? plain : ctx.bookIds[testBooks.indexOf(id)] ?? ctx.bookIds[0];
+    return ctx.bookIds.includes(plain) ? plain : (ctx.bookIds[testBooks.indexOf(id)] ?? ctx.bookIds[0]);
   };
   const postsIn = ctx.posts.filter((p) => ctx.bookIds.includes(p.bookId));
   const out: Partial<Record<MemberId, Sample>> = {};

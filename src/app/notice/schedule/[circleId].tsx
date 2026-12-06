@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { Calendar, TimePicker } from '@/components/ClubParts';
@@ -7,6 +7,7 @@ import { Paper } from '@/components/Paper';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
 import { dateStr, parseDate, useClub } from '@/data/clubStore';
+import { type KakaoPlace, searchPlaces } from '@/data/kakao';
 import { lastRound } from '@/data/seed';
 import { useCircle } from '@/data/store';
 import { colors, fonts } from '@/theme/tokens';
@@ -30,12 +31,34 @@ export default function ScheduleEdit() {
   });
   const [place, setPlace] = useState(cur?.place ?? '');
   const [address, setAddress] = useState('');
+  // 카카오 장소 검색 (두 글자 이상, 잠깐 멈추면 검색. 고른 장소의 이름·주소만 저장)
+  const [query, setQuery] = useState('');
+  const [found, setFound] = useState<{ q: string; list: KakaoPlace[] | null } | null>(null);
+  const q = query.trim();
+  useEffect(() => {
+    if (q.length < 2) return;
+    let alive = true;
+    const t = setTimeout(async () => {
+      const list = await searchPlaces(q);
+      if (alive) setFound({ q, list });
+    }, 600);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [q]);
+  const results = q.length >= 2 && found?.q === q ? found.list : undefined;
   const ok = place.trim().length > 0;
 
   const save = () => {
     if (!ok) return;
     const name = address.trim() ? `${place.trim()} (${address.trim()})` : place.trim();
-    setExchange(circleId, { round: r, date: dateStr(when), time: `${pad(when.getHours())}:${pad(when.getMinutes())}`, place: name });
+    setExchange(circleId, {
+      round: r,
+      date: dateStr(when),
+      time: `${pad(when.getHours())}:${pad(when.getMinutes())}`,
+      place: name,
+    });
     router.back();
   };
 
@@ -70,14 +93,56 @@ export default function ScheduleEdit() {
           </Txt>
           <View style={styles.searchBox}>
             <TextInput
-              value={address}
-              onChangeText={setAddress}
-              placeholder="도로명으로 검색 예) 판교역로 166"
+              value={query}
+              onChangeText={setQuery}
+              placeholder="장소·주소 검색 예) 콘하스, 판교역로 166"
               placeholderTextColor="rgba(102,102,102,0.7)"
               style={styles.search}
-              accessibilityLabel="도로명 주소"
+              returnKeyType="search"
+              accessibilityLabel="장소 검색"
             />
           </View>
+          {q.length >= 2 && results === undefined && (
+            <Txt variant="caption" color={colors.gray} style={{ marginTop: 10, marginLeft: 6 }}>
+              찾는 중…
+            </Txt>
+          )}
+          {results === null && (
+            <Txt variant="caption" color={colors.gray} style={{ marginTop: 10, marginLeft: 6 }}>
+              지금은 장소 검색에 연결할 수 없어요. 아래에 장소 이름을 직접 적어 주세요.
+            </Txt>
+          )}
+          {results && results.length === 0 && (
+            <Txt variant="caption" color={colors.gray} style={{ marginTop: 10, marginLeft: 6 }}>
+              검색 결과가 없어요.
+            </Txt>
+          )}
+          {results &&
+            results.slice(0, 5).map((p) => (
+              <Pressable
+                key={p.id}
+                onPress={() => {
+                  setPlace(p.name);
+                  setAddress(p.address);
+                  setQuery('');
+                }}
+                style={({ pressed }) => [styles.result, pressed && { opacity: 0.6 }]}
+                accessibilityRole="button"
+                accessibilityLabel={`${p.name}, ${p.address}`}
+              >
+                <Txt variant="bodyBold" color={colors.ink} numberOfLines={1}>
+                  {p.name}
+                  {!!p.category && (
+                    <Txt variant="caption" color={colors.gray}>
+                      {`  ${p.category}`}
+                    </Txt>
+                  )}
+                </Txt>
+                <Txt variant="small" color={colors.gray} numberOfLines={1}>
+                  {p.address}
+                </Txt>
+              </Pressable>
+            ))}
           <TextInput
             value={place}
             onChangeText={setPlace}
@@ -86,8 +151,15 @@ export default function ScheduleEdit() {
             style={styles.place}
             accessibilityLabel="장소 이름"
           />
+          {!!address && (
+            <Txt variant="small" color={colors.gray} style={{ marginLeft: 6 }} numberOfLines={1}>
+              {address}
+            </Txt>
+          )}
           <Txt variant="caption" color={colors.gray} style={{ marginTop: 8, marginLeft: 6 }}>
-            {isEnd ? '마지막 모임 날이에요. 이날 책을 원래 주인에게 돌려줘요.' : '이 날짜가 지나면 책이 자동으로 다음 차례로 넘어가요.'}
+            {isEnd
+              ? '마지막 교환일이에요. 이날 책을 원래 주인에게 돌려줘요.'
+              : '이 날짜가 지나면 책이 자동으로 다음 차례로 넘어가요.'}
           </Txt>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -119,5 +191,14 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     outlineStyle: 'none',
   } as object,
-  place: { marginTop: 18, marginLeft: 6, fontFamily: fonts.medium, fontSize: 16, color: colors.ink, paddingVertical: 6, outlineStyle: 'none' } as object,
+  result: { paddingVertical: 10, paddingHorizontal: 6, borderBottomWidth: 1, borderBottomColor: colors.grayMid, gap: 2 },
+  place: {
+    marginTop: 18,
+    marginLeft: 6,
+    fontFamily: fonts.medium,
+    fontSize: 16,
+    color: colors.ink,
+    paddingVertical: 6,
+    outlineStyle: 'none',
+  } as object,
 });

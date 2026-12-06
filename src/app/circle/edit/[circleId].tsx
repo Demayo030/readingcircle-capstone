@@ -14,7 +14,7 @@ import { useCircle } from '@/data/store';
 import type { CircleArt } from '@/data/types';
 import { colors, fonts } from '@/theme/tokens';
 
-/** 모임 이름 / 커버 설정 (관리자). 새서클만들기_정보입력완료(104:10245)와 같은 화면 */
+/** 서클 이름 / 커버 설정 (관리자). 새서클만들기_정보입력완료(104:10245)와 같은 화면 */
 export default function CircleEdit() {
   const { circleId } = useLocalSearchParams<{ circleId: string }>();
   const circle = useCircle(circleId);
@@ -28,7 +28,7 @@ export default function CircleEdit() {
   return (
     <Paper>
       <TopBar
-        title="모임 이름 / 커버 설정"
+        title="서클 이름 / 커버 설정"
         right={
           <Pressable
             onPress={() => {
@@ -94,6 +94,20 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 4, height: 4 },
     elevation: 4,
   },
-  camera: { width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(251,250,250,0.6)', alignItems: 'center', justifyContent: 'center' },
-  name: { marginTop: 30, textAlign: 'center', fontFamily: fonts.bold, fontSize: 24, color: colors.black, outlineStyle: 'none' } as object,
+  camera: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: 'rgba(251,250,250,0.6)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  name: {
+    marginTop: 30,
+    textAlign: 'center',
+    fontFamily: fonts.bold,
+    fontSize: 24,
+    color: colors.black,
+    outlineStyle: 'none',
+  } as object,
 });

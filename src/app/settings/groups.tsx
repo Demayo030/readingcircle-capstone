@@ -6,6 +6,7 @@ import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
 import { circleArt } from '@/data/assets';
 import { useAuth } from '@/data/authStore';
+import { useReports } from '@/data/reportStore';
 import { useCircles, useMe } from '@/data/store';
 import { colors } from '@/theme/tokens';
 
@@ -16,7 +17,9 @@ import { colors } from '@/theme/tokens';
  */
 export default function GroupSettings() {
   const me = useMe();
-  const circles = useCircles().filter((c) => me && c.memberIds.includes(me));
+  const { reports } = useReports();
+  // 종료된 교환독서(아카이브룸)는 새 댓글·답글이 없으니 알림 설정에서 뺀다
+  const circles = useCircles().filter((c) => me && c.memberIds.includes(me) && !reports[c.id] && !c.pendingIds?.includes(me));
   const { groupPush, updateGroup, data } = useAuth();
   const off = !data.settings.push;
 

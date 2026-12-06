@@ -53,7 +53,6 @@ export function ExchangeWatcher() {
         ? `${c.name} · 교환을 취소하고 싶다면 '교환 취소하기'를 선택하거나 '서클 정보 보기' > '취소하기'를 선택해주세요.`
         : `${c.name} · 책이 다음 차례로 넘어갔어요.`,
       actions: [
-        { label: '확인', tone: 'primary' },
         ...(admin
           ? [
               {

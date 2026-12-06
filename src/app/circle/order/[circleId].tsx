@@ -8,7 +8,7 @@ import { notify } from '@/components/notify';
 import { Paper } from '@/components/Paper';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
-import { coverImages } from '@/data/assets';
+import { bookCover } from '@/data/assets';
 import { nameIn, penColor, useClub } from '@/data/clubStore';
 import { books } from '@/data/seed';
 import { useCircle } from '@/data/store';
@@ -31,12 +31,24 @@ export default function CircleOrder() {
 
   const editable = !circle.readingDone;
   // 위 → 오른쪽 → 아래 → 왼쪽 (Figma 54:7451 / 54:7447 / 54:7443 / 54:7439, 398×529 박스 기준)
-  const slots = [
-    { x: 145, y: 0 },
-    { x: 292, y: 164 },
-    { x: 145, y: 333 },
-    { x: 0, y: 164 },
-  ];
+  // 3·5·6명은 링 위 꼭짓점(삼각형·오각형·육각형)에, 인원이 많으면 표지를 조금 작게
+  const n = order.length;
+  const k = n >= 6 ? 0.74 : n === 5 ? 0.82 : 1;
+  const bw = 106 * k;
+  const bh = 155 * k;
+  const slots =
+    n === 4
+      ? [
+          { x: 145, y: 0 },
+          { x: 292, y: 164 },
+          { x: 145, y: 333 },
+          { x: 0, y: 164 },
+        ]
+      : Array.from({ length: n }, (_, i) => {
+          const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+          const r = n === 3 ? 170 : 165;
+          return { x: 199 + r * Math.cos(a) - bw / 2, y: 264 + r * Math.sin(a) - bh / 2 - 20 };
+        });
   // 지금 각자 읽고 있는 책
   const heldBook = (id: MemberId) => books.find((b) => circle.bookIds.includes(b.id) && b.holders[circle.round - 1] === id);
 
@@ -67,7 +79,9 @@ export default function CircleOrder() {
               if (editable && order.join() !== circle.memberIds.join()) {
                 const ok = reorder(circle.id, order, circle.round);
                 if (!ok) {
-                  notify('이 순서로는 바꿀 수 없어요\n남은 교환에서 이미 읽은 책을 다시 받는 사람이 생겨요. 다른 순서를 골라 주세요.');
+                  notify(
+                    '이 순서로는 바꿀 수 없어요\n남은 교환에서 이미 읽은 책을 다시 받는 사람이 생겨요. 다른 순서를 골라 주세요.',
+                  );
                   return;
                 }
               }
@@ -102,21 +116,26 @@ export default function CircleOrder() {
               <Pressable
                 key={id}
                 onPress={() => tap(i)}
-                style={[styles.slot, { left: slot.x * s, top: slot.y * s, width: 106 * s, gap: 14 * s }]}
+                style={[styles.slot, { left: slot.x * s, top: slot.y * s, width: bw * s, gap: 14 * s }]}
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
                 accessibilityLabel={`${nameIn(id, circle.id)}의 책 ${b?.title ?? '도서 설정 전'}`}
               >
                 {b ? (
-                  <Image source={coverImages[b.cover]} style={[styles.cover, { width: 106 * s, height: 155 * s }, on && styles.on]} />
+                  <Image source={bookCover(b)} style={[styles.cover, { width: bw * s, height: bh * s }, on && styles.on]} />
                 ) : (
-                  <View style={[styles.empty, { width: 106 * s, height: 155 * s }, on && styles.on]}>
+                  <View style={[styles.empty, { width: bw * s, height: bh * s }, on && styles.on]}>
                     <Txt variant="caption" color={colors.gray}>
                       도서 설정 전
                     </Txt>
                   </View>
                 )}
-                <View style={[styles.chip, { backgroundColor: penColor(id, circle.id), width: 81 * s, height: 27 * s }]}>
+                <View
+                  style={[
+                    styles.chip,
+                    { backgroundColor: penColor(id, circle.id), width: 81 * s * Math.max(k, 0.9), height: 27 * s },
+                  ]}
+                >
                   <Txt style={styles.chipText}>{nameIn(id, circle.id)}</Txt>
                 </View>
               </Pressable>
@@ -133,7 +152,14 @@ const styles = StyleSheet.create({
   slot: { position: 'absolute', alignItems: 'center' },
   cover: { shadowColor: '#000', shadowOpacity: 0.32, shadowRadius: 13, shadowOffset: { width: 0, height: 0 } },
   on: { borderWidth: 3, borderColor: colors.point },
-  empty: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.gray, backgroundColor: 'rgba(251,250,250,0.85)', alignItems: 'center', justifyContent: 'center' },
+  empty: {
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: colors.gray,
+    backgroundColor: 'rgba(251,250,250,0.85)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   chip: { borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   chipText: { fontFamily: fonts.medium, fontSize: 14, color: colors.white2 },
 });

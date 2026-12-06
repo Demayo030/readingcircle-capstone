@@ -1,7 +1,7 @@
 import type { MemberId, PhotoKey, Post, Reply } from './types';
 
 /**
- * 아카이빙(게시판 플로우 3) 시연용 예시 게시물.
+ * 아카이빙(게시판 플로우 3) 시연용 예시 댓글.
  * Figma 1:7987(필터) · 1:8125(필터_댓글_화나요) 목록의 제목·쪽수를 옮겼다.
  * 현재 교환 3차라 혼모노를 읽은 예원·지수·화연만 작성자로 두었다(Figma의 민지 글은 화연·지수 글로 바꿈).
  * seed.ts의 posts / replies 뒤에 이어 붙는다.
@@ -187,7 +187,7 @@ export const archiveReplies: Reply[] = [
     ['yewon', '장문 잘 읽었어… 토닥토닥'],
     ['hwayeon', '나도 비슷한 기억 있어'],
     ['jisu', '이 책이 자꾸 옛날 생각나게 해'],
-    ['yewon', '다음 모임 때 얘기하자'],
+    ['yewon', '다음에 만나서 얘기하자'],
   ]),
   ...thread('a-yewon-44', [
     ['jisu', '오 이런 게 있었구나'],

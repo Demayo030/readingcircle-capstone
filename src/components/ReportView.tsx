@@ -2,11 +2,12 @@ import type { ReactNode } from 'react';
 import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
-import { circleArt, coverImages } from '@/data/assets';
+import { circleArt, bookCover } from '@/data/assets';
 import { memberById } from '@/data/seed';
 import type { Book, Circle } from '@/data/types';
 import { colors, fonts, shadow } from '@/theme/tokens';
 import { useScale } from './Frame';
+import { CloseRow } from './Dialog';
 import { Icon } from './Icon';
 import { Txt } from './Txt';
 
@@ -28,7 +29,15 @@ export const REPORT_COLORS = {
 };
 
 /** 멤버 색 동그라미 줄 (첫 번째는 테두리만, Figma 1:15196) */
-export function MemberDots({ circle, size = 26, outlineFirst = true }: { circle: Circle; size?: number; outlineFirst?: boolean }) {
+export function MemberDots({
+  circle,
+  size = 26,
+  outlineFirst = true,
+}: {
+  circle: Circle;
+  size?: number;
+  outlineFirst?: boolean;
+}) {
   return (
     <View style={{ flexDirection: 'row' }}>
       {circle.memberIds.map((id, i) => (
@@ -65,7 +74,17 @@ export function Envelope({ ready, s, circle }: { ready: boolean; s: number; circ
   return (
     <View style={{ width: W, height: H }}>
       {/* 봉투 뒷면 */}
-      <View style={{ position: 'absolute', left: 0, top: backTop, width: W, height: backH, borderRadius: 18 * s, backgroundColor: '#D9D9D9' }} />
+      <View
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: backTop,
+          width: W,
+          height: backH,
+          borderRadius: 18 * s,
+          backgroundColor: '#D9D9D9',
+        }}
+      />
       {/* 꽂힌 표지 + 아래로 어두워지는 그림자 (1:15247, multiply) */}
       <View style={{ position: 'absolute', left: 28 * s, top: 0, width: coverW, height: coverH, overflow: 'hidden' }}>
         <Image source={circleArt(circle)} style={{ width: coverW, height: coverH }} resizeMode="cover" />
@@ -88,13 +107,25 @@ export function Envelope({ ready, s, circle }: { ready: boolean; s: number; circ
           </LinearGradient>
         </Defs>
         {/* 접힌 선 그림자 */}
-        <Path d={`M0 ${2 * s} L${291 * s} ${ph + 2 * s} M${W} ${2 * s} L${44 * s} ${ph + 2 * s}`} stroke="rgba(0,0,0,0.10)" strokeWidth={3 * s} />
+        <Path
+          d={`M0 ${2 * s} L${291 * s} ${ph + 2 * s} M${W} ${2 * s} L${44 * s} ${ph + 2 * s}`}
+          stroke="rgba(0,0,0,0.10)"
+          strokeWidth={3 * s}
+        />
         <Path d={`M0 0 L${291 * s} ${ph} L${7 * s} ${ph} Q0 ${ph} 0 ${ph - 7 * s} Z`} fill="#F6F5EC" />
         <Path d={`M${W} 0 L${44 * s} ${ph} L${W - 7 * s} ${ph} Q${W} ${ph} ${W} ${ph - 7 * s} Z`} fill="#FBFBF2" />
         <Rect x="0" y={150 * s} width={W} height={ph - 150 * s} fill="url(#envFade)" />
       </Svg>
       <Txt
-        style={{ position: 'absolute', right: 14 * s, top: 332 * s, fontFamily: fonts.bold, fontSize: 24, lineHeight: 31, textAlign: 'right' }}
+        style={{
+          position: 'absolute',
+          right: 14 * s,
+          top: 332 * s,
+          fontFamily: fonts.bold,
+          fontSize: 24,
+          lineHeight: 31,
+          textAlign: 'right',
+        }}
         color={ready ? colors.main : '#9AA0C4'}
       >
         {ready ? '리포트\n확인하기' : '리포트\n생성중 ...'}
@@ -111,17 +142,8 @@ export function Envelope({ ready, s, circle }: { ready: boolean; s: number; circ
 export function ArrivalPopup({ circle, onConfirm, onClose }: { circle: Circle; onConfirm: () => void; onClose: () => void }) {
   const s = useScale();
   return (
-    <Pressable style={styles.dim} onPress={onClose} accessibilityLabel="팝업 닫기">
-      <Pressable onPress={() => {}} style={[styles.popup, { width: 398 * s, height: 304 * s }]}>
-        <Pressable
-          onPress={onClose}
-          hitSlop={14}
-          style={{ position: 'absolute', top: 11 * s, right: 12 * s }}
-          accessibilityRole="button"
-          accessibilityLabel="닫기"
-        >
-          <Icon name="close" size={20 * s} color={colors.black} />
-        </Pressable>
+    <View style={styles.dim}>
+      <View style={[styles.popup, { width: 398 * s, height: 340 * s }]}>
         <View style={{ position: 'absolute', top: 39 * s, left: 0, right: 0, alignItems: 'center' }}>
           <MiniEnvelope circle={circle} s={s} />
         </View>
@@ -130,13 +152,20 @@ export function ArrivalPopup({ circle, onConfirm, onClose }: { circle: Circle; o
         </Txt>
         <Pressable
           onPress={onConfirm}
-          style={({ pressed }) => [styles.popupButton, { top: 228 * s, width: 361 * s, height: 50 * s, left: 17 * s }, pressed && { opacity: 0.8 }]}
+          style={({ pressed }) => [
+            styles.popupButton,
+            { top: 228 * s, width: 361 * s, height: 50 * s, left: 17 * s },
+            pressed && { opacity: 0.8 },
+          ]}
           accessibilityRole="button"
         >
           <Txt style={{ fontFamily: fonts.bold, fontSize: 16 }}>확인하기</Txt>
         </Pressable>
-      </Pressable>
-    </Pressable>
+        <View style={{ position: 'absolute', top: 284 * s, left: 0, right: 0 }}>
+          <CloseRow onPress={onClose} />
+        </View>
+      </View>
+    </View>
   );
 }
 
@@ -166,7 +195,18 @@ function MiniEnvelope({ circle, s }: { circle: Pick<Circle, 'coverArt'>; s: numb
           shadowOffset: { width: 0, height: 0 },
         }}
       />
-      <View style={{ position: 'absolute', top: 0, left: (W - coverW) / 2, width: coverW, height: H - 4 * s, overflow: 'hidden', borderTopLeftRadius: 2 * s, borderTopRightRadius: 2 * s }}>
+      <View
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: (W - coverW) / 2,
+          width: coverW,
+          height: H - 4 * s,
+          overflow: 'hidden',
+          borderTopLeftRadius: 2 * s,
+          borderTopRightRadius: 2 * s,
+        }}
+      >
         <Image source={circleArt(circle)} style={{ width: coverW, height: coverW * 1.78 }} resizeMode="cover" />
         <Svg width={coverW} height={H} style={StyleSheet.absoluteFill}>
           <Defs>
@@ -249,19 +289,34 @@ export function ReportFolder({
       {/* 연두 종이 (6:10482) */}
       <Image source={reportArt.paperGreen} style={centered(51, 364, 194.57, 238.13, 203, 247)} resizeMode="stretch" />
       {/* 북리포트 묶음 (6:10393) */}
-      <Pressable onPress={onBookReport} style={centered(152.24, 315.83, 284.73, 282.63, 282, 286)} accessibilityRole="button" accessibilityLabel="북리포트 보기">
+      <Pressable
+        onPress={onBookReport}
+        style={centered(152.24, 315.83, 284.73, 282.63, 282, 286)}
+        accessibilityRole="button"
+        accessibilityLabel="북리포트 보기"
+      >
         <Image source={reportArt.bookReport} style={{ width: '100%', height: '100%' }} resizeMode="stretch" />
       </Pressable>
       {/* 베스트북 표지 (6:10291, 102.6×150.9, 23.54°) */}
-      <Pressable onPress={onBest} style={rotated(33, 332, 154.29, 179.28, 102.57, 150.86, 23.54)} accessibilityRole="button" accessibilityLabel={`베스트북 ${best.title} 보기`}>
+      <Pressable
+        onPress={onBest}
+        style={rotated(33, 332, 154.29, 179.28, 102.57, 150.86, 23.54)}
+        accessibilityRole="button"
+        accessibilityLabel={`베스트북 ${best.title} 보기`}
+      >
         <View style={[styles.folderCover, { shadowOpacity: 0.37, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } }]}>
-          <Image source={coverImages[best.cover]} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+          <Image source={bookCover(best)} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
         </View>
       </Pressable>
       {/* 워스트북 표지 (6:10305, -16.43°) */}
-      <Pressable onPress={onWorst} style={rotated(254, 434, 141.06, 173.71, 102.57, 150.86, -16.43)} accessibilityRole="button" accessibilityLabel={`워스트북 ${worst.title} 보기`}>
+      <Pressable
+        onPress={onWorst}
+        style={rotated(254, 434, 141.06, 173.71, 102.57, 150.86, -16.43)}
+        accessibilityRole="button"
+        accessibilityLabel={`워스트북 ${worst.title} 보기`}
+      >
         <View style={[styles.folderCover, { shadowOpacity: 0.52, shadowRadius: 6, shadowOffset: { width: 0, height: 1 } }]}>
-          <Image source={coverImages[worst.cover]} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+          <Image source={bookCover(worst)} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
         </View>
       </Pressable>
       {/* WORST 리본 (6:10333, 76.3×20.4 / 3x 그림 253×86) */}
@@ -273,7 +328,12 @@ export function ReportFolder({
         <Image source={reportArt.ribbonBest} style={{ width: '100%', height: '100%' }} resizeMode="stretch" />
       </Pressable>
       {/* 베스트리더 티켓 (6:10382, 136.1×92.9 / 3x 그림 437×307) */}
-      <Pressable onPress={onBestReader} style={centered(56, 504, 136.08, 92.95, 437 / 3, 307 / 3)} accessibilityRole="button" accessibilityLabel="베스트리더 보기">
+      <Pressable
+        onPress={onBestReader}
+        style={centered(56, 504, 136.08, 92.95, 437 / 3, 307 / 3)}
+        accessibilityRole="button"
+        accessibilityLabel="베스트리더 보기"
+      >
         <Image source={reportArt.ticket} style={{ width: '100%', height: '100%' }} resizeMode="stretch" />
       </Pressable>
     </View>
@@ -315,15 +375,14 @@ export function ReportSheet({
             </Txt>
           )}
         </View>
-        <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="닫기">
-          <Icon name="close" size={24} color={colors.white2} />
-        </Pressable>
       </View>
       <View style={[styles.sheetBody, { backgroundColor: color }]}>
         <View style={[styles.cream, { marginTop: book ? 120 * s : 0, paddingTop: book ? 70 * s : 14 }]}>{children}</View>
+        {/* 팝업 닫기는 앱 전체에서 맨 아래 '닫기'로 통일 */}
+        <CloseRow onPress={onClose} light />
         {book && (
           <Image
-            source={coverImages[book.cover]}
+            source={bookCover(book)}
             style={[styles.sheetCover, shadow.cover, { width: 118 * s, height: 172 * s, left: (w - 118 * s) / 2 }]}
             resizeMode="cover"
           />
@@ -379,7 +438,11 @@ const styles = StyleSheet.create({
   },
   envelopeText: { fontFamily: fonts.bold, textAlign: 'right' },
   dim: {
-    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     backgroundColor: 'rgba(0,0,0,0.4)',
     alignItems: 'center',
     justifyContent: 'center',

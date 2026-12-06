@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useLatest } from '@/hooks/useLatest';
 import { Image, ImageBackground, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { coverImages, images } from '@/data/assets';
+import { bookCover, images } from '@/data/assets';
 import { memberById } from '@/data/seed';
 import { penOfBook } from '@/data/clubStore';
 import type { Book, Emotion, MemberId, Post, PostType, StickerPlacement } from '@/data/types';
@@ -24,7 +24,7 @@ interface Props {
   book: Book;
   /** 'cover'면 책 표지를 보여준다 */
   variant?: 'cover' | 'page';
-  /** 0 이하이면 쪽수 표시를 숨긴다(게시물이 없는 빈 페이지) */
+  /** 0 이하이면 쪽수 표시를 숨긴다(댓글이 없는 빈 페이지) */
   page: number;
   posts: Post[];
   width: number;
@@ -42,7 +42,7 @@ interface Props {
 
 const serif = Platform.select({ ios: 'Georgia', android: 'serif', default: 'Georgia, "Times New Roman", serif' });
 
-/** 도서별 게시판의 '책 바탕'(1:2190). 1페이지는 표지, 그 외에는 줄 노트 + 게시물 스티커. */
+/** 도서별 게시판의 '책 바탕'(1:2190). 1페이지는 표지, 그 외에는 줄 노트 + 댓글 스티커. */
 export function BookPage({
   book,
   variant = 'page',
@@ -69,11 +69,11 @@ export function BookPage({
           onPress={onPressCover}
           disabled={!onPressCover}
           accessibilityRole="button"
-          accessibilityLabel={`${book.title} 표지, 눌러서 게시물 보기`}
+          accessibilityLabel={`${book.title} 표지, 눌러서 댓글 보기`}
           style={[shadow.cover, { borderTopRightRadius: 30 * scale, borderBottomRightRadius: 30 * scale }]}
         >
           <Image
-            source={coverImages[book.cover]}
+            source={bookCover(book)}
             style={{ width: coverW, height: coverH, borderTopRightRadius: 30 * scale, borderBottomRightRadius: 30 * scale }}
             resizeMode="cover"
           />
@@ -89,15 +89,18 @@ export function BookPage({
     <View style={[{ width, height, borderTopRightRadius: radiusR, borderBottomRightRadius: radiusR }, styles.page]}>
       <ImageBackground source={images.page} resizeMode="cover" style={StyleSheet.absoluteFill} imageStyle={{ opacity: 0.85 }} />
       {Array.from({ length: lineCount }, (_, i) => (
-        <View
-          key={i}
-          style={[styles.line, { top: 50 * scale + i * lineGap, left: 28 * scale, right: 38 * scale }]}
-        />
+        <View key={i} style={[styles.line, { top: 50 * scale + i * lineGap, left: 28 * scale, right: 38 * scale }]} />
       ))}
-      {page > 0 && <Text allowFontScaling={false} style={[styles.pageNo, { top: 16 * scale, right: 30 * scale, fontFamily: serif }]}>P. {page}</Text>}
+      {page > 0 && (
+        <Text allowFontScaling={false} style={[styles.pageNo, { top: 16 * scale, right: 30 * scale, fontFamily: serif }]}>
+          P. {page}
+        </Text>
+      )}
       {emptyHint && (
         <View style={styles.emptyWrap} pointerEvents="none">
-          <Text allowFontScaling={false} style={styles.emptyText}>{emptyHint}</Text>
+          <Text allowFontScaling={false} style={styles.emptyText}>
+            {emptyHint}
+          </Text>
         </View>
       )}
 
@@ -109,7 +112,7 @@ export function BookPage({
             onPress={() => onPressPost?.(post)}
             disabled={!onPressPost}
             accessibilityRole="button"
-            accessibilityLabel={`${m.name}의 게시물: ${post.title}`}
+            accessibilityLabel={`${m.name}의 댓글: ${post.title}`}
             style={[
               styles.sticker,
               {
@@ -119,7 +122,12 @@ export function BookPage({
               },
             ]}
           >
-            <PostSticker color={penOfBook(post.authorId, post.bookId)} type={post.type} emotion={post.emotion} size={stickerSize} />
+            <PostSticker
+              color={penOfBook(post.authorId, post.bookId)}
+              type={post.type}
+              emotion={post.emotion}
+              size={stickerSize}
+            />
           </Pressable>
         );
       })}
@@ -236,7 +244,16 @@ const styles = StyleSheet.create({
   line: { position: 'absolute', height: 1.5, backgroundColor: colors.pageLine },
   pageNo: { position: 'absolute', fontSize: 16, letterSpacing: 0.96, color: colors.ink, opacity: 0.7 },
   sticker: { position: 'absolute' },
-  emptyWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', paddingBottom: 40 },
+  emptyWrap: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingBottom: 40,
+  },
   emptyText: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 26, color: colors.ink, opacity: 0.7, textAlign: 'center' },
   dim: { backgroundColor: 'rgba(0,0,0,0.45)' },
   selection: {

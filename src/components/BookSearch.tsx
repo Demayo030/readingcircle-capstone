@@ -1,0 +1,175 @@
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
+
+import { bookCover } from '@/data/assets';
+import { BOOK_CATALOG, sameBook, type BookPick } from '@/data/clubStore';
+import { searchBooks } from '@/data/kakao';
+import { colors, fonts } from '@/theme/tokens';
+import { Icon } from './Icon';
+import { Txt } from './Txt';
+
+/**
+ * 도서 추가하기 검색 (새 서클 만들기 · 서클 참여하기 공용).
+ * - 검색어가 없으면 앱에 든 책 목록
+ * - 두 글자 이상 입력하면 잠깐 기다렸다가 카카오 도서 검색 (같은 검색어는 다시 부르지 않음)
+ * - 인터넷·서버가 안 되면 앱에 든 책에서 찾는다
+ * - 한 번 누르면 선택, 다시 누르면 선택 취소
+ */
+export function BookSearch({
+  value,
+  onChange,
+  exclude = [],
+}: {
+  value: BookPick | null;
+  onChange: (b: BookPick | null) => void;
+  /** 이미 서클에서 고른 책 (목록에서 뺀다) */
+  exclude?: { title: string; author: string }[];
+}) {
+  const [query, setQuery] = useState('');
+  const [remote, setRemote] = useState<{ q: string; list: BookPick[] | null } | null>(null);
+  const [loading, setLoading] = useState(false);
+  const q = query.trim();
+
+  useEffect(() => {
+    if (q.length < 2) return;
+    let alive = true;
+    const t = setTimeout(async () => {
+      setLoading(true);
+      const r = await searchBooks(q);
+      if (!alive) return;
+      setLoading(false);
+      setRemote({
+        q,
+        list: r
+          ? r.map((b) => ({
+              key: b.isbn,
+              title: b.title,
+              author: b.author,
+              publisher: b.publisher,
+              year: b.year,
+              cover: 'blank' as const,
+              coverUrl: b.thumbnail || undefined,
+            }))
+          : null,
+      });
+    }, 600);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+      setLoading(false);
+    };
+  }, [q]);
+
+  const local = BOOK_CATALOG.filter((b) => !q || b.title.includes(q) || b.author.includes(q));
+  const fromKakao = q.length >= 2 && remote?.q === q && remote.list !== null;
+  const offline = q.length >= 2 && remote?.q === q && remote.list === null;
+  const list = (fromKakao ? remote!.list! : local).filter((b) => !exclude.some((e) => sameBook(e, b)));
+
+  return (
+    <View>
+      <View style={styles.search}>
+        <Icon name="search" size={20} color={colors.gray} />
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="책 제목이나 지은이를 입력해주세요."
+          placeholderTextColor={colors.gray}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="search"
+          style={styles.searchInput}
+          accessibilityLabel="도서 검색"
+        />
+        {loading && <ActivityIndicator size="small" color={colors.gray} />}
+      </View>
+
+      {/* 고른 책은 검색어가 바뀌어도 맨 위에 남겨 둔다 */}
+      {value && !list.some((b) => b.key === value.key) && <Row b={value} on onPress={() => onChange(null)} />}
+      {list.map((b) => {
+        const on = value?.key === b.key;
+        return <Row key={b.key} b={b} on={on} onPress={() => onChange(on ? null : b)} />;
+      })}
+      {list.length === 0 && !loading && (
+        <Txt variant="body" color={colors.gray} style={{ textAlign: 'center', marginTop: 30 }}>
+          검색 결과가 없어요.
+        </Txt>
+      )}
+      <Txt variant="caption" color={colors.gray} style={{ marginTop: 16 }}>
+        {offline
+          ? '지금은 도서 검색에 연결할 수 없어 앱에 들어 있는 책에서 찾았어요.'
+          : fromKakao
+            ? '카카오 도서 검색 결과예요. 다시 누르면 선택이 취소돼요.'
+            : '두 글자 이상 입력하면 카카오 도서 검색으로 찾아요. 다시 누르면 선택이 취소돼요.'}
+      </Txt>
+    </View>
+  );
+}
+
+function Row({ b, on, onPress }: { b: BookPick; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={styles.row}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: on }}
+      accessibilityLabel={`${b.title} ${b.author}`}
+    >
+      <View style={styles.cover}>
+        <Image source={bookCover(b)} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        {!b.coverUrl && b.cover === 'blank' && (
+          <Txt style={styles.coverTitle} numberOfLines={3}>
+            {b.title}
+          </Txt>
+        )}
+      </View>
+      <View style={{ flex: 1, gap: 3 }}>
+        <Txt variant="bodyBold" color={colors.black} numberOfLines={2}>
+          {b.title}
+        </Txt>
+        <Txt variant="small" color={colors.gray} numberOfLines={1}>
+          {b.author}
+        </Txt>
+        <Txt variant="caption" color={colors.gray} numberOfLines={1}>
+          {[b.publisher, b.year].filter(Boolean).join(' · ')}
+        </Txt>
+      </View>
+      <View style={[styles.radio, on && { backgroundColor: colors.main, borderColor: colors.main }]}>
+        {on && <Icon name="check" size={16} color={colors.white2} />}
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  search: {
+    marginTop: 22,
+    marginBottom: 6,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.grayLight,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+  },
+  searchInput: { flex: 1, fontFamily: fonts.medium, fontSize: 15, color: colors.ink, outlineStyle: 'none' } as object,
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.grayMid,
+  },
+  cover: { width: 44, height: 64, overflow: 'hidden', backgroundColor: '#E9E4DA', justifyContent: 'center' },
+  coverTitle: { fontFamily: fonts.bold, fontSize: 8, color: colors.ink, paddingHorizontal: 5 },
+  radio: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 1.5,
+    borderColor: colors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

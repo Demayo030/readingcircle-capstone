@@ -6,7 +6,7 @@ import { nameIn } from '@/data/clubStore';
 import type { Circle } from '@/data/types';
 import { colors, fonts } from '@/theme/tokens';
 import { useScale } from './Frame';
-import { Icon } from './Icon';
+import { CloseRow } from './Dialog';
 import { Txt } from './Txt';
 
 /**
@@ -17,20 +17,14 @@ export function InvitePopup({ circle, onClose }: { circle: Circle; onClose: () =
   const s = useScale();
   const host = circle.adminId ? nameIn(circle.adminId, circle.id) : '';
   return (
-    <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="초대 팝업 닫기">
-      <Pressable style={[styles.card, { width: 398 * s }]} onPress={() => {}}>
-        <Pressable onPress={onClose} style={styles.x} hitSlop={12} accessibilityRole="button" accessibilityLabel="닫기">
-          <Icon name="close" size={20} color={colors.black} />
-        </Pressable>
+    <View style={styles.backdrop}>
+      <View style={[styles.card, { width: 398 * s }]}>
         {/* 봉투 */}
         <View style={[styles.envelope, { width: 136 * s, height: 112 * s, marginTop: 22 * s }]}>
           <Image source={circleArt(circle)} style={[styles.letter, { width: 96 * s, height: 86 * s, left: 20 * s }]} />
           <View style={[styles.pocket, { height: 66 * s }]} />
           <View
-            style={[
-              styles.flap,
-              { borderLeftWidth: 68 * s, borderRightWidth: 68 * s, borderTopWidth: 34 * s, bottom: 32 * s },
-            ]}
+            style={[styles.flap, { borderLeftWidth: 68 * s, borderRightWidth: 68 * s, borderTopWidth: 34 * s, bottom: 32 * s }]}
           />
         </View>
         <Txt style={styles.text} color={colors.black}>
@@ -48,8 +42,9 @@ export function InvitePopup({ circle, onClose }: { circle: Circle; onClose: () =
             참여하기
           </Txt>
         </Pressable>
-      </Pressable>
-    </Pressable>
+        <CloseRow onPress={onClose} />
+      </View>
+    </View>
   );
 }
 

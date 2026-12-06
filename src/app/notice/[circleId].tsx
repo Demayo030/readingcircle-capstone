@@ -22,7 +22,7 @@ const dateLine = (ex: Exchange) => {
 
 /**
  * 공지사항 화면 (2:7147): 전체 공지(서클당 하나) + 다가오는 교환일 카드.
- * 관리자만 연필(수정)과 + (교환일 추가)가 보인다.
+ * 관리자만 연필(수정)과 '교환일을 정해 주세요' 카드가 보인다.
  */
 export default function NoticeScreen() {
   const { circleId } = useLocalSearchParams<{ circleId: string }>();
@@ -52,7 +52,12 @@ export default function NoticeScreen() {
       <TopBar title="공지사항" />
       <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 41, paddingBottom: insets.bottom + 120 }}>
         {notice ? (
-          <Pressable onPress={() => setOpen((v) => !v)} style={[styles.notice]} accessibilityRole="button" accessibilityLabel="공지 자세히 보기">
+          <Pressable
+            onPress={() => setOpen((v) => !v)}
+            style={[styles.notice]}
+            accessibilityRole="button"
+            accessibilityLabel="공지 자세히 보기"
+          >
             <Txt style={styles.noticeTitle} color={colors.white2} numberOfLines={open ? undefined : 1}>
               {notice.title}
             </Txt>
@@ -76,7 +81,9 @@ export default function NoticeScreen() {
           </Pressable>
         ) : (
           <Pressable
-            onPress={() => (admin ? router.push(`/notice/edit/${circle.id}`) : notify('아직 공지가 없어요.\n공지는 관리자가 작성할 수 있어요.'))}
+            onPress={() =>
+              admin ? router.push(`/notice/edit/${circle.id}`) : notify('아직 공지가 없어요.\n공지는 관리자가 작성할 수 있어요.')
+            }
             style={styles.empty}
             accessibilityRole="button"
           >
@@ -88,9 +95,9 @@ export default function NoticeScreen() {
 
         <View style={styles.divider} />
 
-        {upcoming.length === 0 && (
+        {upcoming.length === 0 && !admin && (
           <Txt variant="body" color={colors.gray} style={{ textAlign: 'center', marginTop: 30 }}>
-            {admin ? '오른쪽 아래 + 버튼으로 교환일을 추가해 주세요.' : '아직 정해진 교환일이 없어요.'}
+            아직 정해진 교환일이 없어요.
           </Txt>
         )}
         {upcoming.map((ex, i) => {
@@ -99,7 +106,9 @@ export default function NoticeScreen() {
           return (
             <View key={ex.round} style={[styles.exCard, !first && { backgroundColor: colors.grayMid }]}>
               <View style={[styles.exLeft, !first && { opacity: 0.7 }]}>
-                <Txt style={styles.exRound} color={colors.main}>{label(ex.round)}</Txt>
+                <Txt style={styles.exRound} color={colors.main}>
+                  {label(ex.round)}
+                </Txt>
                 <Txt style={styles.exD} color={colors.main}>
                   {n === 0 ? 'D-DAY' : n > 0 ? `D-${n}` : `D+${-n}`}
                 </Txt>
@@ -115,7 +124,12 @@ export default function NoticeScreen() {
               </View>
               {admin && (
                 <Pressable
-                  onPress={() => router.push({ pathname: '/notice/schedule/[circleId]', params: { circleId: circle.id, round: String(ex.round) } })}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/notice/schedule/[circleId]',
+                      params: { circleId: circle.id, round: String(ex.round) },
+                    })
+                  }
                   style={styles.edit}
                   hitSlop={10}
                   accessibilityRole="button"
@@ -127,21 +141,24 @@ export default function NoticeScreen() {
             </View>
           );
         })}
+        {/* 교환일 추가도 공지처럼 점선 카드 (+ 버튼 없음) */}
+        {admin && canAdd && (
+          <Pressable
+            onPress={() =>
+              router.push({ pathname: '/notice/schedule/[circleId]', params: { circleId: circle.id, round: String(nextRound) } })
+            }
+            style={[styles.empty, { marginBottom: 15 }]}
+            accessibilityRole="button"
+          >
+            <Txt variant="body" color={colors.gray}>
+              {`+ ${label(nextRound)}을 정해 주세요`}
+            </Txt>
+          </Pressable>
+        )}
         <Txt variant="caption" color={colors.gray} style={{ marginTop: 6, marginLeft: 4 }}>
           설정한 교환일이 지나면 책이 자동으로 다음 차례로 넘어가요.
         </Txt>
       </ScrollView>
-
-      {admin && canAdd && (
-        <Pressable
-          onPress={() => router.push({ pathname: '/notice/schedule/[circleId]', params: { circleId: circle.id, round: String(nextRound) } })}
-          style={[styles.fab, { bottom: insets.bottom + 26 }]}
-          accessibilityRole="button"
-          accessibilityLabel={`${label(nextRound)} 추가`}
-        >
-          <Icon name="plus" size={38} color={colors.ink} strokeWidth={1.6} />
-        </Pressable>
-      )}
     </Paper>
   );
 }

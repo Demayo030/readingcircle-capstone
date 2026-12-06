@@ -10,7 +10,7 @@ import { Carousel, CoverCard, MemberCard, Stars, StepHeading, WideButton } from 
 import { ReportTicket } from '@/components/ReportTicket';
 import { TopBar, TopBarAction } from '@/components/TopBar';
 import { Txt, TxtInput } from '@/components/Txt';
-import { circleArt, coverImages } from '@/data/assets';
+import { circleArt, bookCover } from '@/data/assets';
 import { takePendingPick } from '@/data/reportPick';
 import { type BookReview, useReports } from '@/data/reportStore';
 import { sampleReports } from '@/data/reportSamples';
@@ -25,7 +25,7 @@ const ORDER: Step[] = ['intro', 'best', 'worst', 'reviews', 'reader', 'post', 't
 
 /**
  * 리포트 작성 (리포트 플로우 1:7034, 리포트작성1~21)
- * 시작 안내 → 베스트북 → 워스트북 → 도서별 총평(별점+글) → 베스트리더(멤버 → 게시물 → 평점 티켓) → 완료
+ * 시작 안내 → 베스트북 → 워스트북 → 도서별 총평(별점+글) → 베스트리더(멤버 → 댓글 → 평점 티켓) → 완료
  */
 export default function ReportScreen() {
   const { circleId } = useLocalSearchParams<{ circleId: string }>();
@@ -44,7 +44,7 @@ export default function ReportScreen() {
   // 가운데에 보이는 항목이 곧 선택(체크). 넘기기만 해도 고를 수 있다.
   const [bestIdx, setBestIdx] = useState(0);
   const [worstIdx, setWorstIdx] = useState(0);
-  /** 게시물을 눌렀을 때 아래에 뜨는 '게시물 보러가기' 팝업의 대상 (6:9453) */
+  /** 댓글을 눌렀을 때 아래에 뜨는 '댓글 보러가기' 팝업의 대상 (6:9453) */
   const [focusPost, setFocusPost] = useState<string | null>(null);
   const [reviewIdx, setReviewIdx] = useState(0);
   const [reviews, setReviews] = useState<Record<string, BookReview>>({});
@@ -60,7 +60,7 @@ export default function ReportScreen() {
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
 
-  // 게시물 보기 화면에서 오른쪽 위 체크로 고르고 돌아온 경우
+  // 댓글 보기 화면에서 오른쪽 위 체크로 고르고 돌아온 경우
   useFocusEffect(
     useCallback(() => {
       const id = takePendingPick();
@@ -112,12 +112,17 @@ export default function ReportScreen() {
   const submit = () => {
     if (!pickedPost || !reader || !bestBook || !worstBook) return;
     // 시연용: 방장이 제출하면 다른 멤버는 예시 리포트로 채워져 바로 독서 리포트가 도착한다
-    submitReport(circle.id, me, {
-      bestBookId: bestBook.id,
-      worstBookId: worstBook.id,
-      reviews,
-      bestReader: { memberId: reader.id, postId: pickedPost.id, rating, comment: comment.trim() },
-    }, sampleReports(circle.id, { bookIds: circle.bookIds, posts: data.posts, memberIds: circle.memberIds }));
+    submitReport(
+      circle.id,
+      me,
+      {
+        bestBookId: bestBook.id,
+        worstBookId: worstBook.id,
+        reviews,
+        bestReader: { memberId: reader.id, postId: pickedPost.id, rating, comment: comment.trim() },
+      },
+      sampleReports(circle.id, { bookIds: circle.bookIds, posts: data.posts, memberIds: circle.memberIds }),
+    );
     go('done');
   };
 
@@ -135,7 +140,9 @@ export default function ReportScreen() {
         {bar(next('다음', true, () => go('best')))}
         <Centered>
           <MiniCover circle={circle} s={s} />
-          <Txt style={styles.centerText}>{`축하해요!\n'${circle.name}' 그룹의 교환독서가 종료되었어요.\n간단한 소감을 남기러 가볼까요?`}</Txt>
+          <Txt
+            style={styles.centerText}
+          >{`축하해요!\n'${circle.name}' 그룹의 교환독서가 종료되었어요.\n간단한 소감을 남기러 가볼까요?`}</Txt>
         </Centered>
       </Paper>
     );
@@ -145,10 +152,16 @@ export default function ReportScreen() {
   if (step === 'done') {
     return (
       <Paper>
-        {bar(next('완료', true, () => router.replace('/home')), '리포트 작성', null)}
+        {bar(
+          next('완료', true, () => router.replace('/home')),
+          '리포트 작성',
+          null,
+        )}
         <Centered>
           <MiniCover circle={circle} s={s} />
-          <Txt style={styles.centerText}>{'리포트 작성이 완료되었어요.\n모든 멤버가 작성을 완료하면\n독서 리포트를 전송해 드릴게요!'}</Txt>
+          <Txt style={styles.centerText}>
+            {'리포트 작성이 완료되었어요.\n모든 멤버가 작성을 완료하면\n독서 리포트를 전송해 드릴게요!'}
+          </Txt>
         </Centered>
       </Paper>
     );
@@ -242,7 +255,12 @@ export default function ReportScreen() {
               <Txt variant="small" color={colors.gray}>
                 {editing.rating ? `${editing.rating}/5` : '-/5'}
               </Txt>
-              <Stars value={editing.rating} onChange={(v) => setEditing((e) => ({ ...e, rating: v }))} size={44 * s} gap={9 * s} />
+              <Stars
+                value={editing.rating}
+                onChange={(v) => setEditing((e) => ({ ...e, rating: v }))}
+                size={44 * s}
+                gap={9 * s}
+              />
             </View>
             <TxtInput
               value={editing.text}
@@ -267,7 +285,11 @@ export default function ReportScreen() {
       <Paper>
         {bar(next('다음', !!reader, () => go('post')))}
         <ScrollView contentContainerStyle={{ paddingBottom: 24 + insets.bottom }}>
-          <StepHeading icon="award" label="베스트리더 어워드" title={`'${circle.name}' 교환독서에서\n가장 활약한 멤버를 선택해주세요.`} />
+          <StepHeading
+            icon="award"
+            label="베스트리더 어워드"
+            title={`'${circle.name}' 교환독서에서\n가장 활약한 멤버를 선택해주세요.`}
+          />
           <View style={{ marginTop: 50 * s }}>
             <Carousel
               key="readerIdx"
@@ -286,13 +308,13 @@ export default function ReportScreen() {
     );
   }
 
-  // ── 베스트리더: 게시물 고르기 (1:7414 ~ 6:9738) ──
+  // ── 베스트리더: 댓글 고르기 (1:7414 ~ 6:9738) ──
   if (step === 'post') {
     return (
       <Paper>
         {bar(next('다음', !!picked, () => go('ticket')))}
         <ScrollView contentContainerStyle={{ paddingBottom: 110 + insets.bottom }}>
-          <StepHeading icon="award" label="베스트리더 어워드" title={'해당 멤버가 남긴 가장 인상 깊은\n게시물을 선택해주세요.'} />
+          <StepHeading icon="award" label="베스트리더 어워드" title={'해당 멤버가 남긴 가장 인상 깊은\n댓글을 선택해주세요.'} />
           <View style={[styles.bookRow, { marginTop: 34 * s, gap: 10 * s }]}>
             {books.map((b, i) => (
               <BookThumb key={b.id} book={b} active={i === postBookIdx} s={s} onPress={() => setPostBookIdx(i)} />
@@ -304,7 +326,7 @@ export default function ReportScreen() {
           <View style={{ paddingHorizontal: 16, marginTop: 22 * s, gap: 10 * s }}>
             {readerPosts.length === 0 ? (
               <Txt variant="small" color={colors.gray} style={{ textAlign: 'center', marginTop: 30 }}>
-                {`${reader?.name ?? ""}님이 이 책에 남긴 게시물이 없어요.`}
+                {`${reader?.name ?? ''}님이 이 책에 남긴 댓글이 없어요.`}
               </Txt>
             ) : (
               readerPosts.map((p) => (
@@ -316,7 +338,7 @@ export default function ReportScreen() {
                   selected={p.id === picked}
                   checked={p.id === picked}
                   onPress={() => {
-                    // 누르는 즉시 선택(색 채움·'다음' 활성) + '게시물 보러가기' 표시
+                    // 누르는 즉시 선택(색 채움·'다음' 활성) + '댓글 보러가기' 표시
                     setPicked(p.id);
                     setFocusPost(p.id);
                   }}
@@ -325,11 +347,11 @@ export default function ReportScreen() {
             )}
           </View>
         </ScrollView>
-        {/* 게시물을 누르면 '게시물 보러가기'. 게시물 화면 오른쪽 위 체크를 누르면 선택된 채로 돌아온다 (리포트작성14~16) */}
+        {/* 댓글을 누르면 '댓글 보러가기'. 댓글 화면 오른쪽 위 체크를 누르면 선택된 채로 돌아온다 (리포트작성14~16) */}
         {focusPost && (
           <View style={[styles.pickBar, { paddingBottom: 12 + Math.max(insets.bottom, 8) }]}>
             <WideButton
-              label="게시물 보러가기"
+              label="댓글 보러가기"
               style={{ flex: 1 }}
               onPress={() => router.push({ pathname: '/post/[postId]', params: { postId: focusPost, pickFor: circle.id } })}
             />
@@ -390,7 +412,7 @@ function BookThumb({ book, active, s, onPress }: { book: Book; active: boolean; 
       accessibilityLabel={book.title}
       style={[styles.thumb, shadow.sticker, active ? styles.thumbOn : { opacity: 0.85 }]}
     >
-      <Image source={coverImages[book.cover]} style={{ width: 52 * s, height: 78 * s, borderRadius: 3 }} resizeMode="cover" />
+      <Image source={bookCover(book)} style={{ width: 52 * s, height: 78 * s, borderRadius: 3 }} resizeMode="cover" />
     </Pressable>
   );
 }
@@ -413,8 +435,8 @@ const styles = StyleSheet.create({
   reviewInput: {
     minHeight: 150,
     fontFamily: fonts.medium,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 14,
+    lineHeight: 21,
     color: colors.black,
     textAlignVertical: 'top',
     padding: 0,

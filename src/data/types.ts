@@ -12,7 +12,8 @@ export interface Member {
 export type CircleArt = 'check' | 'cake' | 'dots';
 
 /** 뒤의 넷은 완료된 교환독서(책갈피)용으로 직접 만든 표지 */
-export type CoverKey = 'honmono' | '7nyeon' | 'pyeonuijeom' | 'geupryu' | 'almond' | 'dallergut' | 'hyunam' | 'farewell';
+export type CoverKey =
+  'honmono' | '7nyeon' | 'pyeonuijeom' | 'geupryu' | 'almond' | 'dallergut' | 'hyunam' | 'farewell' | 'blank';
 export type PhotoKey = 'honmono-p120-a' | 'honmono-p120-b' | 'honmono-p120-c';
 
 /** 저장 가능한 이미지 참조: 앱에 포함된 예시 사진 또는 기기에서 고른 사진 */
@@ -23,6 +24,8 @@ export interface Book {
   title: string;
   author: string;
   cover: CoverKey;
+  /** 카카오 도서 검색으로 고른 책의 표지 주소 (있으면 cover 대신 쓴다) */
+  coverUrl?: string;
   /** 차수별로 이 책을 읽는 멤버 (index 0 = 1차) */
   holders: MemberId[];
 }

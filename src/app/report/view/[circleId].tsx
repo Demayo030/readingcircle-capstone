@@ -106,7 +106,6 @@ export default function ReportViewScreen() {
 
       {open && (
         <View style={styles.overlay}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setOpen(null)} accessibilityLabel="닫기" />
           <ScrollView contentContainerStyle={{ paddingTop: 90 * s, paddingBottom: 40 + insets.bottom }}>
             {open.kind === 'best' || open.kind === 'worst' ? (
               <AwardSheet
@@ -147,7 +146,10 @@ export default function ReportViewScreen() {
     return (
       <SheetCard style={{ alignItems: 'center' }}>
         <Txt variant="caption" color={colors.gray}>
-          평균 별점 <Txt variant="captionBold" color={color}>{averageRating(state!, book.id)}</Txt>
+          평균 별점{' '}
+          <Txt variant="captionBold" color={color}>
+            {averageRating(state!, book.id)}
+          </Txt>
         </Txt>
         <Stars value={averageRating(state!, book.id)} size={38 * s} gap={6 * s} color={color} />
         {review && (
@@ -191,7 +193,16 @@ export default function ReportViewScreen() {
     );
   }
 
-  function BookReportSheet({ book, onClose }: { book: Book; state: CircleReportState; circleId: string; s: number; onClose: () => void }) {
+  function BookReportSheet({
+    book,
+    onClose,
+  }: {
+    book: Book;
+    state: CircleReportState;
+    circleId: string;
+    s: number;
+    onClose: () => void;
+  }) {
     const emo = emotionSummary(data.posts, book.id);
     const top = mostRepliedPost(data.posts, data.replies, book.id);
     return (
@@ -216,7 +227,12 @@ export default function ReportViewScreen() {
             <Txt variant="smallBold" style={{ textAlign: 'center' }}>
               가장 많은 댓글을 받았어요.
             </Txt>
-            <ArchiveCard post={top.post} replyCount={top.replies} s={s * 0.86} onPress={() => router.push(`/post/${top.post.id}`)} />
+            <ArchiveCard
+              post={top.post}
+              replyCount={top.replies}
+              s={s * 0.86}
+              onPress={() => router.push(`/post/${top.post.id}`)}
+            />
           </SheetCard>
         )}
       </ReportSheet>
@@ -241,7 +257,16 @@ export default function ReportViewScreen() {
           if (!post || !book) return null;
           return (
             <View key={t.from} style={{ transform: [{ scale: 0.92 }] }}>
-              <ReportTicket to={t.memberId} from={t.from} book={book} post={post} rating={t.rating} comment={t.comment} s={s} notchColor={REPORT_COLORS.cream} />
+              <ReportTicket
+                to={t.memberId}
+                from={t.from}
+                book={book}
+                post={post}
+                rating={t.rating}
+                comment={t.comment}
+                s={s}
+                notchColor={REPORT_COLORS.cream}
+              />
             </View>
           );
         })}

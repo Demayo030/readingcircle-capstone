@@ -18,7 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BookPage } from '@/components/BookPage';
 import { useScale } from '@/components/Frame';
 import { Icon } from '@/components/Icon';
-import { DialogBackdrop, DialogCard, DialogItem } from '@/components/Dialog';
+import { CloseRow, DialogBackdrop, DialogCard, DialogItem } from '@/components/Dialog';
 import { notify } from '@/components/notify';
 import { Paper } from '@/components/Paper';
 import { EMOTIONS, FaceSticker } from '@/components/Sticker';
@@ -39,7 +39,7 @@ const noOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) :
 const HEADINGS: Record<PostType, string> = { comment: '댓글 작성', question: '질문 작성', vote: '투표 작성', link: '링크 작성' };
 
 /**
- * 게시물 작성
+ * 댓글 작성
  * - 댓글: 작성 → 감정 선택 → 배치 (1:4420→1:4504→1:6408)
  * - 질문: 작성 → 배치 (1:5325→1:5237→1:6275)
  * - 투표: 작성 → 항목 → 배치 (1:5047→1:4744→1:6005)
@@ -75,7 +75,7 @@ export default function WriteScreen() {
   const pageNo = Number(page);
   // 책의 총 쪽수는 모르므로 1쪽 이상이면 받는다
   const pageValid = Number.isInteger(pageNo) && pageNo >= 1 && pageNo <= 9999;
-  // 본문 이미지는 링크 게시물만 선택, 나머지는 필수
+  // 본문 이미지는 링크 댓글만 선택, 나머지는 필수
   const imageRequired = type !== 'link';
   const normalizedLink = type === 'link' ? normalizeUrl(linkUrl) : null;
   const formValid =
@@ -158,7 +158,7 @@ export default function WriteScreen() {
         image,
         commentImage,
         link: type === 'link' && normalizedLink ? { url: normalizedLink, title: linkLabel(normalizedLink) } : undefined,
-        emotion: type === 'comment' ? emotion ?? 'fun' : undefined,
+        emotion: type === 'comment' ? (emotion ?? 'fun') : undefined,
         options:
           type === 'vote'
             ? options
@@ -192,7 +192,7 @@ export default function WriteScreen() {
           right={<TopBarAction label="완료" color={colors.white2} onPress={goNext} />}
         />
         <Txt variant="small" color={colors.white2} style={styles.placeHint}>
-          원하는 위치에 게시물을 배치해주세요.{'\n'}꼭짓점을 잡고 돌리면 각도를 바꿀 수 있어요.
+          원하는 위치에 댓글을 배치해주세요.{'\n'}꼭짓점을 잡고 돌리면 각도를 바꿀 수 있어요.
         </Txt>
         <View
           style={[styles.placeArea, { marginBottom: insets.bottom + 40 }]}
@@ -224,11 +224,7 @@ export default function WriteScreen() {
 
   return (
     <Paper>
-      <TopBar
-        title={heading}
-        onBack={goBack}
-        right={<TopBarAction label="다음" enabled={nextEnabled} onPress={goNext} />}
-      />
+      <TopBar title={heading} onBack={goBack} right={<TopBarAction label="다음" enabled={nextEnabled} onPress={goNext} />} />
 
       {step === 'form' && (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -272,19 +268,33 @@ export default function WriteScreen() {
                   style={[styles.preview, { height: image.kind === 'asset' ? 104 : 200 }]}
                   resizeMode="cover"
                 />
-                <Pressable onPress={() => setImage(undefined)} style={styles.removeImage} hitSlop={8} accessibilityLabel="사진 빼기">
+                <Pressable
+                  onPress={() => setImage(undefined)}
+                  style={styles.removeImage}
+                  hitSlop={8}
+                  accessibilityLabel="사진 빼기"
+                >
                   <Icon name="close" size={14} color="#000" />
                 </Pressable>
               </View>
             ) : (
               <>
-                <Pressable onPress={() => setSheetFor('body')} style={styles.upload} accessibilityRole="button" accessibilityLabel="책 속 문장 사진 올리기">
+                <Pressable
+                  onPress={() => setSheetFor('body')}
+                  style={styles.upload}
+                  accessibilityRole="button"
+                  accessibilityLabel="책 속 문장 사진 올리기"
+                >
                   <View style={styles.uploadPlus}>
                     <Icon name="plus" size={20} color="#000" strokeWidth={1.6} />
                   </View>
                   <Txt style={styles.uploadText} color={colors.gray}>
                     {'책 속 문장이나 멤버들의 댓글을\n업로드해주세요.'}
-                    {imageRequired && <Txt style={styles.uploadText} color="#E0393E">{' *'}</Txt>}
+                    {imageRequired && (
+                      <Txt style={styles.uploadText} color="#E0393E">
+                        {' *'}
+                      </Txt>
+                    )}
                   </Txt>
                 </Pressable>
               </>
@@ -335,7 +345,12 @@ export default function WriteScreen() {
             <View style={styles.thumbRow}>
               <View style={{ alignSelf: 'flex-start' }}>
                 <Image source={imageSource(commentImage)} style={styles.thumb} />
-                <Pressable onPress={() => setCommentImage(undefined)} style={styles.thumbRemove} hitSlop={8} accessibilityLabel="댓글 이미지 빼기">
+                <Pressable
+                  onPress={() => setCommentImage(undefined)}
+                  style={styles.thumbRemove}
+                  hitSlop={8}
+                  accessibilityLabel="댓글 이미지 빼기"
+                >
                   <Icon name="close" size={12} color="#000" />
                 </Pressable>
               </View>
@@ -345,7 +360,11 @@ export default function WriteScreen() {
             <Pressable onPress={() => setSheetFor('comment')} hitSlop={8} accessibilityLabel="댓글 이미지 첨부(선택)">
               <Icon name="image" size={28} color={colors.ink} />
             </Pressable>
-            <Pressable onPress={() => notify('동영상 첨부는 다음 단계에서 지원돼요.')} hitSlop={8} accessibilityLabel="동영상 첨부">
+            <Pressable
+              onPress={() => notify('동영상 첨부는 다음 단계에서 지원돼요.')}
+              hitSlop={8}
+              accessibilityLabel="동영상 첨부"
+            >
               <Icon name="video" size={28} color={colors.ink} />
             </Pressable>
           </View>
@@ -357,6 +376,7 @@ export default function WriteScreen() {
           <DialogCard title="이미지 등록">
             <DialogItem label="앨범에서 사진 선택" onPress={() => pickFromSheet('library')} />
             <DialogItem label="사진 촬영" onPress={() => pickFromSheet('camera')} />
+            <CloseRow onPress={() => setSheetFor(null)} />
           </DialogCard>
         </DialogBackdrop>
       )}
@@ -416,7 +436,9 @@ export default function WriteScreen() {
                 </View>
               ))}
               <Pressable
-                onPress={() => (options.length < 6 ? setOptions((p) => [...p, '']) : notify('항목은 최대 6개까지 만들 수 있어요.'))}
+                onPress={() =>
+                  options.length < 6 ? setOptions((p) => [...p, '']) : notify('항목은 최대 6개까지 만들 수 있어요.')
+                }
                 style={styles.addOption}
                 accessibilityRole="button"
               >
@@ -473,9 +495,9 @@ const styles = StyleSheet.create({
   placeholderText: { borderWidth: 0 },
   pageRow: { flexDirection: 'row', alignItems: 'center' },
   pagePrefix: { marginRight: 4 },
-  pageInput: { fontFamily: fonts.medium, fontSize: 16, color: '#000', paddingVertical: 8, minWidth: 260 },
+  pageInput: { fontFamily: fonts.medium, fontSize: 14, color: '#000', paddingVertical: 8, minWidth: 260 },
   hr: { height: 0.8, backgroundColor: colors.grayMid, marginTop: 8, marginBottom: 22 },
-  titleInput: { fontFamily: fonts.bold, fontSize: 20, color: '#000', paddingVertical: 6, minWidth: 300 },
+  titleInput: { fontFamily: fonts.bold, fontSize: 18, color: '#000', paddingVertical: 6, minWidth: 300 },
   upload: {
     marginTop: 18,
     height: 142,
@@ -493,7 +515,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  uploadText: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 15, textAlign: 'center' },
+  uploadText: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 17, textAlign: 'center' },
   preview: { width: '100%', borderRadius: radius.photo },
   removeImage: {
     position: 'absolute',
@@ -518,12 +540,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     minHeight: 52,
   },
-  linkInput: { fontFamily: fonts.medium, fontSize: 15, color: '#000', paddingVertical: 14, minWidth: 220 },
+  linkInput: { fontFamily: fonts.medium, fontSize: 14, color: '#000', paddingVertical: 14, minWidth: 220 },
   bodyInput: {
     marginTop: 22,
     fontFamily: fonts.medium,
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: 14,
+    lineHeight: 21,
     color: '#000',
     minHeight: 160,
     textAlignVertical: 'top',
@@ -557,7 +579,7 @@ const styles = StyleSheet.create({
   emotionTitle: { textAlign: 'center', lineHeight: 30 },
   emotionRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 40, paddingHorizontal: 12 },
   emotionItem: { alignItems: 'center', gap: 8 },
-  emotionLabel: { fontFamily: fonts.medium, fontSize: 11, color: '#000' },
+  emotionLabel: { fontFamily: fonts.medium, fontSize: 12, color: '#000' },
   optionsWrap: { padding: 16, paddingTop: 30 },
   optionsCard: {
     borderRadius: radius.card,
@@ -575,7 +597,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
     paddingRight: 40,
     fontFamily: fonts.medium,
-    fontSize: 16,
+    fontSize: 14,
     color: '#000',
   },
   optionRemove: { position: 'absolute', right: 14 },

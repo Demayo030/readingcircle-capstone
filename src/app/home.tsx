@@ -14,11 +14,12 @@ import { ArrivalPopup } from '@/components/ReportView';
 import { TOP_BAR_HEIGHT, TopBar } from '@/components/TopBar';
 import { Tutorial } from '@/components/Tutorial';
 import { Txt } from '@/components/Txt';
-import { circleArt, coverImages } from '@/data/assets';
+import { circleArt, bookCover } from '@/data/assets';
 import { penColor, useClub } from '@/data/clubStore';
 import { useAuth } from '@/data/authStore';
 import { circleStatus, reportReady, useReports } from '@/data/reportStore';
 import { bookById } from '@/data/seed';
+import { useNotiList } from '@/data/notiList';
 import { useCircles, useMe } from '@/data/store';
 import type { Circle } from '@/data/types';
 import { colors, shadow } from '@/theme/tokens';
@@ -39,8 +40,16 @@ export default function Home() {
   const [icons, setIcons] = useState({ x: 0, y: 0 });
   const [plus, setPlus] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
   const { reports, markSeen } = useReports();
+  const { unseen } = useNotiList();
   // 리포트가 도착했는데 아직 팝업을 안 본 서클 (리포트확인1)
-  const arrived = circles.find((c) => me && reportReady(reports[c.id], c.memberIds) && !reports[c.id]?.seen?.includes(me));
+  const arrived = circles.find(
+    (c) =>
+      !!me &&
+      c.memberIds.includes(me) &&
+      !c.pendingIds?.includes(me) &&
+      reportReady(reports[c.id], c.memberIds) &&
+      !reports[c.id]?.seen?.includes(me),
+  );
   const { width } = useFrame();
   // 리포트까지 제출한 서클은 홈에서 빠지고 완료된 교환독서로 간다
   const visible = circles.filter(
@@ -120,12 +129,19 @@ export default function Home() {
             >
               <Icon name="plus" size={38 * s} color={colors.black} strokeWidth={2.2} />
             </Pressable>
-            <Pressable onPress={() => router.push('/notifications')} hitSlop={8} accessibilityLabel="알림">
+            <Pressable
+              onPress={() => router.push('/notifications')}
+              hitSlop={8}
+              accessibilityLabel={unseen.length ? `알림, 확인하지 않은 알림 ${unseen.length}개` : '알림'}
+            >
               <Icon name="bell" size={42 * s} color={colors.black} />
+              {unseen.length > 0 && (
+                <View style={[styles.badge, { width: 11 * s, height: 11 * s, borderRadius: 6 * s, top: 4 * s, right: 5 * s }]} />
+              )}
             </Pressable>
             <Pressable onPress={() => router.push('/mypage')} accessibilityLabel="마이페이지">
               {me ? (
-                <Avatar id={me} size={43 * s} border={3} />
+                <Avatar id={me} size={43 * s} ring={false} color={colors.grayAvatar} />
               ) : (
                 <View style={[styles.profile, { width: 43 * s, height: 43 * s, borderRadius: 22 * s }]} />
               )}
@@ -221,13 +237,18 @@ function CircleCard({ circle, s, alert }: { circle: Circle; s: number; alert: bo
       <View style={[shadow.cover, { width: coverW, height: coverH, backgroundColor: '#fff' }]}>
         <Image source={circleArt(circle)} style={{ width: coverW, height: coverH }} resizeMode="cover" />
         <View style={[styles.miniCard, { left: 197 * s, top: 335 * s, width: 111 * s, height: 94 * s, borderRadius: 8 * s }]}>
-          {circle.bookIds.map((id, i) => {
+          {circle.bookIds.map((id, i, all) => {
             const b = bookById(id)!;
+            // 책이 많으면 겹치는 간격을 줄여 카드 안에 다 들어가게
+            const step = all.length > 1 ? Math.min(12, 36 / (all.length - 1)) : 0;
             return (
               <Image
                 key={id}
-                source={coverImages[b.cover]}
-                style={[styles.miniCover, { width: mini.w, height: mini.h, left: (9 + (3 - i) * 12) * s, top: 7 * s }]}
+                source={bookCover(b)}
+                style={[
+                  styles.miniCover,
+                  { width: mini.w, height: mini.h, left: (9 + (all.length - 1 - i) * step) * s, top: 7 * s },
+                ]}
               />
             );
           })}
@@ -285,6 +306,7 @@ const styles = StyleSheet.create({
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
   headIcons: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   profile: { backgroundColor: colors.grayAvatar },
+  badge: { position: 'absolute', backgroundColor: colors.red, borderWidth: 1.5, borderColor: colors.white2 },
   coverWrap: { alignItems: 'center' },
   miniCard: { position: 'absolute', backgroundColor: colors.white },
   miniCover: {

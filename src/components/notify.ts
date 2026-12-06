@@ -5,7 +5,7 @@ export function notify(message: string) {
   const [first, ...rest] = message.split('\n');
   const title = rest.length ? first : '안내';
   const body = rest.length ? rest.join('\n') : first;
-  showDialog({ title, message: body, actions: [{ label: '확인', tone: 'primary' }] });
+  showDialog({ title, message: body, actions: [] });
 }
 
 /** 확인/취소를 묻는 공통 팝업. 확인을 누르면 onConfirm */

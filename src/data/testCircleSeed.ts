@@ -3,8 +3,8 @@ import type { Book, Circle, MemberId, Post, Reply } from './types';
 /**
  * 리포트 플로우 시연용 더미 서클 '독서팟'.
  * - 멤버 3명(예원·지수·화연) · 책 3권. 서클 화면은 삼각형 배치
- * - 교환 3차까지 끝났고 교환일(2026.10.29)도 지나, 관리자(예원)가 '교환독서 종료하기'를 누를 수 있는 상태
- * - 현행 '마음밥'(교환 3차)과 섞이지 않도록 책·게시물을 따로 둔다.
+ * - 교환 3차까지 끝났고 마지막 교환일(2026.10.29)도 지나, 관리자(예원)가 '교환독서 종료하기'를 누를 수 있는 상태
+ * - 현행 '마음밥'(교환 3차)과 섞이지 않도록 책·댓글을 따로 둔다.
  */
 
 export const TEST_CIRCLE_ID = 'archiving-test';
@@ -18,8 +18,8 @@ export const testBooks: Book[] = [
 export const testCircle: Circle = {
   id: TEST_CIRCLE_ID,
   name: '독서팟',
-  date: '2026.10.29',
-  period: '2026.09.30~2026.10.29',
+  date: '2026.08.01',
+  period: '2026.08.01~2026.10.29',
   round: 3,
   readingDone: true,
   coverArt: 'cake',
@@ -27,7 +27,7 @@ export const testCircle: Circle = {
   bookIds: testBooks.map((b) => b.id),
 };
 
-/** 마음밥 혼모노 게시물 중 이 서클에도 넣을 것 (원래 id → 이 서클에서의 작성자) */
+/** 마음밥 혼모노 댓글 중 이 서클에도 넣을 것 (원래 id → 이 서클에서의 작성자) */
 const HONMONO_COPY: Record<string, MemberId> = {
   'a-yewon-3': 'yewon',
   'a-hwayeon-3': 'hwayeon',
@@ -45,7 +45,7 @@ const HONMONO_COPY: Record<string, MemberId> = {
   'p-hwayeon-200': 'hwayeon',
 };
 
-/** 나머지 세 권에 멤버마다 게시물 한두 개씩 (베스트리더 게시물 고르기용) */
+/** 나머지 세 권에 멤버마다 댓글 한두 개씩 (베스트리더 댓글 고르기용) */
 const extraPosts: Post[] = [
   ['t-pyeonuijeom', 12, 'jisu', 'comment', 'fun', '첫 장부터 웃겼다', '독고 씨 말투 너무 웃겨ㅋㅋ'],
   ['t-pyeonuijeom', 88, 'yewon', 'comment', 'sad', '여기서 울컥했어', '편의점이 이렇게 따뜻한 공간일 줄이야'],
@@ -80,7 +80,7 @@ const extraReplies: Reply[] = (
   ] as [string, MemberId, string][]
 ).map(([postId, authorId, text], i) => ({ id: `${postId}-r${i}`, postId, authorId, text, createdAt: '2026.10.20' }));
 
-/** 마음밥 예시 게시물·답글에서 더미 서클용 게시물·답글을 만든다 */
+/** 마음밥 예시 댓글·답글에서 더미 서클용 댓글·답글을 만든다 */
 export function makeTestCircleData(posts: Post[], replies: Reply[]) {
   const copied = posts
     .filter((p) => p.bookId === 'honmono' && HONMONO_COPY[p.id])

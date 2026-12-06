@@ -7,7 +7,7 @@ import { Txt } from './Txt';
 
 interface Props {
   page: number;
-  /** 게시물이 있는 페이지(오름차순). 슬라이더는 이 페이지들에서만 멈춘다. */
+  /** 댓글이 있는 페이지(오름차순). 슬라이더는 이 페이지들에서만 멈춘다. */
   stops: number[];
   onChange: (page: number) => void;
 }
@@ -16,8 +16,8 @@ const THUMB = 16;
 
 /**
  * 하단 페이지 슬라이더.
- * 책의 총 쪽수는 모르므로, 왼쪽 끝 = 게시물이 있는 가장 앞 페이지, 오른쪽 끝 = 가장 뒤 페이지.
- * 예) 1, 293, 400쪽에 게시물이 있으면 [1 ---- 293 --- 400]
+ * 책의 총 쪽수는 모르므로, 왼쪽 끝 = 댓글이 있는 가장 앞 페이지, 오른쪽 끝 = 가장 뒤 페이지.
+ * 예) 1, 293, 400쪽에 댓글이 있으면 [1 ---- 293 --- 400]
  */
 export function PageSlider({ page, stops, onChange }: Props) {
   const [width, setWidth] = useState(0);

@@ -1,4 +1,4 @@
-/** 링크 게시물용 주소 도우미 */
+/** 링크 댓글용 주소 도우미 */
 
 /** 'youtu.be/xx'처럼 http가 빠진 주소도 받는다. 올바르지 않으면 null */
 export function normalizeUrl(raw: string): string | null {

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Image, Platform, Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Animated, Image, Platform, Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { penOfBook } from '@/data/clubStore';
@@ -11,7 +11,7 @@ import { Txt, TxtInput } from './Txt';
 
 export const TYPE_LABEL = { comment: '댓글', question: '질문', vote: '투표', link: '링크' } as const;
 
-/** 게시물 종류 칩 (댓글/질문/투표/링크) */
+/** 댓글 종류 칩 (댓글/질문/투표/링크) */
 export function TypeChip({ label }: { label: string }) {
   return (
     <View style={styles.chip}>
@@ -51,13 +51,58 @@ export function AvatarBlock({ memberId, date, bookId }: { memberId: MemberId; da
   );
 }
 
-/** 게시물 사진 (가로 꽉 차는 둥근 사진) */
+/** 댓글 사진 (가로 꽉 차는 둥근 사진) */
 export function PostPhoto({ source, height = 85 }: { source: ImageSourcePropType; height?: number }) {
   return <Image source={source} style={[styles.photo, { height }]} resizeMode="cover" />;
 }
 
 /** 답글 목록 카드 (#F7E4DC) */
-export function ReplyList({ replies, post }: { replies: Reply[]; post: Post }) {
+/**
+ * 알림을 타고 들어왔을 때 해당 댓글·답글을 파란 배경으로 잠깐 강조했다가 사라지게 한다.
+ */
+export function Flash({
+  on,
+  children,
+  style,
+  onLayout,
+}: {
+  on: boolean;
+  children: ReactNode;
+  style?: object;
+  onLayout?: (y: number) => void;
+}) {
+  const [v] = useState(() => new Animated.Value(on ? 1 : 0));
+  useEffect(() => {
+    if (!on) return;
+    const a = Animated.sequence([
+      Animated.delay(900),
+      Animated.timing(v, { toValue: 0, duration: 1200, useNativeDriver: false }),
+    ]);
+    a.start();
+    return () => a.stop();
+  }, [on, v]);
+  const bg = v.interpolate({ inputRange: [0, 1], outputRange: ['rgba(188,197,224,0)', 'rgba(188,197,224,0.75)'] });
+  return (
+    <Animated.View
+      style={[style, { backgroundColor: bg, borderRadius: 8 }]}
+      onLayout={onLayout ? (e) => onLayout(e.nativeEvent.layout.y) : undefined}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+export function ReplyList({
+  replies,
+  post,
+  focusId,
+  onFocusLayout,
+}: {
+  replies: Reply[];
+  post: Post;
+  focusId?: string;
+  onFocusLayout?: (y: number) => void;
+}) {
   return (
     <View>
       <Txt variant="bodyBold" style={styles.replyTitle}>
@@ -69,7 +114,12 @@ export function ReplyList({ replies, post }: { replies: Reply[]; post: Post }) {
             const isAuthor = r.authorId === post.authorId;
             const name = memberById(r.authorId).name + (isAuthor ? '(작성자)' : '');
             return (
-              <View key={r.id} style={styles.replyRow}>
+              <Flash
+                key={r.id}
+                on={r.id === focusId}
+                style={styles.replyRow}
+                onLayout={r.id === focusId ? onFocusLayout : undefined}
+              >
                 <Icon name="reply-arrow" size={16} color={colors.point} />
                 <View style={{ flex: 1 }}>
                   <Txt variant="smallBold" color={isAuthor ? colors.point : colors.black}>
@@ -79,7 +129,7 @@ export function ReplyList({ replies, post }: { replies: Reply[]; post: Post }) {
                     {r.text}
                   </Txt>
                 </View>
-              </View>
+              </Flash>
             );
           })}
         </View>
@@ -102,7 +152,7 @@ export function ReplyInput({ onSend }: { onSend: (text: string) => void }) {
       <TxtInput
         value={text}
         onChangeText={setText}
-        placeholder="댓글을 입력해주세요."
+        placeholder="답글을 입력해주세요."
         placeholderTextColor={colors.gray}
         style={[styles.input, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
         onSubmitEditing={send}
@@ -117,15 +167,7 @@ export function ReplyInput({ onSend }: { onSend: (text: string) => void }) {
 }
 
 /** 투표 카드 (1:3178) */
-export function VoteCard({
-  post,
-  me,
-  onVote,
-}: {
-  post: Post;
-  me: MemberId | null;
-  onVote: (optionId: string | null) => void;
-}) {
+export function VoteCard({ post, me, onVote }: { post: Post; me: MemberId | null; onVote: (optionId: string | null) => void }) {
   const options = post.options ?? [];
   const myChoice = options.find((o) => me && o.voterIds.includes(me))?.id ?? null;
   const [picked, setPicked] = useState<string | null>(null);
@@ -157,7 +199,7 @@ export function VoteCard({
             accessibilityRole="radio"
             accessibilityState={{ selected: active }}
           >
-            <Txt variant="body" color={active ? colors.white2 : colors.black} style={{ flex: 1 }}>
+            <Txt variant="small" color={active ? colors.white2 : colors.black} style={{ flex: 1 }}>
               {o.label}
             </Txt>
             {voted && (
@@ -208,7 +250,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
-  badgeText: { fontFamily: fonts.medium, fontSize: 9 },
+  badgeText: { fontFamily: fonts.medium, fontSize: 10 },
   avatarRow: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   avatar: { width: 40, height: 40, borderRadius: 20 },
   photo: { width: '100%', borderRadius: radius.photo, backgroundColor: colors.grayLight },
@@ -232,7 +274,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.grayLight,
     paddingHorizontal: 15,
     fontFamily: fonts.medium,
-    fontSize: 16,
+    fontSize: 14,
     color: colors.black,
   },
   voteCard: {

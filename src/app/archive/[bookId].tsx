@@ -28,10 +28,10 @@ const EMPTY_COUNTS: Record<Emotion, number> = { fun: 0, surprised: 0, sad: 0, an
 const dateKey = (d: string) => Number(d.replace(/\D/g, '')) || 0;
 
 /**
- * 아카이빙: 도서별 게시물 모아보기 (게시판 플로우 3)
+ * 아카이빙: 도서별 댓글 모아보기 (게시판 플로우 3)
  * - 1:7987 유형별(전체/댓글/질문/투표/링크) + 멤버별
  * - 1:8125 댓글이면 감정별(재밌어요~답답해요)로 한 번 더 모아보기
- * - 카드를 누르면 게시물 보기(1:8402 = post/[postId])
+ * - 카드를 누르면 댓글 보기(1:8402 = post/[postId])
  */
 export default function ArchiveScreen() {
   // member: 처음부터 이 멤버의 글만 보기 (마이페이지 '지금까지 읽은 도서'에서는 나)
@@ -44,7 +44,8 @@ export default function ArchiveScreen() {
   const insets = useSafeAreaInsets();
 
   const [tab, setTab] = useState<ArchiveTab>('all');
-  const [member, setMember] = useState<MemberId | null>((memberParam as MemberId) || null);
+  // 여러 명을 함께 고를 수 있다 (아무도 안 고르면 전체)
+  const [picked, setPicked] = useState<MemberId[]>(memberParam ? [memberParam as MemberId] : []);
   const [emotion, setEmotion] = useState<Emotion | null>(null);
   const [sort, setSort] = useState<SortKey>('page');
 
@@ -69,9 +70,9 @@ export default function ArchiveScreen() {
   const byType = useMemo(
     () =>
       data.posts.filter(
-        (p) => p.bookId === bookId && (!member || p.authorId === member) && (tab === 'all' || p.type === tab),
+        (p) => p.bookId === bookId && (picked.length === 0 || picked.includes(p.authorId)) && (tab === 'all' || p.type === tab),
       ),
-    [data.posts, bookId, member, tab],
+    [data.posts, bookId, picked, tab],
   );
 
   const emotionCounts = useMemo(() => {
@@ -113,7 +114,12 @@ export default function ArchiveScreen() {
         <TypeTabs value={tab} onChange={changeTab} s={s} />
 
         <View style={{ marginTop: 30 * s }}>
-          <MemberFilter members={others} selected={member} onToggle={(id) => setMember((cur) => (cur === id ? null : id))} s={s} />
+          <MemberFilter
+            members={others}
+            selected={picked}
+            onToggle={(id) => setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]))}
+            s={s}
+          />
         </View>
 
         {tab === 'comment' && (
@@ -135,12 +141,18 @@ export default function ArchiveScreen() {
         {list.length > 0 ? (
           <View style={{ gap: 10 * s }}>
             {list.map((p) => (
-              <ArchiveCard key={p.id} post={p} replyCount={replyCount[p.id] ?? 0} onPress={() => router.push(`/post/${p.id}`)} s={s} />
+              <ArchiveCard
+                key={p.id}
+                post={p}
+                replyCount={replyCount[p.id] ?? 0}
+                onPress={() => router.push(`/post/${p.id}`)}
+                s={s}
+              />
             ))}
           </View>
         ) : (
           <Txt variant="small" color={colors.gray} style={styles.empty}>
-            {'조건에 맞는 게시물이 아직 없어요.'}
+            {'조건에 맞는 댓글이 아직 없어요.'}
           </Txt>
         )}
       </ScrollView>

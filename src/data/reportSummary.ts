@@ -3,8 +3,7 @@ import type { Emotion, MemberId, Post, Reply } from './types';
 
 /** 리포트 확인 화면에서 쓰는 집계 (베스트북·워스트북·도서별 평균·베스트리더) */
 
-const entries = (state: CircleReportState) =>
-  Object.entries(state.byMember).filter((e): e is [MemberId, MemberReport] => !!e[1]);
+const entries = (state: CircleReportState) => Object.entries(state.byMember).filter((e): e is [MemberId, MemberReport] => !!e[1]);
 
 /** 별점은 0.5 단위 */
 const roundHalf = (n: number) => Math.round(n * 2) / 2;
@@ -68,10 +67,14 @@ export function emotionSummary(posts: Post[], bookId: string) {
   const counts: Record<Emotion, number> = { fun: 0, surprised: 0, sad: 0, angry: 0, frustrated: 0 };
   for (const p of posts) if (p.bookId === bookId && p.type === 'comment' && p.emotion) counts[p.emotion] += 1;
   const top = (Object.keys(counts) as Emotion[]).sort((a, b) => counts[b] - counts[a])[0];
-  return { counts, top, sentence: counts[top] > 0 ? `대부분의 멤버가 해당 책이 ${FEEL[top]} 느꼈어요.` : '아직 남겨진 댓글이 없어요.' };
+  return {
+    counts,
+    top,
+    sentence: counts[top] > 0 ? `대부분의 멤버가 해당 책이 ${FEEL[top]} 느꼈어요.` : '아직 남겨진 댓글이 없어요.',
+  };
 }
 
-/** 답글이 가장 많이 달린 게시물 */
+/** 답글이 가장 많이 달린 댓글 */
 export function mostRepliedPost(posts: Post[], replies: Reply[], bookId: string) {
   const count = (id: string) => replies.filter((r) => r.postId === id).length;
   const post = posts.filter((p) => p.bookId === bookId).sort((a, b) => count(b.id) - count(a.id))[0];

@@ -6,22 +6,19 @@ import type { MemberId } from './types';
 /**
  * 서클 단체 채팅 저장소 (기기 안 저장).
  * 서버가 없어서 기기끼리 실시간으로 주고받지는 못하고,
- * 예시 멤버들이 미리 보낸 대화 + 내가 보낸 메시지 + 앱 활동(새 게시물) 카드로 실제 대화처럼 보이게 한다.
+ * 예시 멤버들이 미리 보낸 대화 + 내가 보낸 메시지 + 앱 활동(새 댓글) 카드로 실제 대화처럼 보이게 한다.
  */
 const STORAGE_KEY = 'reading-circle/chat';
-const CHAT_VERSION = 2;
+const CHAT_VERSION = 3;
 
 export type ChatMessage =
   | { id: string; circleId: string; kind: 'system'; text: string; ts: number }
   | { id: string; circleId: string; kind: 'text'; authorId: MemberId; text: string; ts: number }
   | { id: string; circleId: string; kind: 'image'; authorId: MemberId; uri: string; ts: number }
-  /** 게시물 공유 카드 */
+  /** 댓글 공유 카드 */
   | { id: string; circleId: string; kind: 'post'; authorId: MemberId; postId: string; ts: number };
 
-type NewMessage =
-  | { kind: 'text'; text: string }
-  | { kind: 'image'; uri: string }
-  | { kind: 'post'; postId: string };
+type NewMessage = { kind: 'text'; text: string } | { kind: 'image'; uri: string } | { kind: 'post'; postId: string };
 
 const at = (date: string, hm: string) => {
   const [y, m, d] = date.split('.').map(Number);
@@ -36,18 +33,44 @@ const sid = () => `seed-${++seq}`;
 function seedMessages(): ChatMessage[] {
   seq = 0;
   const c = 'maeumbap';
-  const t = (authorId: MemberId, date: string, hm: string, text: string): ChatMessage => ({ id: sid(), circleId: c, kind: 'text', authorId, text, ts: at(date, hm) });
+  const t = (authorId: MemberId, date: string, hm: string, text: string): ChatMessage => ({
+    id: sid(),
+    circleId: c,
+    kind: 'text',
+    authorId,
+    text,
+    ts: at(date, hm),
+  });
   return [
-    { id: sid(), circleId: c, kind: 'system', text: '마음밥 서클이 만들어졌어요. 4명이 책 4권을 시계방향으로 돌려 읽어요.', ts: at('2026.06.01', '10:00') },
+    {
+      id: sid(),
+      circleId: c,
+      kind: 'system',
+      text: '마음밥 서클이 만들어졌어요. 4명이 책 4권을 시계방향으로 돌려 읽어요.',
+      ts: at('2026.06.01', '10:00'),
+    },
     t('yewon', '2026.06.01', '10:02', '다들 들어왔다! 첫 책 다 골랐지?'),
     t('jisu', '2026.06.01', '10:05', '난 불편한 편의점으로 할게'),
     t('minji', '2026.06.01', '10:07', '급류! 요즘 제일 궁금했던 책'),
-    { id: sid(), circleId: c, kind: 'system', text: '3차 교환이 시작됐어요. 책이 시계방향으로 한 칸씩 넘어갔어요.', ts: at('2026.10.02', '09:00') },
-    t('jisu', '2026.10.02', '14:10', '다들 책 잘 받았지?'),
-    t('hwayeon', '2026.10.02', '14:12', '응! 혼모노 오늘부터 읽는다'),
-    t('minji', '2026.10.02', '14:15', '편의점 표지 너무 귀여워'),
-    { id: sid(), circleId: c, kind: 'post', authorId: 'jisu', postId: 'p-jisu-comment', ts: at('2026.10.05', '21:30') },
-    t('jisu', '2026.10.05', '21:31', '화연아 120쪽 꼭 봐 ㅋㅋ'),
+    {
+      id: sid(),
+      circleId: c,
+      kind: 'system',
+      text: '2차 교환이 시작됐어요. 책이 시계방향으로 한 칸씩 넘어갔어요.',
+      ts: at('2026.08.01', '09:00'),
+    },
+    t('hwayeon', '2026.08.01', '13:20', '편의점 받았다! 지수 메모 귀엽다ㅋㅋ'),
+    {
+      id: sid(),
+      circleId: c,
+      kind: 'system',
+      text: '3차 교환이 시작됐어요. 책이 시계방향으로 한 칸씩 넘어갔어요.',
+      ts: at('2026.10.01', '09:00'),
+    },
+    t('jisu', '2026.10.01', '14:10', '다들 책 잘 받았지?'),
+    t('hwayeon', '2026.10.01', '14:12', '응! 혼모노 오늘부터 읽는다'),
+    t('minji', '2026.10.01', '14:15', '편의점 표지 너무 귀여워'),
+    t('jisu', '2026.10.05', '21:31', '화연아 혼모노 120쪽 꼭 봐 ㅋㅋ'),
     t('hwayeon', '2026.10.05', '21:40', '아직 80쪽이야 스포 금지!!'),
     t('yewon', '2026.10.05', '22:02', '7년의 밤 생각보다 무섭다… 밤에는 못 읽겠어'),
     t('minji', '2026.10.05', '22:10', '4차 교환 때 다 같이 만나서 바꾸자'),
@@ -105,7 +128,12 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       send: (circleId, authorId, msg) =>
         update((d) => {
           if (msg.kind === 'text' && !msg.text.trim()) return d;
-          const base = { id: `msg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, circleId, authorId, ts: Date.now() };
+          const base = {
+            id: `msg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+            circleId,
+            authorId,
+            ts: Date.now(),
+          };
           const m: ChatMessage =
             msg.kind === 'text'
               ? { ...base, kind: 'text', text: msg.text.trim() }
@@ -131,7 +159,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         }),
       unreadCount: (circleId, me) => {
         const seen = data.lastRead[circleId]?.[me] ?? 0;
-        return data.messages.filter((m) => m.circleId === circleId && m.ts > seen && (m.kind === 'system' || m.authorId !== me)).length;
+        return data.messages.filter((m) => m.circleId === circleId && m.ts > seen && (m.kind === 'system' || m.authorId !== me))
+          .length;
       },
       resetChat: () => setData(createChatData()),
     }),

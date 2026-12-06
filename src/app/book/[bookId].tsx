@@ -24,14 +24,14 @@ const MENU: { type: PostType; label: string; icon: IconName }[] = [
   { type: 'link', label: '링크', icon: 'attachment' },
 ];
 
-/** 게시물이 없는 책에서 표지를 눌렀을 때 보여주는 빈 페이지 */
+/** 댓글이 없는 책에서 표지를 눌렀을 때 보여주는 빈 페이지 */
 const EMPTY = -1;
 const COVER = 0;
 
 /**
  * 도서별 게시판 (1:2306 표지 / 1:2188 페이지 화면)
- * - 처음엔 표지 → 표지를 누르면 게시물이 있는 첫 페이지
- * - 하단 바는 눌러서 펼치고 접는다. 슬라이더는 게시물이 있는 페이지에서만 멈춘다.
+ * - 처음엔 표지 → 표지를 누르면 댓글이 있는 첫 페이지
+ * - 하단 바는 눌러서 펼치고 접는다. 슬라이더는 댓글이 있는 페이지에서만 멈춘다.
  */
 export default function BoardScreen() {
   const { bookId } = useLocalSearchParams<{ bookId: string }>();
@@ -125,7 +125,11 @@ export default function BoardScreen() {
     <View style={styles.screen}>
       <TopBar tone="main" title={book.title} />
       <View style={styles.filterRow}>
-        <Pressable onPress={() => router.push({ pathname: '/archive/[bookId]', params: { bookId } })} hitSlop={10} accessibilityLabel="필터">
+        <Pressable
+          onPress={() => router.push({ pathname: '/archive/[bookId]', params: { bookId } })}
+          hitSlop={10}
+          accessibilityLabel="필터"
+        >
           <Icon name="filter" size={26} color={colors.white2} />
         </Pressable>
       </View>
@@ -146,40 +150,47 @@ export default function BoardScreen() {
             scale={s}
             onPressCover={openFromCover}
             onPressPost={(p) => router.push(`/post/${p.id}`)}
-            emptyHint={isEmpty ? '아직 남겨진 게시물이 없어요.\n오른쪽 아래 + 버튼으로\n첫 댓글을 작성해보세요!' : undefined}
+            emptyHint={isEmpty ? '아직 남겨진 댓글이 없어요.\n오른쪽 아래 + 버튼으로\n첫 댓글을 작성해보세요!' : undefined}
           />
         )}
       </View>
 
-      {menuOpen && <Pressable style={StyleSheet.absoluteFill} onPress={() => setMenuOpen(false)} accessibilityLabel="메뉴 닫기" />}
+      {menuOpen && (
+        <Pressable style={StyleSheet.absoluteFill} onPress={() => setMenuOpen(false)} accessibilityLabel="메뉴 닫기" />
+      )}
 
-      {!archived && <View style={[styles.fabArea, { right: 16 * s, bottom: (onCover ? 40 + insets.bottom : panelHeight) + 13 * s }]} pointerEvents="box-none">
-        {menuOpen &&
-          MENU.map((m) => (
-            <Pressable
-              key={m.type}
-              onPress={() => openWriter(m.type)}
-              style={({ pressed }) => [styles.pill, { width: 143 * s, height: 45 * s }, pressed && { opacity: 0.85 }]}
-              accessibilityRole="button"
-              accessibilityLabel={`${m.label} 작성`}
-            >
-              <Icon name={m.icon} size={18} color={colors.white2} />
-              <Txt variant="bodyBold" color={colors.white2}>
-                {m.label}
-              </Txt>
-            </Pressable>
-          ))}
-        <Pressable
-          onPress={() => setMenuOpen((v) => !v)}
-          style={[styles.fab, { width: 71 * s, height: 71 * s, borderRadius: 36 * s, marginTop: 8 * s }]}
-          accessibilityRole="button"
-          accessibilityLabel={menuOpen ? '작성 메뉴 닫기' : '게시물 작성'}
+      {!archived && (
+        <View
+          style={[styles.fabArea, { right: 16 * s, bottom: (onCover ? 40 + insets.bottom : panelHeight) + 13 * s }]}
+          pointerEvents="box-none"
         >
-          <View style={{ transform: [{ rotate: menuOpen ? '45deg' : '0deg' }] }}>
-            <Icon name="plus" size={44 * s} color={colors.ink} strokeWidth={1.4} />
-          </View>
-        </Pressable>
-      </View>}
+          {menuOpen &&
+            MENU.map((m) => (
+              <Pressable
+                key={m.type}
+                onPress={() => openWriter(m.type)}
+                style={({ pressed }) => [styles.pill, { width: 143 * s, height: 45 * s }, pressed && { opacity: 0.85 }]}
+                accessibilityRole="button"
+                accessibilityLabel={`${m.label} 작성`}
+              >
+                <Icon name={m.icon} size={18} color={colors.white2} />
+                <Txt variant="bodyBold" color={colors.white2}>
+                  {m.label}
+                </Txt>
+              </Pressable>
+            ))}
+          <Pressable
+            onPress={() => setMenuOpen((v) => !v)}
+            style={[styles.fab, { width: 71 * s, height: 71 * s, borderRadius: 36 * s, marginTop: 8 * s }]}
+            accessibilityRole="button"
+            accessibilityLabel={menuOpen ? '작성 메뉴 닫기' : '댓글 작성'}
+          >
+            <View style={{ transform: [{ rotate: menuOpen ? '45deg' : '0deg' }] }}>
+              <Icon name="plus" size={44 * s} color={colors.ink} strokeWidth={1.4} />
+            </View>
+          </Pressable>
+        </View>
+      )}
 
       {!onCover && (
         <View style={[styles.panel, { height: panelHeight, paddingBottom: insets.bottom }]}>
@@ -193,7 +204,7 @@ export default function BoardScreen() {
             {!barOpen && (
               <View style={styles.collapsedRow}>
                 <Txt variant="smallBold" color={colors.ink} style={{ opacity: 0.7, letterSpacing: 0.84 }}>
-                  {isEmpty ? '아직 게시물이 없어요' : `P. ${page}`}
+                  {isEmpty ? '아직 댓글이 없어요' : `P. ${page}`}
                 </Txt>
                 <Icon name="chevron-up" size={20} color={colors.gray} />
               </View>
@@ -205,7 +216,7 @@ export default function BoardScreen() {
                 <PageSlider page={Math.max(page, postPages[0])} stops={postPages} onChange={go} />
               ) : (
                 <Txt variant="small" color={colors.gray}>
-                  게시물이 달린 페이지가 생기면 여기서 이동할 수 있어요.
+                  댓글이 달린 페이지가 생기면 여기서 이동할 수 있어요.
                 </Txt>
               )}
             </View>

@@ -8,11 +8,12 @@ import { ProfilePopup } from '@/components/MyPageParts';
 import { Paper } from '@/components/Paper';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
-import { coverImages } from '@/data/assets';
+import { bookCover } from '@/data/assets';
 import { useAuth } from '@/data/authStore';
 import { books, hasRead, memberById } from '@/data/seed';
 import { useCircles, useMe } from '@/data/store';
 import type { Book } from '@/data/types';
+import { confirmAsk } from '@/components/notify';
 import { colors } from '@/theme/tokens';
 
 /** 'YYYY.MM.DD' → 오늘까지 지난 날 수 (D+n) */
@@ -54,7 +55,7 @@ export default function MyPage() {
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
         <View style={styles.card}>
           <View style={styles.head}>
-            <Avatar id={me} size={79} ring={false} />
+            <Avatar id={me} size={79} ring={false} color={colors.grayAvatar} />
             <View style={{ flex: 1, gap: 6 }}>
               <Txt variant="title" color={colors.ink}>
                 {m.name}
@@ -80,11 +81,19 @@ export default function MyPage() {
           <Row
             label="로그아웃"
             bold
-            onPress={() => {
-              signOut();
-              router.dismissAll();
-              router.replace('/login');
-            }}
+            onPress={() =>
+              confirmAsk(
+                '로그아웃',
+                '정말 로그아웃 하시겠습니까?',
+                '로그아웃',
+                () => {
+                  signOut();
+                  router.dismissAll();
+                  router.replace('/login');
+                },
+                'danger',
+              )
+            }
           />
         </View>
 
@@ -108,9 +117,9 @@ export default function MyPage() {
                     })
                   }
                   accessibilityRole="button"
-                  accessibilityLabel={`${b.title} 내가 쓴 게시물 모아보기`}
+                  accessibilityLabel={`${b.title} 내가 쓴 댓글 모아보기`}
                 >
-                  <Image source={coverImages[b.cover]} style={styles.cover} />
+                  <Image source={bookCover(b)} style={styles.cover} />
                 </Pressable>
               ))
             )}

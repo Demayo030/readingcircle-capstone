@@ -1,3 +1,4 @@
+import { colors } from '@/theme/tokens';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
@@ -18,21 +19,51 @@ const CLUB_VERSION = 1;
 
 /** 새서클만들기_펜색깔설정 (104:10262)의 14색. 예시 멤버 4색을 포함한다. */
 export const PEN_PALETTE = [
-  '#BE4B4D', '#C35E32', '#E3C46A', '#6B7A3E', '#4D7F51', '#23955A', '#35438B',
-  '#3F3A33', '#8A8A8A', '#8E44A0', '#E26BA8', '#5BC8D5', '#7A4E35', '#4A2F2F',
+  '#BE4B4D',
+  '#C35E32',
+  '#E3C46A',
+  '#6B7A3E',
+  '#4D7F51',
+  '#23955A',
+  '#35438B',
+  '#3F3A33',
+  '#8A8A8A',
+  '#8E44A0',
+  '#E26BA8',
+  '#5BC8D5',
+  '#7A4E35',
+  '#4A2F2F',
 ];
 
-/** 도서 검색용 목록 (서버가 없어 앱에 표지가 있는 책만) */
-export const BOOK_CATALOG: { cover: CoverKey; title: string; author: string; totalPages: number; year: string }[] = [
-  { cover: 'honmono', title: '혼모노', author: '성해나', totalPages: 342, year: '2025' },
-  { cover: 'pyeonuijeom', title: '불편한 편의점', author: '김호연', totalPages: 268, year: '2021' },
-  { cover: '7nyeon', title: '7년의 밤', author: '정유정', totalPages: 523, year: '2011' },
-  { cover: 'geupryu', title: '급류', author: '정대건', totalPages: 300, year: '2022' },
-  { cover: 'almond', title: '아몬드', author: '손원평', totalPages: 264, year: '2017' },
-  { cover: 'dallergut', title: '달러구트 꿈 백화점', author: '이미예', totalPages: 300, year: '2020' },
-  { cover: 'hyunam', title: '어서 오세요, 휴남동 서점입니다', author: '황보름', totalPages: 368, year: '2022' },
-  { cover: 'farewell', title: '작별인사', author: '김영하', totalPages: 308, year: '2022' },
-];
+/** 도서 검색에서 고른 책 (앱에 든 책 또는 카카오 도서 검색 결과) */
+export interface BookPick {
+  /** 앱 책은 표지 키, 카카오 결과는 ISBN */
+  key: string;
+  title: string;
+  author: string;
+  cover: CoverKey;
+  coverUrl?: string;
+  year?: string;
+  publisher?: string;
+}
+
+/** 같은 책인지 (제목·지은이로 비교) */
+export const sameBook = (a: { title: string; author: string }, b: { title: string; author: string }) =>
+  a.title.replace(/\s/g, '') === b.title.replace(/\s/g, '') && a.author.replace(/\s/g, '') === b.author.replace(/\s/g, '');
+
+/** 도서 검색 기본 목록 (인터넷이 안 될 때도 쓰는 앱 내장 책) */
+export const BOOK_CATALOG: (BookPick & { totalPages: number; year: string })[] = (
+  [
+    { cover: 'honmono', title: '혼모노', author: '성해나', totalPages: 342, year: '2025' },
+    { cover: 'pyeonuijeom', title: '불편한 편의점', author: '김호연', totalPages: 268, year: '2021' },
+    { cover: '7nyeon', title: '7년의 밤', author: '정유정', totalPages: 523, year: '2011' },
+    { cover: 'geupryu', title: '급류', author: '정대건', totalPages: 300, year: '2022' },
+    { cover: 'almond', title: '아몬드', author: '손원평', totalPages: 264, year: '2017' },
+    { cover: 'dallergut', title: '달러구트 꿈 백화점', author: '이미예', totalPages: 300, year: '2020' },
+    { cover: 'hyunam', title: '어서 오세요, 휴남동 서점입니다', author: '황보름', totalPages: 368, year: '2022' },
+    { cover: 'farewell', title: '작별인사', author: '김영하', totalPages: 308, year: '2022' },
+  ] as { cover: CoverKey; title: string; author: string; totalPages: number; year: string }[]
+).map((b) => ({ ...b, key: b.cover }));
 
 export interface Notice {
   title: string;
@@ -58,7 +89,7 @@ interface ClubData {
   pens: Record<string, Partial<Record<MemberId, string>>>;
   /** 서클 안에서만 쓰는 닉네임 */
   nicks: Record<string, Partial<Record<MemberId, string>>>;
-  /** 모임 이름·표지 수정 (예시 서클 포함) */
+  /** 서클 이름·표지 수정 (예시 서클 포함) */
   edits: Record<string, { name?: string; coverUri?: string; coverArt?: Circle['coverArt']; memberIds?: MemberId[] }>;
   /** 해체한 서클 */
   removed: string[];
@@ -66,6 +97,8 @@ interface ClubData {
   holders: Record<string, MemberId[]>;
   /** 초대 팝업을 이미 본 멤버 (서클별) */
   inviteSeen: Record<string, MemberId[]>;
+  /** 알림창에서 이미 확인한 알림 (멤버별 알림 키) */
+  notiSeen?: Record<MemberId, string[]>;
   /** 교환일이 지나 자동으로 넘어간 회차 → 확인 팝업을 본 멤버 */
   exchanged: Record<string, { round: number; seen: MemberId[] }>;
   notices: Record<string, Notice>;
@@ -142,7 +175,7 @@ function register(d: ClubData) {
   Object.assign(pens, d.pens);
   Object.keys(nicks).forEach((k) => delete nicks[k]);
   Object.assign(nicks, d.nicks ?? {});
-  // 모임 이름·표지 수정은 서클 객체에 바로 반영
+  // 서클 이름·표지 수정은 서클 객체에 바로 반영
   for (const c of circles) {
     const base = baseCircles.get(c.id);
     const e = d.edits?.[c.id];
@@ -164,7 +197,11 @@ function register(d: ClubData) {
  * 그렇게 넘겼을 때 이미 읽은 책을 또 받게 되는 사람이 생기면, 아직 안 읽은 책이 돌아가도록 다른 배정을 찾는다.
  * 남은 회차를 다 채울 수 없으면 null.
  */
-export function replanHolders(order: MemberId[], round: number, current: Record<string, MemberId[]>): Record<string, MemberId[]> | null {
+export function replanHolders(
+  order: MemberId[],
+  round: number,
+  current: Record<string, MemberId[]>,
+): Record<string, MemberId[]> | null {
   const ids = Object.keys(current);
   const n = order.length;
   const plan: Record<string, MemberId[]> = Object.fromEntries(ids.map((id) => [id, current[id].slice(0, round)]));
@@ -224,7 +261,7 @@ export interface NewCircleInput {
   coverArt?: Circle['coverArt'];
   memberIds: MemberId[];
   myColor: string;
-  myBook: CoverKey;
+  myBook: BookPick;
 }
 
 interface Club {
@@ -235,9 +272,12 @@ interface Club {
   schedules: ClubData['schedules'];
   createCircle: (me: MemberId, input: NewCircleInput) => string;
   /** 초대받은 멤버가 펜 색·책을 정하고 참여 */
-  joinMember: (circleId: string, id: MemberId, color: string, cover: CoverKey) => void;
+  joinMember: (circleId: string, id: MemberId, color: string, pick: BookPick) => void;
   inviteSeen: ClubData['inviteSeen'];
   seeInvite: (circleId: string, id: MemberId) => void;
+  notiSeen: Record<MemberId, string[]>;
+  /** 알림창을 열면 지금 보이는 알림을 모두 확인한 것으로 */
+  seeNoti: (id: MemberId, keys: string[]) => void;
   /** 시연용: 초대한 멤버가 모두 참여하고 남은 책을 고른 것으로 처리 */
   joinAll: (circleId: string) => void;
   setPen: (circleId: string, id: MemberId, color: string) => void;
@@ -304,13 +344,14 @@ export function ClubProvider({ children }: { children: ReactNode }) {
       schedules: data.schedules,
       createCircle: (me, input) => {
         const id = `c-${Date.now().toString(36)}`;
-        const mine = BOOK_CATALOG.find((b) => b.cover === input.myBook)!;
+        const mine = input.myBook;
         const order = input.memberIds;
         const book: Book = {
           id: `nb-${id}-0`,
           title: mine.title,
           author: mine.author,
           cover: mine.cover,
+          ...(mine.coverUrl ? { coverUrl: mine.coverUrl } : {}),
           // 시계방향으로 한 칸씩 넘어간다: 내 책은 나 → 다음 사람 → …
           holders: [...order.slice(order.indexOf(me)), ...order.slice(0, order.indexOf(me))],
         };
@@ -338,8 +379,8 @@ export function ClubProvider({ children }: { children: ReactNode }) {
         update((d) => {
           const c = d.customCircles.find((x) => x.id === circleId);
           if (!c || !c.pendingIds?.length) return d;
-          const taken = new Set(d.customBooks.filter((b) => c.bookIds.includes(b.id)).map((b) => b.cover));
-          const left = BOOK_CATALOG.filter((b) => !taken.has(b.cover));
+          const taken = d.customBooks.filter((b) => c.bookIds.includes(b.id));
+          const left = BOOK_CATALOG.filter((b) => !taken.some((t) => sameBook(t, b)));
           const usedColors = new Set(Object.values(d.pens[circleId] ?? {}).map((x) => x?.toUpperCase()));
           const newBooks: Book[] = [];
           const newPens: Partial<Record<MemberId, string>> = { ...d.pens[circleId] };
@@ -372,22 +413,29 @@ export function ClubProvider({ children }: { children: ReactNode }) {
           };
         }),
       inviteSeen: data.inviteSeen ?? {},
+      notiSeen: data.notiSeen ?? {},
+      seeNoti: (id, keys) =>
+        update((d) => {
+          const cur = d.notiSeen?.[id] ?? [];
+          const add = keys.filter((k) => !cur.includes(k));
+          return add.length ? { ...d, notiSeen: { ...d.notiSeen, [id]: [...cur, ...add] } } : d;
+        }),
       seeInvite: (circleId, id) =>
         update((d) => {
           const cur = d.inviteSeen?.[circleId] ?? [];
           return cur.includes(id) ? d : { ...d, inviteSeen: { ...d.inviteSeen, [circleId]: [...cur, id] } };
         }),
-      joinMember: (circleId, id, color, cover) =>
+      joinMember: (circleId, id, color, pick) =>
         update((d) => {
           const c = d.customCircles.find((x) => x.id === circleId);
           if (!c || !c.pendingIds?.includes(id)) return d;
-          const pick = BOOK_CATALOG.find((b) => b.cover === cover)!;
           const k = c.memberIds.indexOf(id);
           const book: Book = {
             id: `nb-${circleId}-${k}`,
             title: pick.title,
             author: pick.author,
             cover: pick.cover,
+            ...(pick.coverUrl ? { coverUrl: pick.coverUrl } : {}),
             holders: [...c.memberIds.slice(k), ...c.memberIds.slice(0, k)],
           };
           const all = [...d.customBooks.filter((b) => c.bookIds.includes(b.id)), book].sort(
@@ -397,7 +445,9 @@ export function ClubProvider({ children }: { children: ReactNode }) {
             ...d,
             customBooks: [...d.customBooks, book],
             customCircles: d.customCircles.map((x) =>
-              x.id === circleId ? { ...x, bookIds: all.map((b) => b.id), pendingIds: (x.pendingIds ?? []).filter((p) => p !== id) } : x,
+              x.id === circleId
+                ? { ...x, bookIds: all.map((b) => b.id), pendingIds: (x.pendingIds ?? []).filter((p) => p !== id) }
+                : x,
             ),
             pens: { ...d.pens, [circleId]: { ...d.pens[circleId], [id]: color } },
           };
@@ -418,9 +468,7 @@ export function ClubProvider({ children }: { children: ReactNode }) {
       reorder: (circleId, memberIds, round) => {
         const c = circles.find((x) => x.id === circleId);
         if (!c) return false;
-        const current = Object.fromEntries(
-          books.filter((b) => c.bookIds.includes(b.id)).map((b) => [b.id, [...b.holders]]),
-        );
+        const current = Object.fromEntries(books.filter((b) => c.bookIds.includes(b.id)).map((b) => [b.id, [...b.holders]]));
         const plan = replanHolders(memberIds, round, current);
         if (!plan) return false;
         update((d) => {
@@ -438,14 +486,16 @@ export function ClubProvider({ children }: { children: ReactNode }) {
         });
         return true;
       },
-      markExchanged: (circleId, round) => update((d) => ({ ...d, exchanged: { ...d.exchanged, [circleId]: { round, seen: [] } } })),
+      markExchanged: (circleId, round) =>
+        update((d) => ({ ...d, exchanged: { ...d.exchanged, [circleId]: { round, seen: [] } } })),
       seeExchanged: (circleId, me) =>
         update((d) => {
           const e = d.exchanged?.[circleId];
           if (!e || e.seen.includes(me)) return d;
           return { ...d, exchanged: { ...d.exchanged, [circleId]: { ...e, seen: [...e.seen, me] } } };
         }),
-      setPen: (circleId, id, color) => update((d) => ({ ...d, pens: { ...d.pens, [circleId]: { ...d.pens[circleId], [id]: color } } })),
+      setPen: (circleId, id, color) =>
+        update((d) => ({ ...d, pens: { ...d.pens, [circleId]: { ...d.pens[circleId], [id]: color } } })),
       setNotice: (circleId, notice) => update((d) => ({ ...d, notices: { ...d.notices, [circleId]: notice } })),
       setExchange: (circleId, ex) =>
         update((d) => {
@@ -453,7 +503,10 @@ export function ClubProvider({ children }: { children: ReactNode }) {
           return { ...d, schedules: { ...d.schedules, [circleId]: [...list, ex].sort((a, b) => a.round - b.round) } };
         }),
       removeExchange: (circleId, round) =>
-        update((d) => ({ ...d, schedules: { ...d.schedules, [circleId]: (d.schedules[circleId] ?? []).filter((x) => x.round !== round) } })),
+        update((d) => ({
+          ...d,
+          schedules: { ...d.schedules, [circleId]: (d.schedules[circleId] ?? []).filter((x) => x.round !== round) },
+        })),
       resetClub: () => update(() => createClubData()),
     }),
     [data, ready, update, version],
@@ -466,4 +519,17 @@ export function useClub() {
   const c = useContext(ClubContext);
   if (!c) throw new Error('useClub must be used inside ClubProvider');
   return c;
+}
+
+/** 배경색이 밝으면 검은 글씨, 어두우면 흰 글씨 (노랑·하늘색 펜 위 이름표·관리자 표시가 잘 보이게) */
+export function inkOn(bg: string) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(bg.trim());
+  if (!m) return colors.white;
+  const n = parseInt(m[1], 16);
+  const lin = (c: number) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  const L = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+  return L > 0.4 ? colors.black : colors.white;
 }

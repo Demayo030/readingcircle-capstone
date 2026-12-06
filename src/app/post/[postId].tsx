@@ -1,12 +1,30 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef } from 'react';
-import { Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import {
+  Image,
+  KeyboardAvoidingView,
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 
-import { showDialog } from '@/components/Dialog';
 import { Icon } from '@/components/Icon';
-import { confirmAsk } from '@/components/notify';
 import { Paper } from '@/components/Paper';
-import { AvatarBlock, PageBadge, PostPhoto, ReplyInput, ReplyList, TYPE_LABEL, TypeChip, VoteCard } from '@/components/PostParts';
+import {
+  AvatarBlock,
+  Flash,
+  PageBadge,
+  PostPhoto,
+  ReplyInput,
+  ReplyList,
+  TYPE_LABEL,
+  TypeChip,
+  VoteCard,
+} from '@/components/PostParts';
 import { FaceSticker } from '@/components/Sticker';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
@@ -14,21 +32,20 @@ import { imageSource } from '@/data/assets';
 import { youtubeId } from '@/data/links';
 import { setPendingPick } from '@/data/reportPick';
 import { useReports } from '@/data/reportStore';
-import { useChat } from '@/data/chatStore';
 import { penOfBook } from '@/data/clubStore';
 import { useCircleOfBook, useMe, useStore } from '@/data/store';
 import type { Post } from '@/data/types';
 import { colors, radius } from '@/theme/tokens';
 
-/** 게시물 보기: 댓글(1:2325) · 질문(1:3275) · 투표(1:3085~) · 링크(1:3302) */
+/** 댓글 보기: 댓글(1:2325) · 질문(1:3275) · 투표(1:3085~) · 링크(1:3302) */
 export default function PostScreen() {
-  const { postId, pickFor } = useLocalSearchParams<{ postId: string; pickFor?: string }>();
+  // focus: 알림에서 들어올 때 강조할 대상 ('post' 또는 답글 id)
+  const { postId, pickFor, focus } = useLocalSearchParams<{ postId: string; pickFor?: string; focus?: string }>();
   const { data, addReply, vote } = useStore();
-  const { send } = useChat();
   const me = useMe();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const post = data.posts.find((p) => p.id === postId);
-  // 종료된 교환독서(아카이브룸)의 게시물은 읽기 전용
+  // 종료된 교환독서(아카이브룸)의 댓글은 읽기 전용
   const { reports } = useReports();
   const postCircle = useCircleOfBook(post?.bookId);
   const archived = !!post && !!reports[postCircle?.id ?? ''];
@@ -37,7 +54,7 @@ export default function PostScreen() {
     return (
       <Paper>
         <TopBar />
-        <Txt style={{ padding: 16 }}>게시물을 찾을 수 없어요.</Txt>
+        <Txt style={{ padding: 16 }}>댓글을 찾을 수 없어요.</Txt>
       </Paper>
     );
   }
@@ -48,7 +65,7 @@ export default function PostScreen() {
     <Paper>
       <TopBar
         right={
-          // 리포트 작성(베스트리더)에서 '게시물 보러가기'로 왔을 때: 체크를 누르면 이 게시물을 고르고 돌아간다 (리포트작성15)
+          // 리포트 작성(베스트리더)에서 '댓글 보러가기'로 왔을 때: 체크를 누르면 이 댓글을 고르고 돌아간다 (리포트작성15)
           pickFor ? (
             <Pressable
               onPress={() => {
@@ -57,59 +74,40 @@ export default function PostScreen() {
               }}
               hitSlop={12}
               accessibilityRole="button"
-              accessibilityLabel="이 게시물 선택하기"
+              accessibilityLabel="이 댓글 선택하기"
             >
               <Icon name="check" size={30} color={colors.black} />
-            </Pressable>
-          ) : !archived && postCircle && me ? (
-            // 게시물 메뉴: 채팅방에 공유하기
-            <Pressable
-              onPress={() =>
-                showDialog({
-                  title: '게시물',
-                  actions: [
-                    {
-                      label: '채팅방에 공유하기',
-                      onPress: () => {
-                        send(postCircle.id, me, { kind: 'post', postId: post.id });
-                        confirmAsk('채팅방에 공유했어요', `${postCircle.name} 채팅방에 이 게시물을 올렸어요.`, '채팅방 가기', () =>
-                          router.push(`/chat/${postCircle.id}`),
-                        );
-                      },
-                    },
-                    { label: '취소', tone: 'cancel' },
-                  ],
-                })
-              }
-              hitSlop={12}
-              accessibilityRole="button"
-              accessibilityLabel="게시물 메뉴"
-            >
-              <Icon name="more" size={28} color={colors.black} />
             </Pressable>
           ) : undefined
         }
       />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView ref={scrollRef} contentContainerStyle={styles.content}>
-          <TypeChip label={TYPE_LABEL[post.type]} />
-          <View style={{ marginTop: 22 }}>
-            <AvatarBlock memberId={post.authorId} date={post.createdAt} bookId={post.bookId} />
-          </View>
+          <Flash on={focus === 'post'} style={{ marginHorizontal: -8, padding: 8 }}>
+            <TypeChip label={TYPE_LABEL[post.type]} />
+            <View style={{ marginTop: 22 }}>
+              <AvatarBlock memberId={post.authorId} date={post.createdAt} bookId={post.bookId} />
+            </View>
 
-          <View style={[styles.titleRow, post.type === 'comment' ? { marginTop: 18, marginLeft: -7 } : { marginTop: 32 }]}>
-            {post.type === 'comment' && post.emotion && (
-              <FaceSticker color={penOfBook(post.authorId, post.bookId)} emotion={post.emotion} size={52} />
-            )}
-            <Txt variant="title" style={styles.title}>
-              {post.title}{' '}
-            </Txt>
-            <PageBadge page={post.page} />
-          </View>
+            <View style={[styles.titleRow, post.type === 'comment' ? { marginTop: 18, marginLeft: -7 } : { marginTop: 32 }]}>
+              {post.type === 'comment' && post.emotion && (
+                <FaceSticker color={penOfBook(post.authorId, post.bookId)} emotion={post.emotion} size={52} />
+              )}
+              <Txt variant="title" style={styles.title}>
+                {post.title}{' '}
+              </Txt>
+              <PageBadge page={post.page} />
+            </View>
+          </Flash>
 
           <View style={styles.bodyStack}>
             {/* 본문 이미지(책 속 문장) → 댓글 이미지 → 내용 (1:6541) */}
-            {post.image && <PostPhoto source={imageSource(post.image)} height={post.type === 'question' ? 143 : post.image.kind === 'uri' ? 143 : 85} />}
+            {post.image && (
+              <PostPhoto
+                source={imageSource(post.image)}
+                height={post.type === 'question' ? 143 : post.image.kind === 'uri' ? 143 : 85}
+              />
+            )}
             {post.commentImage && (
               <View style={{ gap: 16, marginTop: -8 }}>
                 <View style={styles.imageDivider} />
@@ -118,7 +116,9 @@ export default function PostScreen() {
             )}
             {post.type === 'link' && post.link && youtubeId(post.link.url) && <LinkCard post={post} />}
             {post.type === 'vote' && <VoteCard post={post} me={me} onVote={(o) => vote(post.id, o)} />}
-            <Txt variant="body">{post.body}</Txt>
+            <Txt variant="small" style={{ lineHeight: 21 }}>
+              {post.body}
+            </Txt>
             {post.type === 'link' && post.link && (
               <Pressable onPress={() => Linking.openURL(post.link!.url)} style={styles.urlPill} accessibilityRole="link">
                 <Icon name="attachment" size={18} color={colors.gray} />
@@ -130,25 +130,37 @@ export default function PostScreen() {
           </View>
 
           <View style={styles.divider} />
-          <ReplyList replies={replies} post={post} />
+          <ReplyList
+            replies={replies}
+            post={post}
+            focusId={focus}
+            onFocusLayout={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 150)}
+          />
         </ScrollView>
-        {!archived && <ReplyInput
-          onSend={(text) => {
-            addReply(post.id, text);
-            setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
-          }}
-        />}
+        {!archived && (
+          <ReplyInput
+            onSend={(text) => {
+              addReply(post.id, text);
+              setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
+            }}
+          />
+        )}
       </KeyboardAvoidingView>
     </Paper>
   );
 }
 
-/** 링크 게시물의 영상 미리보기 */
+/** 링크 댓글의 영상 미리보기 */
 function LinkCard({ post }: { post: Post }) {
   const link = post.link!;
   const id = youtubeId(link.url);
   return (
-    <Pressable onPress={() => Linking.openURL(link.url)} style={styles.video} accessibilityRole="link" accessibilityLabel={`${link.title} 열기`}>
+    <Pressable
+      onPress={() => Linking.openURL(link.url)}
+      style={styles.video}
+      accessibilityRole="link"
+      accessibilityLabel={`${link.title} 열기`}
+    >
       {id && (
         <Image
           source={{ uri: `https://img.youtube.com/vi/${id}/hqdefault.jpg` }}

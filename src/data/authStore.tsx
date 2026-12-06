@@ -7,7 +7,7 @@ import type { Member, MemberId } from './types';
 
 /**
  * 계정·프로필·설정 저장소 (기기 안 저장).
- * 게시물 데이터(store.tsx)와 따로 두어 다른 브랜치의 store/seed 수정과 충돌하지 않게 했다.
+ * 댓글 데이터(store.tsx)와 따로 두어 다른 브랜치의 store/seed 수정과 충돌하지 않게 했다.
  *
  * - 시연 계정 4개(yewon/jisu/hwayeon/minji, 비밀번호 1234)는 항상 있다.
  * - 회원가입하면 새 멤버(u-…)와 계정이 생긴다. 처음에는 서클이 없어 빈 홈 + 튜토리얼에서 시작하고,
@@ -154,6 +154,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (saved.version === AUTH_VERSION) {
           const base = createAuthData();
           const merged = { ...base, ...saved, settings: { ...base.settings, ...saved.settings } };
+          // 나중에 추가된 예시 계정도 로그인할 수 있게 채워 넣는다
+          merged.accounts = [
+            ...merged.accounts,
+            ...base.accounts.filter((a) => !merged.accounts.some((x) => x.loginId === a.loginId)),
+          ];
           applyProfiles(merged.profiles, merged.members);
           setData(merged);
         }
@@ -233,17 +238,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         store.login(memberId);
       },
       profileOf: (id) => data.profiles[id] ?? {},
-      updateProfile: (id, patch) =>
-        update((d) => ({ ...d, profiles: { ...d.profiles, [id]: { ...d.profiles[id], ...patch } } })),
+      updateProfile: (id, patch) => update((d) => ({ ...d, profiles: { ...d.profiles, [id]: { ...d.profiles[id], ...patch } } })),
       updateSettings: (patch) => update((d) => ({ ...d, settings: { ...d.settings, ...patch } })),
       groupPush: (circleId) => {
         const st = data.settings;
-        return { pushChat: st.pushChat, pushPost: st.pushPost, pushReply: st.pushReply, pushExchange: st.pushExchange, ...st.groups[circleId] };
+        return {
+          pushChat: st.pushChat,
+          pushPost: st.pushPost,
+          pushReply: st.pushReply,
+          pushExchange: st.pushExchange,
+          ...st.groups[circleId],
+        };
       },
       updateGroup: (circleId, patch) =>
         update((d) => {
           const st = d.settings;
-          const cur = { pushChat: st.pushChat, pushPost: st.pushPost, pushReply: st.pushReply, pushExchange: st.pushExchange, ...st.groups[circleId] };
+          const cur = {
+            pushChat: st.pushChat,
+            pushPost: st.pushPost,
+            pushReply: st.pushReply,
+            pushExchange: st.pushExchange,
+            ...st.groups[circleId],
+          };
           return { ...d, settings: { ...st, groups: { ...st.groups, [circleId]: { ...cur, ...patch } } } };
         }),
       dismissTutorial: () => update((d) => ({ ...d, tutorialPending: false })),

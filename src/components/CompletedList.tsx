@@ -30,10 +30,12 @@ export function CompletedList() {
 
   const done = useMemo(() => {
     const mine = circles.filter((c) => me && reports[c.id]?.byMember[me]);
-    // 최신순: 종료일이 늦은 것부터 / 생성순: 서클 목록 순서(먼저 만든 것부터)
+    // 최신순: 교환독서 종료일이 늦은 것부터 / 생성순: 교환독서 시작일이 이른 것부터
+    const endOf = (c: (typeof mine)[number]) => c.period?.split('~')[1] ?? reports[c.id]?.endedAt ?? '';
+    const startOf = (c: (typeof mine)[number]) => c.period?.split('~')[0] ?? c.date ?? '';
     return sort === 'recent'
-      ? [...mine].sort((a, b) => (reports[b.id]?.endedAt ?? '').localeCompare(reports[a.id]?.endedAt ?? ''))
-      : mine;
+      ? [...mine].sort((a, b) => endOf(b).localeCompare(endOf(a)) || startOf(b).localeCompare(startOf(a)))
+      : [...mine].sort((a, b) => startOf(a).localeCompare(startOf(b)) || endOf(a).localeCompare(endOf(b)));
   }, [circles, me, reports, sort]);
   const current = done[Math.min(index, Math.max(0, done.length - 1))];
 
@@ -41,7 +43,10 @@ export function CompletedList() {
     <View>
       <View style={styles.head}>
         <Txt style={styles.title} color={colors.white2}>
-          완료된 교환독서<Txt style={styles.count} color={colors.white2}>({done.length})</Txt>
+          완료된 교환독서
+          <Txt style={styles.count} color={colors.white2}>
+            ({done.length})
+          </Txt>
         </Txt>
         <View style={styles.sortRow}>
           {(['recent', 'created'] as const).map((k, i) => (
@@ -56,7 +61,10 @@ export function CompletedList() {
                 accessibilityRole="button"
                 accessibilityState={{ selected: sort === k }}
               >
-                <Txt style={[styles.sort, { fontFamily: sort === k ? fonts.bold : fonts.light, opacity: sort === k ? 1 : 0.7 }]} color={colors.white}>
+                <Txt
+                  style={[styles.sort, { fontFamily: sort === k ? fonts.bold : fonts.light, opacity: sort === k ? 1 : 0.7 }]}
+                  color={colors.white}
+                >
                   {k === 'recent' ? '최신순' : '생성순'}
                 </Txt>
               </Pressable>

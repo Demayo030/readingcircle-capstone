@@ -30,7 +30,7 @@ export default function Signup() {
   const [pw2, setPw2] = useState('');
   const [touched, setTouched] = useState<Record<string, boolean>>({});
 
-  const nameOk = name.trim().length >= 1 && name.trim().length <= 8;
+  const nameOk = name.trim().length >= 1 && name.trim().length <= 10;
   const idFormat = ID_RULE.test(id.trim());
   const idTaken = idFormat && isLoginIdTaken(id);
   const idOk = idFormat && !idTaken;
@@ -58,7 +58,11 @@ export default function Signup() {
         >
           <Pressable
             onPress={() =>
-              choosePhoto({ title: '프로필 사진 등록', onPick: setPhoto, onDelete: photo ? () => setPhoto(undefined) : undefined })
+              choosePhoto({
+                title: '프로필 사진 등록',
+                onPick: setPhoto,
+                onDelete: photo ? () => setPhoto(undefined) : undefined,
+              })
             }
             style={styles.photoWrap}
             accessibilityRole="button"
@@ -83,12 +87,12 @@ export default function Signup() {
                 onChangeText={setName}
                 onBlur={() => touch('name')}
                 placeholder="이름을 입력해주세요."
-                maxLength={8}
+                maxLength={10}
                 error={touched.name && !nameOk}
                 accessibilityLabel="이름"
               />
               <FieldHint
-                text={touched.name && !nameOk ? '이름은 1~8자로 입력해주세요.' : '서클 멤버에게 보이는 이름이에요.'}
+                text={touched.name && !nameOk ? '이름은 1~10자로 입력해주세요.' : '서클 멤버에게 보이는 이름이에요.'}
                 tone={touched.name && !nameOk ? 'error' : 'gray'}
               />
             </View>
@@ -127,7 +131,10 @@ export default function Signup() {
                 error={touched.pw && !pwOk}
                 accessibilityLabel="비밀번호"
               />
-              <FieldHint text={touched.pw && !pwOk ? '4자 이상 입력해주세요.' : '4자 이상'} tone={touched.pw && !pwOk ? 'error' : 'gray'} />
+              <FieldHint
+                text={touched.pw && !pwOk ? '4자 이상 입력해주세요.' : '4자 이상'}
+                tone={touched.pw && !pwOk ? 'error' : 'gray'}
+              />
             </View>
             <View>
               <UnderlineInput

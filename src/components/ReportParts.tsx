@@ -1,7 +1,7 @@
 import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { coverImages } from '@/data/assets';
+import { bookCover } from '@/data/assets';
 import type { Book, Member } from '@/data/types';
 import { colors, fonts, shadow } from '@/theme/tokens';
 import { Icon } from './Icon';
@@ -82,7 +82,10 @@ export function Stars({
   };
   return (
     <View
-      style={[{ flexDirection: 'row', gap }, onChange && Platform.OS === 'web' && ({ cursor: 'pointer', touchAction: 'none' } as object)]}
+      style={[
+        { flexDirection: 'row', gap },
+        onChange && Platform.OS === 'web' && ({ cursor: 'pointer', touchAction: 'none' } as object),
+      ]}
       accessibilityRole={onChange ? 'adjustable' : undefined}
       accessibilityLabel={onChange ? `별점 ${value || 0}점` : undefined}
       accessibilityValue={{ now: value, min: 0, max: 5 }}
@@ -124,7 +127,7 @@ export function CoverCard({ book, checked, s }: { book: Book; checked: boolean; 
     <View style={{ width: w, height: h }}>
       <View style={[shadow.cover, { borderTopRightRadius: r, borderBottomRightRadius: r }]}>
         <Image
-          source={coverImages[book.cover]}
+          source={bookCover(book)}
           style={{ width: w, height: h, borderTopRightRadius: r, borderBottomRightRadius: r }}
           resizeMode="cover"
           accessibilityLabel={book.title}
@@ -141,7 +144,9 @@ export function MemberCard({ member, checked, s }: { member: Member; checked: bo
   const h = 362 * s;
   return (
     <View style={{ width: w, height: h }}>
-      <View style={[styles.memberCard, shadow.cover, { width: w, height: h, borderRadius: 20 * s, backgroundColor: member.color }]}>
+      <View
+        style={[styles.memberCard, shadow.cover, { width: w, height: h, borderRadius: 20 * s, backgroundColor: member.color }]}
+      >
         <View style={{ width: 84 * s, height: 84 * s, borderRadius: 42 * s, backgroundColor: colors.grayAvatar }} />
         <View style={{ width: 18 * s, height: 2, backgroundColor: 'rgba(251,250,250,0.6)', marginTop: 40 * s }} />
         <Txt style={{ fontFamily: fonts.bold, fontSize: 24, marginTop: 22 * s }} color={colors.white2}>

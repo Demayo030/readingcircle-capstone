@@ -1,19 +1,17 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PenPalette } from '@/components/ClubParts';
 import { useScale } from '@/components/Frame';
-import { Icon } from '@/components/Icon';
+import { BookSearch } from '@/components/BookSearch';
 import { Paper } from '@/components/Paper';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
-import { coverImages } from '@/data/assets';
-import { BOOK_CATALOG, nameIn, PEN_PALETTE, penColor, useClub } from '@/data/clubStore';
+import { nameIn, type BookPick, PEN_PALETTE, penColor, useClub } from '@/data/clubStore';
 import { books } from '@/data/seed';
 import { useCircle, useMe } from '@/data/store';
-import type { CoverKey } from '@/data/types';
 import { colors, fonts } from '@/theme/tokens';
 
 /**
@@ -27,8 +25,7 @@ export default function JoinCircle() {
   const insets = useSafeAreaInsets();
   const { joinMember } = useClub();
   const [step, setStep] = useState<'pen' | 'book'>('pen');
-  const [query, setQuery] = useState('');
-  const [book, setBook] = useState<CoverKey | null>(null);
+  const [book, setBook] = useState<BookPick | null>(null);
 
   // 이미 참여한 멤버의 색 (이름을 그 색 위에 보여준다)
   const joined = circle?.memberIds.filter((id) => id !== me && !circle.pendingIds?.includes(id)) ?? [];
@@ -47,10 +44,6 @@ export default function JoinCircle() {
     );
   }
 
-  const takenCovers = new Set(books.filter((b) => circle.bookIds.includes(b.id)).map((b) => b.cover));
-  const list = BOOK_CATALOG.filter(
-    (b) => !takenCovers.has(b.cover) && (!query.trim() || b.title.includes(query.trim()) || b.author.includes(query.trim())),
-  );
   const valid = step === 'pen' ? !!pen : !!book;
 
   const next = () => {
@@ -77,10 +70,15 @@ export default function JoinCircle() {
           </Pressable>
         }
       />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 40 * s, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 40 * s, paddingBottom: insets.bottom + 40 }}
+        keyboardShouldPersistTaps="handled"
+      >
         {step === 'pen' ? (
           <>
-            <Txt style={[styles.h1, { lineHeight: 34 }]}>{`‘${circle.name}' 교환독서를 진행하며\n사용할 나만의 대표 색상을 선택해주세요.`}</Txt>
+            <Txt
+              style={[styles.h1, { lineHeight: 34 }]}
+            >{`‘${circle.name}' 교환독서를 진행하며\n사용할 나만의 대표 색상을 선택해주세요.`}</Txt>
             <View style={{ marginTop: 26 * s }}>
               <PenPalette value={pen} onChange={setPen} taken={Object.keys(labels)} labels={labels} s={s} />
             </View>
@@ -91,49 +89,7 @@ export default function JoinCircle() {
         ) : (
           <>
             <Txt style={styles.h1}>도서를 추가해주세요.</Txt>
-            <View style={styles.search}>
-              <Icon name="search" size={20} color={colors.gray} />
-              <TextInput
-                value={query}
-                onChangeText={setQuery}
-                placeholder="책 제목이나 지은이를 입력해주세요."
-                placeholderTextColor={colors.gray}
-                style={styles.searchInput}
-                accessibilityLabel="도서 검색"
-              />
-            </View>
-            {list.map((b) => {
-              const on = book === b.cover;
-              return (
-                <Pressable
-                  key={b.cover}
-                  onPress={() => setBook(b.cover)}
-                  style={styles.row}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: on }}
-                  accessibilityLabel={`${b.title} ${b.author}`}
-                >
-                  <Image source={coverImages[b.cover]} style={{ width: 44, height: 64 }} />
-                  <View style={{ flex: 1, gap: 3 }}>
-                    <Txt variant="bodyBold" color={colors.black}>
-                      {b.title}
-                    </Txt>
-                    <Txt variant="small" color={colors.gray}>
-                      {b.author}
-                    </Txt>
-                    <Txt variant="caption" color={colors.gray}>
-                      {b.year}
-                    </Txt>
-                  </View>
-                  <View style={[styles.radio, on && { backgroundColor: colors.main, borderColor: colors.main }]}>
-                    {on && <Icon name="check" size={16} color={colors.white2} />}
-                  </View>
-                </Pressable>
-              );
-            })}
-            <Txt variant="caption" color={colors.gray} style={{ marginTop: 18 }}>
-              내가 1차에 읽을 책이에요. 다른 멤버가 이미 고른 책은 목록에서 빠져요.
-            </Txt>
+            <BookSearch value={book} onChange={setBook} exclude={books.filter((b) => circle.bookIds.includes(b.id))} />
           </>
         )}
       </ScrollView>
@@ -155,6 +111,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   searchInput: { flex: 1, fontFamily: fonts.medium, fontSize: 15, color: colors.ink, outlineStyle: 'none' } as object,
-  row: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.grayMid },
-  radio: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.grayMid,
+  },
+  radio: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 1.5,
+    borderColor: colors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

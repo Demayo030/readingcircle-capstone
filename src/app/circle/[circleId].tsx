@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
@@ -12,8 +12,8 @@ import { Paper } from '@/components/Paper';
 import { CircleActionButton } from '@/components/RoundControls';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
-import { circleArt, coverImages } from '@/data/assets';
-import { isCircleAdmin, nameIn, penColor, useClub } from '@/data/clubStore';
+import { circleArt, bookCover } from '@/data/assets';
+import { inkOn, isCircleAdmin, nameIn, penColor, useClub } from '@/data/clubStore';
 import { useReports } from '@/data/reportStore';
 import { bookHeldBy, circles, hasRead, lastRound, memberById } from '@/data/seed';
 import { useChat } from '@/data/chatStore';
@@ -29,7 +29,14 @@ const FIGMA_BAR = 103;
  * 좌표·크기는 Figma(430 폭) 수치를 화면 폭 비율로만 맞춘다.
  */
 export default function CircleScreen() {
-  const { circleId } = useLocalSearchParams<{ circleId: string }>();
+  const { circleId, created } = useLocalSearchParams<{ circleId: string; created?: string }>();
+  // 새 서클을 만들고 바로 들어왔을 때 '새 서클이 생성되었습니다.' (1초)
+  const [toast, setToast] = useState(!!created);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(false), 1000);
+    return () => clearTimeout(t);
+  }, [toast]);
   const found = useCircle(circleId);
   const fallback = useCircle(circles[0].id)!;
   const circle = found ?? fallback;
@@ -54,7 +61,6 @@ export default function CircleScreen() {
             ? "마지막 교환까지 모두 끝났어요.\n아래 '교환독서 종료하기'로 마무리하거나, 교환을 못 했다면 '교환 취소하기'로 이전 회차로 되돌려 주세요."
             : '마지막 교환까지 모두 끝났어요.\n관리자가 교환독서를 종료하면 리포트를 작성할 수 있어요.',
           actions: [
-            { label: '확인', tone: 'primary' },
             ...(admin
               ? [
                   {
@@ -81,36 +87,56 @@ export default function CircleScreen() {
 
   // 링(Exclude 372×372, 29,312) → 중심 (215, 498), 바깥 반지름 186, 두께 38
   const ring = { cx: 215 * s, cy: fy(498), outer: 186 * s, width: 38 * s };
-  const book = { w: 106 * s, h: 155 * s };
-  // 3명 서클은 삼각형(위 → 오른쪽 아래 → 왼쪽 아래), 4명은 Figma의 다이아몬드 배치
-  const three = circle.memberIds.length === 3;
+  // 인원이 많으면 책을 조금 작게 (5명 72%, 6명 66%) — 양옆 표지가 화면 밖으로 나가거나 화살표와 겹치지 않게
+  const n = circle.memberIds.length;
+  const k = n >= 6 ? 0.66 : n === 5 ? 0.72 : 1;
+  const book = { w: 106 * s * k, h: 155 * s * k };
+  // 3명 삼각형 · 4명 다이아몬드는 Figma 좌표 그대로, 5명 오각형 · 6명 육각형은 링 위 꼭짓점에 둔다
+  const three = n === 3;
   // 위 → 오른쪽 → 아래 → 왼쪽 (Figma 15:15632 / 15:15641 / 15:15636 / 15:15646)
+  const polygon = (count: number, r: number) =>
+    Array.from({ length: count }, (_, i) => {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / count;
+      // 꼭짓점이 표지 가운데에 오도록 (이름표만큼 살짝 위로)
+      return { x: 215 + r * Math.cos(a) - (106 * k) / 2, y: 498 + r * Math.sin(a) - (155 * k) / 2 - 18 };
+    });
   const slots = three
     ? [
         { x: 162, y: 236 },
         { x: 307, y: 487 },
         { x: 17, y: 487 },
       ]
-    : [
-        { x: 161, y: 236 },
-        { x: 308, y: 400 },
-        { x: 161, y: 569 },
-        { x: 16, y: 400 },
-      ];
+    : n === 4
+      ? [
+          { x: 161, y: 236 },
+          { x: 308, y: 400 },
+          { x: 161, y: 569 },
+          { x: 16, y: 400 },
+        ]
+      : polygon(n, n >= 6 ? 176 : 168);
   // 링 위 꺾쇠 화살표 중심 (Figma Chevron 15:15627 / 15:15626 / 15:15628 / 15:15629). 시계방향을 가리킨다.
-  // 삼각형은 책 사이(링 반지름 167, -30° · 90° · 210°)에 둔다
-  const ticks = three
-    ? [
-        { x: 360, y: 414, rot: 105 },
-        { x: 215, y: 665, rot: 225 },
-        { x: 70, y: 414, rot: 345 },
-      ]
-    : [
-        { x: 115, y: 369, rot: 0 },
-        { x: 312, y: 368, rot: 90 },
-        { x: 312, y: 621, rot: 180 },
-        { x: 115, y: 621, rot: 270 },
-      ];
+  // 삼각형·오각형·육각형은 책 사이(링 가운데 반지름)에 둔다. 각도 θ인 자리의 화살표는 θ+135°로 돌린다
+  const between = (count: number) =>
+    Array.from({ length: count }, (_, i) => {
+      const deg = -90 + ((i + 0.5) * 360) / count;
+      const a = (deg * Math.PI) / 180;
+      return { x: 215 + 167 * Math.cos(a), y: 498 + 167 * Math.sin(a), rot: deg + 135 };
+    });
+  const ticks =
+    n === 4
+      ? [
+          { x: 115, y: 369, rot: 0 },
+          { x: 312, y: 368, rot: 90 },
+          { x: 312, y: 621, rot: 180 },
+          { x: 115, y: 621, rot: 270 },
+        ]
+      : three
+        ? [
+            { x: 360, y: 414, rot: 105 },
+            { x: 215, y: 665, rot: 225 },
+            { x: 70, y: 414, rot: 345 },
+          ]
+        : between(n);
 
   // 로그인한 사람이 항상 맨 위에 오도록 자리 순서를 돌린다 (시계방향 순서는 유지)
   const start = me ? Math.max(0, circle.memberIds.indexOf(me)) : 0;
@@ -146,29 +172,29 @@ export default function CircleScreen() {
             )}
             <Pressable
               onPress={() =>
-                // 서클 메뉴 (팝업메뉴창 54:6957): 관리자는 전체, 멤버는 닉네임/펜 설정 · 모임 정보 보기만
+                // 서클 메뉴 (팝업메뉴창 54:6957): 관리자는 전체, 멤버는 닉네임/펜 설정 · 서클 정보 보기만
                 showDialog({
                   title: circle.name,
                   actions: archived
                     ? [
-                        { label: '모임 정보 보기', onPress: () => router.push(`/circle/info/${circle.id}`) },
+                        { label: '서클 정보 보기', onPress: () => router.push(`/circle/info/${circle.id}`) },
                         { label: '닫기', tone: 'cancel' as const },
                       ]
                     : [
                         ...(admin
-                          ? [{ label: '모임 이름 / 커버 설정', onPress: () => router.push(`/circle/edit/${circle.id}`) }]
+                          ? [{ label: '서클 이름 / 커버 설정', onPress: () => router.push(`/circle/edit/${circle.id}`) }]
                           : []),
                         { label: '닉네임 / 펜 설정', onPress: () => router.push(`/circle/pen/${circle.id}`) },
                         ...(admin ? [{ label: '교환 순서 설정', onPress: () => router.push(`/circle/order/${circle.id}`) }] : []),
-                        { label: '모임 정보 보기', onPress: () => router.push(`/circle/info/${circle.id}`) },
+                        { label: '서클 정보 보기', onPress: () => router.push(`/circle/info/${circle.id}`) },
                         ...(admin
                           ? [
                               {
-                                label: '모임 해체하기',
+                                label: '서클 해체하기',
                                 tone: 'danger' as const,
                                 onPress: () =>
                                   confirmAsk(
-                                    '모임을 해체할까요?',
+                                    '서클을 해체할까요?',
                                     `${circle.name} 서클이 홈에서 사라지고 다시 되돌릴 수 없어요.`,
                                     '해체하기',
                                     () => {
@@ -252,13 +278,18 @@ export default function CircleScreen() {
                 styles.chip,
                 {
                   backgroundColor: circle.pendingIds?.includes(memberId) ? colors.gray : penColor(holder.id, circle.id),
-                  width: 81 * s,
+                  width: 81 * s * Math.max(k, 0.9),
                   height: 27 * s,
                   borderRadius: 17 * s,
                 },
               ]}
             >
-              <Txt variant="small" color={colors.white} style={{ fontFamily: fonts.medium }} numberOfLines={1}>
+              <Txt
+                variant="small"
+                color={circle.pendingIds?.includes(memberId) ? colors.white : inkOn(penColor(holder.id, circle.id))}
+                style={{ fontFamily: fonts.medium }}
+                numberOfLines={1}
+              >
                 {name}
               </Txt>
             </Pressable>
@@ -286,7 +317,7 @@ export default function CircleScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={`${b.title} 게시판 열기, ${name} 차례${locked ? ', 아직 읽지 않은 책' : ''}`}
               >
-                <Image source={coverImages[b.cover]} style={{ width: book.w, height: book.h }} resizeMode="cover" />
+                <Image source={bookCover(b)} style={{ width: book.w, height: book.h }} resizeMode="cover" />
               </Pressable>
               {chip}
             </View>
@@ -336,11 +367,27 @@ export default function CircleScreen() {
           )}
         </View>
       </ScrollView>
+      {toast && (
+        <View style={[styles.toast, { bottom: insets.bottom + 60 }]} pointerEvents="none">
+          <Txt variant="small" color={colors.white}>
+            새 서클이 생성되었습니다.
+          </Txt>
+        </View>
+      )}
     </Paper>
   );
 }
 
 const styles = StyleSheet.create({
+  toast: {
+    position: 'absolute',
+    alignSelf: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 9,
+    borderRadius: 999,
+    backgroundColor: 'rgba(63, 58, 51, 0.8)',
+    zIndex: 50,
+  },
   icons: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   roundRow: {
     position: 'absolute',

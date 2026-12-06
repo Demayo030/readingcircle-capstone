@@ -71,9 +71,13 @@ export function useFrame() {
 
 /** Figma(430 폭) 수치를 현재 화면 폭에 맞게 바꾸는 배율 */
 export function useScale() {
-  const { width } = useFrame();
-  // Figma(430)보다 좁은 폰에서만 같은 비율로 줄이고, 넓어도 키우지 않는다. 세로 길이로는 줄이지 않는다.
-  return Math.min(width / DESIGN_WIDTH, 1);
+  const { width, height } = useFrame();
+  // Figma(430×932)보다 작은 폰에서만 같은 비율로 줄이고, 넓어도 키우지 않는다.
+  // 세로가 짧은 폰(안드로이드 하단 바, 16:9 등)에서 아래가 잘리지 않게 세로 비율도 보되,
+  // 폭 기준보다 12% 넘게 줄이지는 않는다 (글씨가 너무 작아지지 않게).
+  const byWidth = width / DESIGN_WIDTH;
+  const byHeight = height / 932;
+  return Math.min(byWidth, Math.max(byHeight, byWidth * 0.88), 1);
 }
 
 const styles = StyleSheet.create({

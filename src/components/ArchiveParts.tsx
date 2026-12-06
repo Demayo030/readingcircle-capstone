@@ -57,7 +57,7 @@ export function MemberFilter({
   s,
 }: {
   members: Member[];
-  selected: string | null;
+  selected: readonly string[];
   onToggle: (id: Member['id']) => void;
   s: number;
 }) {
@@ -66,7 +66,7 @@ export function MemberFilter({
   return (
     <View style={[styles.memberRow, { gap: 13.5 * s }]}>
       {members.map((m) => {
-        const on = selected === m.id;
+        const on = selected.includes(m.id);
         return (
           <Pressable
             key={m.id}
@@ -74,7 +74,7 @@ export function MemberFilter({
             style={{ width: size + badge * 0.25, alignItems: 'center' }}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
-            accessibilityLabel={`${m.name} 게시물만 보기`}
+            accessibilityLabel={`${m.name} 댓글만 보기`}
           >
             <View style={{ width: size, height: size }}>
               <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: m.color }} />
@@ -163,8 +163,8 @@ export function SortToggle({ value, onChange }: { value: SortKey; onChange: (v: 
 }
 
 /**
- * 게시물 카드 (1:8236): 398 × 100, 왼쪽 멤버 색 띠, 오른쪽 아래 반쯤 잘린 스티커
- * selected: 리포트 베스트리더 게시물 고르기에서 누른 카드(남색, 6:9453), checked: 고른 게시물(6:9738)
+ * 댓글 카드 (1:8236): 398 × 100, 왼쪽 멤버 색 띠, 오른쪽 아래 반쯤 잘린 스티커
+ * selected: 리포트 베스트리더 댓글 고르기에서 누른 카드(남색, 6:9453), checked: 고른 댓글(6:9738)
  */
 export function ArchiveCard({
   post,
@@ -209,7 +209,12 @@ export function ArchiveCard({
           </View>
         </View>
         <View style={[styles.titleRow, { left: 28 * s, top: 54 * s }]}>
-          <Txt variant="bodyBold" color={fg} numberOfLines={1} style={[styles.titleText, { maxWidth: 292 * s - (hasImage ? 62 : 40) }]}>
+          <Txt
+            variant="bodyBold"
+            color={fg}
+            numberOfLines={1}
+            style={[styles.titleText, { maxWidth: 292 * s - (hasImage ? 62 : 40) }]}
+          >
             {post.title}
           </Txt>
           <Txt variant="body" color={fg} style={styles.count}>
@@ -288,7 +293,14 @@ const styles = StyleSheet.create({
   cardBar: { position: 'absolute', left: 0, top: 0, bottom: 0 },
   cardSticker: { position: 'absolute', opacity: 0.5 },
   chips: { position: 'absolute', flexDirection: 'row', gap: 5 },
-  chip: { height: 22, minWidth: 48, paddingHorizontal: 10, borderRadius: radius.chip, alignItems: 'center', justifyContent: 'center' },
+  chip: {
+    height: 22,
+    minWidth: 48,
+    paddingHorizontal: 10,
+    borderRadius: radius.chip,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   chipText: { fontFamily: fonts.medium, fontSize: 10 },
   titleRow: { position: 'absolute', flexDirection: 'row', alignItems: 'center' },
   titleText: { lineHeight: 22 },

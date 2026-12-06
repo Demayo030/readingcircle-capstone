@@ -11,18 +11,21 @@ import { Paper } from '@/components/Paper';
 import { choosePhoto } from '@/components/pickPhoto';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
-import { circleArt, coverImages } from '@/data/assets';
+import { circleArt } from '@/data/assets';
 import { useAuth } from '@/data/authStore';
-import { BOOK_CATALOG, useClub } from '@/data/clubStore';
+import { useClub, type BookPick } from '@/data/clubStore';
+import { BookSearch } from '@/components/BookSearch';
 import { memberById, members } from '@/data/seed';
 import { useMe } from '@/data/store';
-import type { CircleArt, CoverKey, MemberId } from '@/data/types';
+import type { CircleArt, MemberId } from '@/data/types';
 import { colors, fonts } from '@/theme/tokens';
 
 type Step = 'members' | 'info' | 'pen' | 'book';
 const ORDER: Step[] = ['members', 'info', 'pen', 'book'];
 /** 서클 화면의 교환 사이클이 4자리라서 시연에서는 나 + 3명 */
-const NEED = 3;
+/** 나를 빼고 초대할 수 있는 인원 (서클은 3~6명) */
+const MIN_INVITE = 2;
+const MAX_INVITE = 5;
 
 /**
  * 새 서클 만들기 (104:9974 → 104:10363)
@@ -40,8 +43,7 @@ export default function NewCircle() {
   const [cover, setCover] = useState<{ uri?: string; art?: CircleArt } | null>(null);
   const [name, setName] = useState('');
   const [pen, setPen] = useState<string | null>(me ? memberById(me).color : null);
-  const [bookQuery, setBookQuery] = useState('');
-  const [book, setBook] = useState<CoverKey | null>(null);
+  const [book, setBook] = useState<BookPick | null>(null);
 
   if (!me) return null;
 
@@ -49,14 +51,22 @@ export default function NewCircle() {
   const people = members
     .filter((m) => m.id !== me)
     .map((m) => {
-      const acc = [...auth.accounts].reverse().find((a) => a.memberId === m.id && !a.demo) ?? auth.accounts.find((a) => a.memberId === m.id);
+      const acc =
+        [...auth.accounts].reverse().find((a) => a.memberId === m.id && !a.demo) ??
+        auth.accounts.find((a) => a.memberId === m.id);
       return { id: m.id, name: m.name, loginId: acc?.loginId ?? m.id };
     });
   const q = query.trim().toLowerCase();
   const results = q ? people.filter((p) => p.loginId.toLowerCase().includes(q) || p.name.includes(query.trim())) : people;
-  const books = BOOK_CATALOG.filter((b) => !bookQuery.trim() || b.title.includes(bookQuery.trim()) || b.author.includes(bookQuery.trim()));
 
-  const valid = step === 'members' ? picked.length === NEED : step === 'info' ? name.trim().length > 0 : step === 'pen' ? !!pen : !!book;
+  const valid =
+    step === 'members'
+      ? picked.length >= MIN_INVITE && picked.length <= MAX_INVITE
+      : step === 'info'
+        ? name.trim().length > 0
+        : step === 'pen'
+          ? !!pen
+          : !!book;
   const idx = ORDER.indexOf(step);
   const back = () => (idx === 0 ? router.back() : setStep(ORDER[idx - 1]));
   const next = () => {
@@ -74,12 +84,14 @@ export default function NewCircle() {
       myColor: pen!,
       myBook: book!,
     });
+    // 만든 서클의 홈으로 바로 이동 (뒤로 가면 앱 홈)
     router.dismissAll();
     router.replace({ pathname: '/home', params: { created: id } });
+    router.push({ pathname: '/circle/[circleId]', params: { circleId: id, created: '1' } });
   };
 
   const toggle = (id: MemberId) =>
-    setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : cur.length >= NEED ? cur : [...cur, id]));
+    setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : cur.length >= MAX_INVITE ? cur : [...cur, id]));
 
   const right = (
     <Pressable onPress={next} disabled={!valid} hitSlop={10} accessibilityRole="button">
@@ -93,20 +105,29 @@ export default function NewCircle() {
     <Paper>
       <TopBar title={step === 'book' ? '도서 추가하기' : '새 서클 만들기'} onBack={back} right={right} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 40 * s, paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 40 * s, paddingBottom: insets.bottom + 40 }}
+          keyboardShouldPersistTaps="handled"
+        >
           {step === 'members' && (
             <>
               <Txt style={styles.h1}>
                 서클 멤버를 초대해주세요.
-                <Txt style={styles.h1Sub}>{` (나 포함 ${NEED + 1}명)`}</Txt>
+                <Txt style={styles.h1Sub}>{' (나 포함 3~6명)'}</Txt>
               </Txt>
               <SearchBox value={query} onChange={setQuery} placeholder="아이디를 입력해주세요." />
               {picked.length > 0 && (
                 <View style={styles.pickedRow}>
                   {picked.map((id) => (
-                    <Pressable key={id} onPress={() => toggle(id)} style={styles.picked} accessibilityRole="button" accessibilityLabel={`${memberById(id).name} 초대 취소`}>
+                    <Pressable
+                      key={id}
+                      onPress={() => toggle(id)}
+                      style={styles.picked}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${memberById(id).name} 초대 취소`}
+                    >
                       <View>
-                        <Avatar id={id} size={70} ring={false} />
+                        <Avatar id={id} size={56} ring={false} />
                         <View style={styles.x}>
                           <Icon name="close" size={14} color={colors.black} />
                         </View>
@@ -116,7 +137,7 @@ export default function NewCircle() {
                       </Txt>
                     </Pressable>
                   ))}
-                  <Txt variant="small" color={colors.gray} style={styles.count}>{`${picked.length}/${NEED}`}</Txt>
+                  <Txt variant="small" color={colors.gray} style={styles.count}>{`${picked.length}/${MAX_INVITE}`}</Txt>
                 </View>
               )}
               <View style={{ marginTop: 10 }}>
@@ -151,7 +172,9 @@ export default function NewCircle() {
                 )}
               </View>
               <Txt variant="caption" color={colors.gray} style={{ marginTop: 18 }}>
-                {`시연 버전은 서클 화면의 교환 사이클에 맞춰 나를 포함해 ${NEED + 1}명으로 만들어요.`}
+                {
+                  '나를 포함해 3명부터 6명까지 서클을 만들 수 있어요. 인원에 맞춰 서클 화면의 책 배치가 삼각형·다이아몬드·오각형·육각형으로 바뀌어요.'
+                }
               </Txt>
             </>
           )}
@@ -165,7 +188,9 @@ export default function NewCircle() {
                     title: '서클 표지 이미지 등록',
                     aspect: [316, 451],
                     onPick: (uri) => setCover({ uri }),
-                    extra: [{ label: '랜덤 이미지 적용', onPress: () => setCover({ art: Math.random() < 0.5 ? 'check' : 'cake' }) }],
+                    extra: [
+                      { label: '랜덤 이미지 적용', onPress: () => setCover({ art: Math.random() < 0.5 ? 'check' : 'cake' }) },
+                    ],
                     onDelete: cover ? () => setCover(null) : undefined,
                   })
                 }
@@ -173,7 +198,9 @@ export default function NewCircle() {
                 accessibilityRole="button"
                 accessibilityLabel="서클 표지 설정"
               >
-                {cover ? <Image source={circleArt({ coverUri: cover.uri, coverArt: cover.art })} style={StyleSheet.absoluteFill} /> : null}
+                {cover ? (
+                  <Image source={circleArt({ coverUri: cover.uri, coverArt: cover.art })} style={StyleSheet.absoluteFill} />
+                ) : null}
                 <View style={[styles.camera, cover && { backgroundColor: 'rgba(251,250,250,0.6)' }]}>
                   <Icon name="camera" size={30} color={colors.gray} />
                 </View>
@@ -200,7 +227,9 @@ export default function NewCircle() {
 
           {step === 'pen' && (
             <>
-              <Txt style={[styles.h1, { lineHeight: 34 }]}>{`‘${name.trim()}' 교환독서를 진행하며\n사용할 나만의 대표 색상을 선택해주세요.`}</Txt>
+              <Txt
+                style={[styles.h1, { lineHeight: 34 }]}
+              >{`‘${name.trim()}' 교환독서를 진행하며\n사용할 나만의 대표 색상을 선택해주세요.`}</Txt>
               <View style={{ marginTop: 26 * s }}>
                 <PenPalette value={pen} onChange={setPen} s={s} />
               </View>
@@ -213,44 +242,7 @@ export default function NewCircle() {
           {step === 'book' && (
             <>
               <Txt style={styles.h1}>도서를 추가해주세요.</Txt>
-              <SearchBox value={bookQuery} onChange={setBookQuery} placeholder="책 제목이나 지은이를 입력해주세요." />
-              <View style={{ marginTop: 10 }}>
-                {books.map((b) => {
-                  const on = book === b.cover;
-                  return (
-                    <Pressable
-                      key={b.cover}
-                      onPress={() => setBook(b.cover)}
-                      style={styles.person}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected: on }}
-                      accessibilityLabel={`${b.title} ${b.author}`}
-                    >
-                      <Image source={coverImages[b.cover]} style={styles.bookCover} />
-                      <View style={{ flex: 1, gap: 3 }}>
-                        <Txt variant="bodyBold" color={colors.black}>
-                          {b.title}
-                        </Txt>
-                        <Txt variant="small" color={colors.gray}>
-                          {b.author}
-                        </Txt>
-                        <Txt variant="caption" color={colors.gray}>
-                          {b.year}
-                        </Txt>
-                      </View>
-                      <Radio on={on} />
-                    </Pressable>
-                  );
-                })}
-                {books.length === 0 && (
-                  <Txt variant="body" color={colors.gray} style={{ textAlign: 'center', marginTop: 30 }}>
-                    검색 결과가 없어요.
-                  </Txt>
-                )}
-              </View>
-              <Txt variant="caption" color={colors.gray} style={{ marginTop: 18 }}>
-                내가 1차에 읽을 책이에요. 서버가 없는 시연 버전이라 앱에 표지가 있는 책만 검색돼요.
-              </Txt>
+              <BookSearch value={book} onChange={setBook} />
             </>
           )}
         </ScrollView>
@@ -299,7 +291,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   searchInput: { flex: 1, fontFamily: fonts.medium, fontSize: 15, color: colors.ink, outlineStyle: 'none' } as object,
-  pickedRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 18, marginTop: 26, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: colors.grayMid },
+  pickedRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'flex-start',
+    gap: 12,
+    marginTop: 26,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.grayMid,
+  },
   picked: { alignItems: 'center', gap: 6 },
   x: {
     position: 'absolute',
@@ -318,8 +319,23 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   count: { marginLeft: 'auto' },
-  person: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.grayMid },
-  radio: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  person: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.grayMid,
+  },
+  radio: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 1.5,
+    borderColor: colors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   cover: {
     alignSelf: 'center',
     backgroundColor: '#EBEBEB',
@@ -332,7 +348,21 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 4, height: 4 },
     elevation: 4,
   },
-  camera: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.white2, alignItems: 'center', justifyContent: 'center' },
-  name: { marginTop: 36, textAlign: 'center', fontFamily: fonts.medium, fontSize: 24, color: colors.gray, outlineStyle: 'none' } as object,
+  camera: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: colors.white2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  name: {
+    marginTop: 36,
+    textAlign: 'center',
+    fontFamily: fonts.medium,
+    fontSize: 24,
+    color: colors.gray,
+    outlineStyle: 'none',
+  } as object,
   bookCover: { width: 44, height: 64 },
 });

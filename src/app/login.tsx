@@ -56,14 +56,25 @@ export default function Login() {
   };
 
   const confirmReset = () =>
-    confirmAsk('예시 데이터로 초기화', '작성한 게시물·답글·투표·리포트·채팅·새 서클·공지를 지우고 예시 데이터로 되돌릴까요?', '초기화', resetDemo, 'danger');
+    confirmAsk(
+      '예시 데이터로 초기화',
+      '작성한 댓글·답글·투표·리포트·채팅·새 서클·공지를 지우고 예시 데이터로 되돌릴까요?',
+      '초기화',
+      resetDemo,
+      'danger',
+    );
 
   return (
     <Paper>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingTop: insets.top + 96 * s, paddingBottom: insets.bottom + 24, paddingHorizontal: 16, flexGrow: 1 }}
+          contentContainerStyle={{
+            paddingTop: insets.top + 96 * s,
+            paddingBottom: insets.bottom + 24,
+            paddingHorizontal: 16,
+            flexGrow: 1,
+          }}
         >
           <Txt variant="title" color={colors.ink} style={{ fontFamily: fonts.medium, fontSize: 24 * s, lineHeight: 34 * s }}>
             친구들과 함께하는 교환독서,
@@ -146,13 +157,12 @@ export default function Login() {
             {SOCIAL.map((x) => (
               <Pressable
                 key={x.key}
-                onPress={() => notify(`${x.name} 로그인은 시연 버전에서 지원하지 않아요.\n아이디로 로그인하거나 회원가입해 주세요.`)}
+                onPress={() =>
+                  notify(`${x.name} 로그인은 시연 버전에서 지원하지 않아요.\n아이디로 로그인하거나 회원가입해 주세요.`)
+                }
                 accessibilityRole="button"
                 accessibilityLabel={`${x.name}로 로그인`}
-                style={[
-                  styles.socialBtn,
-                  { width: 59 * s, height: 59 * s, borderRadius: 30 * s, backgroundColor: x.bg },
-                ]}
+                style={[styles.socialBtn, { width: 59 * s, height: 59 * s, borderRadius: 30 * s, backgroundColor: x.bg }]}
               >
                 <Txt variant="headerBold" color={x.fg} style={{ fontSize: 22 * s }}>
                   {x.label}
@@ -165,26 +175,28 @@ export default function Login() {
 
           {/* 시연용: 예시 멤버로 바로 입장 */}
           <Txt variant="caption" color={colors.gray} style={{ textAlign: 'center' }}>
-            {`시연 계정  ${members.map((m) => m.id).join(' · ')}  /  비밀번호 ${DEMO_PASSWORD}`}
+            {`시연 계정  ${DEMO_IDS.join(' · ')}\n비밀번호 ${DEMO_PASSWORD}`}
           </Txt>
           <View style={styles.demoRow}>
-            {members.map((m) => (
-              <Pressable
-                key={m.id}
-                onPress={() => {
-                  signInDemo(m.id);
-                  router.replace('/home');
-                }}
-                style={({ pressed }) => [styles.demoBtn, pressed && { opacity: 0.7 }]}
-                accessibilityRole="button"
-                accessibilityLabel={`${m.name}(으)로 바로 입장`}
-              >
-                <View style={[styles.demoDot, { backgroundColor: m.color }]} />
-                <Txt variant="caption" color={colors.ink}>
-                  {m.name}
-                </Txt>
-              </Pressable>
-            ))}
+            {members
+              .filter((m) => DEMO_IDS.includes(m.id))
+              .map((m) => (
+                <Pressable
+                  key={m.id}
+                  onPress={() => {
+                    signInDemo(m.id);
+                    router.replace('/home');
+                  }}
+                  style={({ pressed }) => [styles.demoBtn, pressed && { opacity: 0.7 }]}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${m.name}(으)로 바로 입장`}
+                >
+                  <View style={[styles.demoDot, { backgroundColor: m.color }]} />
+                  <Txt variant="caption" color={colors.ink}>
+                    {m.name}
+                  </Txt>
+                </Pressable>
+              ))}
             <Pressable onPress={confirmReset} style={styles.reset} accessibilityRole="button">
               <Txt variant="caption" color={colors.gray}>
                 초기화
@@ -196,6 +208,8 @@ export default function Login() {
     </Paper>
   );
 }
+
+const DEMO_IDS = ['yewon', 'jisu', 'hwayeon', 'minji', 'seoyeon', 'doyun'];
 
 const styles = StyleSheet.create({
   keep: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start' },
@@ -213,7 +227,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 1 },
     elevation: 2,
   },
-  demoRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 10 },
+  demoRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 10 },
   demoBtn: {
     flexDirection: 'row',
     alignItems: 'center',
