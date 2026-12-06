@@ -42,7 +42,7 @@ const samples: Record<string, Record<MemberId, Sample>> = {
         't-7nyeon': { rating: 3, text: '너무 무거워서 읽기 힘들었다.' },
         't-geupryu': { rating: 3.5, text: '두 사람의 감정선이 섬세했다.' },
       },
-      bestReader: { memberId: 'minji', postId: 't-a-jisu-10', rating: 5, comment: '질문 덕분에 이야기를 많이 나눴어' },
+      bestReader: { memberId: 'jisu', postId: 't-a-jisu-10', rating: 5, comment: '질문 덕분에 이야기를 많이 나눴어' },
     },
     minji: {
       bestBookId: 't-honmono',
@@ -61,9 +61,22 @@ const samples: Record<string, Record<MemberId, Sample>> = {
 /** 이 서클에서 아직 리포트를 안 쓴 멤버의 예시 리포트 */
 export function sampleReports(
   circleId: string,
-  ctx?: { bookIds: string[]; posts: { id: string; bookId: string; authorId: MemberId }[] },
+  ctx?: { bookIds: string[]; posts: { id: string; bookId: string; authorId: MemberId }[]; memberIds?: MemberId[] },
 ): Partial<Record<MemberId, Sample>> {
-  if (samples[circleId]) return samples[circleId];
+  if (samples[circleId]) {
+    if (!ctx) return samples[circleId];
+    // 독서팟은 3명·3권이라 그 서클에 있는 멤버·책만 남긴다
+    const out: Partial<Record<MemberId, Sample>> = {};
+    for (const [id, sample] of Object.entries(samples[circleId]) as [MemberId, Sample][]) {
+      if (ctx.memberIds && !ctx.memberIds.includes(id)) continue;
+      const reviews = Object.fromEntries(Object.entries(sample.reviews).filter(([b]) => ctx.bookIds.includes(b)));
+      const worst = ctx.bookIds.includes(sample.worstBookId)
+        ? sample.worstBookId
+        : Object.entries(reviews).sort((a, b) => a[1].rating - b[1].rating)[0]?.[0] ?? ctx.bookIds[0];
+      out[id] = { ...sample, reviews, worstBookId: worst };
+    }
+    return out;
+  }
   if (!ctx) return {};
   // 다른 서클(마음밥 등)은 독서팟 예시를 책 순서대로 옮겨 쓴다.
   // 베스트리더 게시물은 그 서클에 실제로 있는 게시물로 고른다.

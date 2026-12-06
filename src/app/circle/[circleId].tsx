@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
@@ -13,7 +14,8 @@ import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
 import { circleArt, coverImages } from '@/data/assets';
 import { isCircleAdmin, nameIn, penColor, useClub } from '@/data/clubStore';
-import { bookHeldBy, circles, hasRead, memberById } from '@/data/seed';
+import { useReports } from '@/data/reportStore';
+import { bookHeldBy, circles, hasRead, lastRound, memberById } from '@/data/seed';
 import { useCircle, useMe } from '@/data/store';
 import type { Book } from '@/data/types';
 import { colors, fonts } from '@/theme/tokens';
@@ -35,6 +37,26 @@ export default function CircleScreen() {
   const insets = useSafeAreaInsets();
   const { removeCircle, joinAll } = useClub();
   const admin = isCircleAdmin(circle, me);
+  const { reports } = useReports();
+  // 마지막 교환까지 끝났는데 아직 종료하지 않은 서클(독서팟)에 들어오면 '교환 완료' 팝업 (89:14100)
+  const waitingEnd = !!circle.readingDone && !reports[circle.id];
+  useEffect(() => {
+    if (!waitingEnd) return;
+    const t = setTimeout(
+      () =>
+        showDialog({
+          title: `${lastRound(circle)}차 교환이 완료되었어요!`,
+          message: admin
+            ? '마지막 교환까지 모두 끝났어요.\n아래 \'교환독서 종료하기\'를 눌러 교환독서를 마무리하고 리포트를 작성해 보세요.'
+            : '마지막 교환까지 모두 끝났어요.\n관리자가 교환독서를 종료하면 리포트를 작성할 수 있어요.',
+          actions: [{ label: '확인', tone: 'primary' }],
+        }),
+      300,
+    );
+    return () => clearTimeout(t);
+    // 들어올 때마다 한 번
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [circle.id, waitingEnd]);
 
   const fy = (y: number) => (y - FIGMA_BAR) * s;
   const W = 430 * s;
@@ -42,20 +64,35 @@ export default function CircleScreen() {
   // 링(Exclude 372×372, 29,312) → 중심 (215, 498), 바깥 반지름 186, 두께 38
   const ring = { cx: 215 * s, cy: fy(498), outer: 186 * s, width: 38 * s };
   const book = { w: 106 * s, h: 155 * s };
+  // 3명 서클은 삼각형(위 → 오른쪽 아래 → 왼쪽 아래), 4명은 Figma의 다이아몬드 배치
+  const three = circle.memberIds.length === 3;
   // 위 → 오른쪽 → 아래 → 왼쪽 (Figma 15:15632 / 15:15641 / 15:15636 / 15:15646)
-  const slots = [
-    { x: 161, y: 236 },
-    { x: 308, y: 400 },
-    { x: 161, y: 569 },
-    { x: 16, y: 400 },
-  ];
+  const slots = three
+    ? [
+        { x: 162, y: 236 },
+        { x: 307, y: 487 },
+        { x: 17, y: 487 },
+      ]
+    : [
+        { x: 161, y: 236 },
+        { x: 308, y: 400 },
+        { x: 161, y: 569 },
+        { x: 16, y: 400 },
+      ];
   // 링 위 꺾쇠 화살표 중심 (Figma Chevron 15:15627 / 15:15626 / 15:15628 / 15:15629). 시계방향을 가리킨다.
-  const ticks = [
-    { x: 115, y: 369, rot: 0 },
-    { x: 312, y: 368, rot: 90 },
-    { x: 312, y: 621, rot: 180 },
-    { x: 115, y: 621, rot: 270 },
-  ];
+  // 삼각형은 책 사이(링 반지름 167, -30° · 90° · 210°)에 둔다
+  const ticks = three
+    ? [
+        { x: 360, y: 414, rot: 105 },
+        { x: 215, y: 665, rot: 225 },
+        { x: 70, y: 414, rot: 345 },
+      ]
+    : [
+        { x: 115, y: 369, rot: 0 },
+        { x: 312, y: 368, rot: 90 },
+        { x: 312, y: 621, rot: 180 },
+        { x: 115, y: 621, rot: 270 },
+      ];
 
   // 로그인한 사람이 항상 맨 위에 오도록 자리 순서를 돌린다 (시계방향 순서는 유지)
   const start = me ? Math.max(0, circle.memberIds.indexOf(me)) : 0;

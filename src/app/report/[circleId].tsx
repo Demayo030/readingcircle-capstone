@@ -117,7 +117,7 @@ export default function ReportScreen() {
       worstBookId: worstBook.id,
       reviews,
       bestReader: { memberId: reader.id, postId: pickedPost.id, rating, comment: comment.trim() },
-    }, sampleReports(circle.id, { bookIds: circle.bookIds, posts: data.posts }));
+    }, sampleReports(circle.id, { bookIds: circle.bookIds, posts: data.posts, memberIds: circle.memberIds }));
     go('done');
   };
 
