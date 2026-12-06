@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useRef } from 'react';
 import { Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
@@ -9,18 +9,25 @@ import { FaceSticker } from '@/components/Sticker';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
 import { imageSource } from '@/data/assets';
+import { youtubeId } from '@/data/links';
+import { setPendingPick } from '@/data/reportPick';
+import { useReports } from '@/data/reportStore';
 import { memberById } from '@/data/seed';
-import { useMe, useStore } from '@/data/store';
+import { useCircleOfBook, useMe, useStore } from '@/data/store';
 import type { Post } from '@/data/types';
 import { colors, radius } from '@/theme/tokens';
 
 /** 게시물 보기: 댓글(1:2325) · 질문(1:3275) · 투표(1:3085~) · 링크(1:3302) */
 export default function PostScreen() {
-  const { postId } = useLocalSearchParams<{ postId: string }>();
+  const { postId, pickFor } = useLocalSearchParams<{ postId: string; pickFor?: string }>();
   const { data, addReply, vote } = useStore();
   const me = useMe();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const post = data.posts.find((p) => p.id === postId);
+  // 종료된 교환독서(아카이브룸)의 게시물은 읽기 전용
+  const { reports } = useReports();
+  const postCircle = useCircleOfBook(post?.bookId);
+  const archived = !!post && !!reports[postCircle?.id ?? ''];
 
   if (!post) {
     return (
@@ -35,7 +42,24 @@ export default function PostScreen() {
 
   return (
     <Paper>
-      <TopBar />
+      <TopBar
+        right={
+          // 리포트 작성(베스트리더)에서 '게시물 보러가기'로 왔을 때: 체크를 누르면 이 게시물을 고르고 돌아간다 (리포트작성15)
+          pickFor ? (
+            <Pressable
+              onPress={() => {
+                setPendingPick(post.id);
+                router.back();
+              }}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="이 게시물 선택하기"
+            >
+              <Icon name="check" size={30} color={colors.black} />
+            </Pressable>
+          ) : undefined
+        }
+      />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView ref={scrollRef} contentContainerStyle={styles.content}>
           <TypeChip label={TYPE_LABEL[post.type]} />
@@ -62,7 +86,7 @@ export default function PostScreen() {
                 <PostPhoto source={imageSource(post.commentImage)} height={252} />
               </View>
             )}
-            {post.type === 'link' && post.link && <LinkCard post={post} />}
+            {post.type === 'link' && post.link && youtubeId(post.link.url) && <LinkCard post={post} />}
             {post.type === 'vote' && <VoteCard post={post} me={me} onVote={(o) => vote(post.id, o)} />}
             <Txt variant="body">{post.body}</Txt>
             {post.type === 'link' && post.link && (
@@ -78,20 +102,15 @@ export default function PostScreen() {
           <View style={styles.divider} />
           <ReplyList replies={replies} post={post} />
         </ScrollView>
-        <ReplyInput
+        {!archived && <ReplyInput
           onSend={(text) => {
             addReply(post.id, text);
             setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
           }}
-        />
+        />}
       </KeyboardAvoidingView>
     </Paper>
   );
-}
-
-function youtubeId(url: string) {
-  const m = url.match(/(?:youtu\.be\/|v=)([\w-]{6,})/);
-  return m?.[1];
 }
 
 /** 링크 게시물의 영상 미리보기 */

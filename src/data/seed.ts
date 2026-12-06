@@ -1,3 +1,6 @@
+import { archivePosts, archiveReplies } from './archiveSeed';
+import { makeTestCircleData, testBooks, testCircle } from './testCircleSeed';
+import { otherBookPosts, otherBookReplies } from './otherBooksSeed';
 import type { AppData, Book, Circle, Member, MemberId, Post, Reply } from './types';
 
 /**
@@ -5,13 +8,13 @@ import type { AppData, Book, Circle, Member, MemberId, Post, Reply } from './typ
  * Figma 게시판 플로우 1·2의 문구를 그대로 사용했다.
  */
 
-export const DATA_VERSION = 2;
+export const DATA_VERSION = 8;
 
 export const members: Member[] = [
   { id: 'yewon', name: '예원', color: '#35438B', isAdmin: true },
-  { id: 'jisu', name: '지수', color: '#D04648' },
+  { id: 'jisu', name: '지수', color: '#BE4B4D' },
   { id: 'hwayeon', name: '화연', color: '#3F3A33' },
-  { id: 'minji', name: '민지', color: '#408850' },
+  { id: 'minji', name: '민지', color: '#4D7F51' },
 ];
 
 export const memberById = (id: MemberId) => members.find((m) => m.id === id)!;
@@ -23,6 +26,8 @@ export const books: Book[] = [
   { id: 'pyeonuijeom', title: '불편한 편의점', author: '김호연', cover: 'pyeonuijeom', holders: ['jisu', 'hwayeon', 'minji', 'yewon'] },
   { id: '7nyeon', title: '7년의 밤', author: '정유정', cover: '7nyeon', holders: ['hwayeon', 'minji', 'yewon', 'jisu'] },
   { id: 'geupryu', title: '급류', author: '정대건', cover: 'geupryu', holders: ['minji', 'yewon', 'jisu', 'hwayeon'] },
+  // 리포트 플로우 시연용 더미 서클의 책 (testCircleSeed.ts)
+  ...testBooks,
 ];
 
 export const bookById = (id: string) => books.find((b) => b.id === id);
@@ -36,7 +41,11 @@ export const circles: Circle[] = [
     memberIds: ['yewon', 'jisu', 'hwayeon', 'minji'],
     bookIds: ['honmono', 'pyeonuijeom', '7nyeon', 'geupryu'],
   },
+  testCircle,
 ];
+
+/** 마지막 교환 차수 = 멤버(책) 수 */
+export const lastRound = (circle: Circle) => circle.memberIds.length;
 
 /** 이번 차수에 이 멤버가 들고 있는 책 */
 export const bookHeldBy = (circle: Circle, memberId: MemberId) =>
@@ -139,11 +148,13 @@ const posts: Post[] = [
     type: 'comment',
     authorId: 'yewon',
     emotion: 'angry',
-    title: '참다참다 하다',
-    body: '이 부분에서 진짜 화났었다',
+    title: '참담하다',
+    body: '아 진짜 이건 아니지!!!!!',
     image: { kind: 'asset', key: 'honmono-p120-a' },
+    // 아카이빙 상세(1:8402)의 댓글 이미지 자리 — 지금은 예시 사진
+    commentImage: { kind: 'asset', key: 'honmono-p120-c' },
     sticker: { x: 0.3, y: 0.3, rotate: -8 },
-    createdAt: '2026.08.24',
+    createdAt: '2026.09.01',
   },
   {
     id: 'p-hwayeon-200',
@@ -181,14 +192,19 @@ const replies: Reply[] = [
   r('p-yewon-vote', 3, 'yewon', '아니 딸도 분명 잘못이 있다니깐 ㅜㅜ'),
   r('p-hwayeon-link', 1, 'yewon', '아 노래 너무 찰떡이다ㅋㅋㅋ'),
   r('p-hwayeon-link', 2, 'hwayeon', '그치?? 이 장면 읽을 때마다 이 노래 생각나'),
+  r('p-yewon-85', 1, 'jisu', '이미지 선정 기가 막힌다 ㅋㅋ'),
+  r('p-yewon-85', 2, 'hwayeon', '나도 여기서 책 덮었어'),
 ];
 
 export function createSeedData(): AppData {
+  const test = makeTestCircleData([...posts, ...archivePosts], [...replies, ...archiveReplies]);
+  const allPosts = [...posts, ...archivePosts, ...otherBookPosts, ...test.posts];
   return {
     version: DATA_VERSION,
     currentUserId: null,
-    posts: posts.map((p) => ({ ...p, options: p.options?.map((o) => ({ ...o, voterIds: [...o.voterIds] })) })),
-    replies: [...replies],
+    posts: allPosts.map((p) => ({ ...p, options: p.options?.map((o) => ({ ...o, voterIds: [...o.voterIds] })) })),
+    replies: [...replies, ...archiveReplies, ...otherBookReplies, ...test.replies],
     pageByBook: {},
+    roundByCircle: {},
   };
 }

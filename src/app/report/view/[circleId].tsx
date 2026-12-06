@@ -1,0 +1,261 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { ArchiveCard } from '@/components/ArchiveParts';
+import { Carousel } from '@/components/Carousel';
+import { useFrame, useScale } from '@/components/Frame';
+import { Stars } from '@/components/ReportParts';
+import { ReportTicket } from '@/components/ReportTicket';
+import { FOLDER_TOP, MemberDots, REPORT_COLORS, ReportFolder, ReportSheet, SheetCard, SmallLink } from '@/components/ReportView';
+import { EMOTIONS, FaceSticker } from '@/components/Sticker';
+import { TopBar } from '@/components/TopBar';
+import { Txt } from '@/components/Txt';
+import { reportReady, useReports, type CircleReportState } from '@/data/reportStore';
+import {
+  averageRating,
+  bestBookId,
+  bestReader,
+  emotionSummary,
+  mostRepliedPost,
+  topReview,
+  worstBookId,
+} from '@/data/reportSummary';
+import { bookById, memberById } from '@/data/seed';
+import { useCircle, useStore } from '@/data/store';
+import type { Book } from '@/data/types';
+import { colors, fonts } from '@/theme/tokens';
+
+type Open = { kind: 'best' } | { kind: 'worst' } | { kind: 'book'; index: number } | { kind: 'reader' } | null;
+
+/**
+ * 독서 리포트 (리포트확인3~8)
+ * 파일철에서 베스트북 · 워스트북 · 북리포트(도서별, 옆으로 넘김) · 베스트리더를 연다.
+ * 오른쪽 위 '아카이브룸'은 지난 게시판(읽기 전용)으로 간다.
+ */
+export default function ReportViewScreen() {
+  const { circleId } = useLocalSearchParams<{ circleId: string }>();
+  const circle = useCircle(circleId);
+  const { reports } = useReports();
+  const { data } = useStore();
+  const s = useScale();
+  const { width } = useFrame();
+  const insets = useSafeAreaInsets();
+  const [open, setOpen] = useState<Open>(null);
+
+  const state = circle ? reports[circle.id] : undefined;
+  const books = useMemo(() => (circle?.bookIds ?? []).map((id) => bookById(id)!).filter(Boolean), [circle]);
+
+  if (!circle || !state || !reportReady(state, circle.memberIds)) {
+    return (
+      <View style={styles.screen}>
+        <TopBar tone="main" title="독서 리포트" />
+        <Txt style={{ padding: 16 }} color={colors.white2}>
+          아직 리포트가 도착하지 않았어요.
+        </Txt>
+      </View>
+    );
+  }
+
+  const best = bookById(bestBookId(state))!;
+  const worst = bookById(worstBookId(state))!;
+  const [start] = (circle.period ?? circle.date).split('~');
+  const period = `${start}~${state.endedAt}`;
+
+  return (
+    <View style={styles.screen}>
+      <TopBar
+        tone="main"
+        right={
+          <Pressable onPress={() => router.push(`/circle/${circle.id}`)} hitSlop={10} accessibilityRole="button">
+            <Txt variant="body" color={colors.white2}>
+              아카이브룸
+            </Txt>
+          </Pressable>
+        }
+      />
+      <ScrollView contentContainerStyle={{ paddingBottom: 40 + insets.bottom }}>
+        <View style={styles.head}>
+          <Txt style={styles.title} color={colors.white2}>
+            {circle.name} 독서 리포트
+          </Txt>
+          <Txt style={styles.period} color={colors.white2}>
+            {period}
+          </Txt>
+          <View style={{ marginTop: 16 * s }}>
+            <MemberDots circle={circle} size={23} />
+          </View>
+        </View>
+        {/* Figma: 멤버 색 아래(≈258) ~ 파일철 그림 시작(312) */}
+        <View style={{ marginTop: (FOLDER_TOP - 258) * s }}>
+          <ReportFolder
+            best={best}
+            worst={worst}
+            s={s}
+            onBest={() => setOpen({ kind: 'best' })}
+            onWorst={() => setOpen({ kind: 'worst' })}
+            onBookReport={() => setOpen({ kind: 'book', index: 0 })}
+            onBestReader={() => setOpen({ kind: 'reader' })}
+          />
+        </View>
+        <Txt variant="caption" color={colors.white2} style={styles.hint}>
+          파일철의 표지 · 북리포트 · 티켓을 눌러 리포트를 확인해 보세요.
+        </Txt>
+      </ScrollView>
+
+      {open && (
+        <View style={styles.overlay}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setOpen(null)} accessibilityLabel="닫기" />
+          <ScrollView contentContainerStyle={{ paddingTop: 90 * s, paddingBottom: 40 + insets.bottom }}>
+            {open.kind === 'best' || open.kind === 'worst' ? (
+              <AwardSheet
+                kind={open.kind}
+                book={open.kind === 'best' ? best : worst}
+                state={state}
+                circleId={circle.id}
+                s={s}
+                onClose={() => setOpen(null)}
+                onBookReport={(b) => setOpen({ kind: 'book', index: books.findIndex((x) => x.id === b.id) })}
+              />
+            ) : open.kind === 'book' ? (
+              <Carousel
+                items={books}
+                index={open.index}
+                onIndex={(i) => setOpen({ kind: 'book', index: i })}
+                width={width}
+                itemWidth={398 * s}
+                gap={14 * s}
+                padTop={0}
+                renderItem={(b) => (
+                  <BookReportSheet book={b} state={state} circleId={circle.id} s={s} onClose={() => setOpen(null)} />
+                )}
+              />
+            ) : (
+              <ReaderSheet state={state} s={s} onClose={() => setOpen(null)} />
+            )}
+          </ScrollView>
+        </View>
+      )}
+    </View>
+  );
+
+  // ── 시트들 ──
+  function RatingCard({ book, color }: { book: Book; color: string }) {
+    const review = topReview(state!, book.id);
+    return (
+      <SheetCard style={{ alignItems: 'center' }}>
+        <Txt variant="caption" color={colors.gray}>
+          평균 별점 <Txt variant="captionBold" color={color}>{averageRating(state!, book.id)}</Txt>
+        </Txt>
+        <Stars value={averageRating(state!, book.id)} size={38 * s} gap={6 * s} color={color} />
+        {review && (
+          <>
+            <Txt variant="smallBold" style={{ textAlign: 'center', marginTop: 4 }}>
+              “ {review.text} ”
+            </Txt>
+            <Txt variant="caption" color={colors.gray}>
+              -{memberById(review.memberId).name}-
+            </Txt>
+          </>
+        )}
+        <SmallLink
+          label="다른 리뷰 보러가기"
+          onPress={() => router.push({ pathname: '/report/reviews', params: { circleId: circle!.id, bookId: book.id } })}
+        />
+      </SheetCard>
+    );
+  }
+
+  function AwardSheet({
+    kind,
+    book,
+    onClose,
+    onBookReport,
+  }: {
+    kind: 'best' | 'worst';
+    book: Book;
+    state: CircleReportState;
+    circleId: string;
+    s: number;
+    onClose: () => void;
+    onBookReport: (b: Book) => void;
+  }) {
+    const color = kind === 'best' ? REPORT_COLORS.best : REPORT_COLORS.worst;
+    return (
+      <ReportSheet color={color} label={kind === 'best' ? '베스트북' : '워스트북'} book={book} onClose={onClose} s={s}>
+        <RatingCard book={book} color={color} />
+        <SmallLink label="책리포트 보러가기" onPress={() => onBookReport(book)} />
+      </ReportSheet>
+    );
+  }
+
+  function BookReportSheet({ book, onClose }: { book: Book; state: CircleReportState; circleId: string; s: number; onClose: () => void }) {
+    const emo = emotionSummary(data.posts, book.id);
+    const top = mostRepliedPost(data.posts, data.replies, book.id);
+    return (
+      <ReportSheet color={REPORT_COLORS.book} book={book} onClose={onClose} s={s}>
+        <RatingCard book={book} color={colors.main} />
+        <SheetCard style={{ alignItems: 'center' }}>
+          <Txt variant="smallBold" style={{ textAlign: 'center' }}>
+            {emo.sentence}
+          </Txt>
+          <View style={styles.emoRow}>
+            {EMOTIONS.map((e) => (
+              <View key={e.key} style={{ alignItems: 'center', gap: 4 }}>
+                <FaceSticker color={colors.main} emotion={e.key} size={38 * s} />
+                <Txt variant="caption">{emo.counts[e.key]}</Txt>
+              </View>
+            ))}
+          </View>
+          <SmallLink label="아카이브룸으로 이동하기" onPress={() => router.push(`/archive/${book.id}`)} />
+        </SheetCard>
+        {top && (
+          <SheetCard>
+            <Txt variant="smallBold" style={{ textAlign: 'center' }}>
+              가장 많은 댓글을 받았어요.
+            </Txt>
+            <ArchiveCard post={top.post} replyCount={top.replies} s={s * 0.86} onPress={() => router.push(`/post/${top.post.id}`)} />
+          </SheetCard>
+        )}
+      </ReportSheet>
+    );
+  }
+
+  function ReaderSheet({ onClose }: { state: CircleReportState; s: number; onClose: () => void }) {
+    const winner = bestReader(state!);
+    const m = memberById(winner.memberId);
+    return (
+      <ReportSheet color={m.color} label="베스트리더" onClose={onClose} s={s}>
+        <SheetCard style={{ alignItems: 'center' }}>
+          <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: m.color }} />
+          <Txt style={{ fontFamily: fonts.bold, fontSize: 22 }}>{m.name}</Txt>
+          <Txt variant="caption" color={colors.gray}>
+            멤버 {winner.tickets.length}명이 평점 티켓을 보냈어요.
+          </Txt>
+        </SheetCard>
+        {winner.tickets.map((t) => {
+          const post = data.posts.find((p) => p.id === t.postId);
+          const book = post && bookById(post.bookId);
+          if (!post || !book) return null;
+          return (
+            <View key={t.from} style={{ transform: [{ scale: 0.92 }] }}>
+              <ReportTicket to={t.memberId} from={t.from} book={book} post={post} rating={t.rating} comment={t.comment} s={s} notchColor={REPORT_COLORS.cream} />
+            </View>
+          );
+        })}
+      </ReportSheet>
+    );
+  }
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.main },
+  // Figma 1:15318: 제목 Medium 32 (top 142), 기간 16 (top 195), 멤버 색 23 (top 234.5)
+  head: { alignItems: 'center', marginTop: 39 },
+  title: { fontFamily: fonts.medium, fontSize: 32, lineHeight: 40 },
+  period: { fontFamily: fonts.medium, fontSize: 16, marginTop: 13 },
+  hint: { textAlign: 'center', marginTop: 36, opacity: 0.7 },
+  overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(20,24,60,0.72)' },
+  emoRow: { flexDirection: 'row', gap: 14, marginTop: 6 },
+});

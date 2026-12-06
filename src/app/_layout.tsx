@@ -5,9 +5,11 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { DialogHost } from '@/components/Dialog';
 import { AppFrame } from '@/components/Frame';
 import { AuthProvider, useAuth } from '@/data/authStore';
 import { ChatProvider, useChat } from '@/data/chatStore';
+import { ReportProvider } from '@/data/reportStore';
 import { StoreProvider, useStore } from '@/data/store';
 import { colors, fonts } from '@/theme/tokens';
 
@@ -26,14 +28,17 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StoreProvider>
-        <AuthProvider>
-          <ChatProvider>
-            <AppFrame>
-              <StatusBar style="dark" />
-              <Gate />
-            </AppFrame>
-          </ChatProvider>
-        </AuthProvider>
+        <ReportProvider>
+          <AuthProvider>
+            <ChatProvider>
+              <AppFrame>
+                <StatusBar style="dark" />
+                <Gate />
+                <DialogHost />
+              </AppFrame>
+            </ChatProvider>
+          </AuthProvider>
+        </ReportProvider>
       </StoreProvider>
     </SafeAreaProvider>
   );

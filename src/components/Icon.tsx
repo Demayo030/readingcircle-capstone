@@ -1,4 +1,5 @@
-import Svg, { Path, Rect } from 'react-native-svg';
+import { useState } from 'react';
+import Svg, { Defs, FeGaussianBlur, Filter, G, Path, Rect } from 'react-native-svg';
 
 /** Figma에서 쓰인 Material 계열 아이콘을 SVG로 옮긴 것 (24×24 기준) */
 const filled: Record<string, string> = {
@@ -36,36 +37,55 @@ interface Props {
   size?: number;
   color?: string;
   strokeWidth?: number;
+  /** 배경 그림 위에서 잘 보이도록 아이콘 둘레에 옅은 그림자 (Figma 서클 상단바 아이콘) */
+  shadow?: boolean;
 }
 
-export function Icon({ name, size = 24, color = '#000', strokeWidth = 1.8 }: Props) {
+function Shape({ name, color, strokeWidth }: { name: IconName; color: string; strokeWidth: number }) {
   if (name === 'archive') {
     // 투표 아이콘: 뚜껑 있는 상자
     return (
-      <Svg width={size} height={size} viewBox="0 0 24 24">
+      <G>
         <Rect x={3} y={4} width={18} height={5} rx={1} fill={color} />
         <Path d="M4.5 10h15v9a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 19z" fill="none" stroke={color} strokeWidth={2} />
         <Path d="M9.5 13.5h5" stroke={color} strokeWidth={2} strokeLinecap="round" />
-      </Svg>
+      </G>
     );
   }
   if (name in stroked) {
     return (
-      <Svg width={size} height={size} viewBox="0 0 24 24">
-        <Path
-          d={stroked[name]}
-          fill="none"
-          stroke={color}
-          strokeWidth={strokeWidth}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </Svg>
+      <Path
+        d={stroked[name]}
+        fill="none"
+        stroke={color}
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     );
   }
+  return <Path d={filled[name]} fill={color} />;
+}
+
+let shadowSeq = 0;
+
+export function Icon({ name, size = 24, color = '#000', strokeWidth = 1.8, shadow = false }: Props) {
+  const [id] = useState(() => `icon-shadow-${++shadowSeq}`);
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Path d={filled[name]} fill={color} />
+    <Svg width={size} height={size} viewBox="0 0 24 24" style={shadow ? { overflow: 'visible' } : undefined}>
+      {shadow && (
+        <>
+          <Defs>
+            <Filter id={id} x="-50%" y="-50%" width="200%" height="200%">
+              <FeGaussianBlur stdDeviation={1.1} />
+            </Filter>
+          </Defs>
+          <G filter={`url(#${id})`} opacity={0.55}>
+            <Shape name={name} color="#000" strokeWidth={strokeWidth + 0.6} />
+          </G>
+        </>
+      )}
+      <Shape name={name} color={color} strokeWidth={strokeWidth} />
     </Svg>
   );
 }

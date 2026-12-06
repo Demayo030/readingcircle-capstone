@@ -1,6 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
@@ -8,9 +8,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  TextInput,
   View,
   type LayoutChangeEvent,
+  type ScrollViewInstance,
   type TextInputProps,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,26 +18,35 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BookPage } from '@/components/BookPage';
 import { useScale } from '@/components/Frame';
 import { Icon } from '@/components/Icon';
+import { DialogBackdrop, DialogCard, DialogItem } from '@/components/Dialog';
 import { notify } from '@/components/notify';
 import { Paper } from '@/components/Paper';
 import { EMOTIONS, FaceSticker } from '@/components/Sticker';
 import { TopBar, TopBarAction } from '@/components/TopBar';
-import { Txt } from '@/components/Txt';
-import { imageSource, photoImages, samplePhotoKeys } from '@/data/assets';
+import { Txt, TxtInput } from '@/components/Txt';
+import { imageSource } from '@/data/assets';
+import { linkLabel, normalizeUrl } from '@/data/links';
 import { bookById, memberById } from '@/data/seed';
 import { useMe, useStore } from '@/data/store';
-import type { Emotion, ImageRef, StickerPlacement } from '@/data/types';
+import type { Emotion, ImageRef, PostType, StickerPlacement } from '@/data/types';
 import { colors, fonts, radius } from '@/theme/tokens';
 
-type WriteType = 'comment' | 'vote';
 type Step = 'form' | 'emotion' | 'options' | 'place';
 
 const noOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
 
-/** 게시물 작성: 댓글(1:4420→1:4504→1:6408) · 투표(1:5047→1:4744→1:6005) */
+const HEADINGS: Record<PostType, string> = { comment: '댓글 작성', question: '질문 작성', vote: '투표 작성', link: '링크 작성' };
+
+/**
+ * 게시물 작성
+ * - 댓글: 작성 → 감정 선택 → 배치 (1:4420→1:4504→1:6408)
+ * - 질문: 작성 → 배치 (1:5325→1:5237→1:6275)
+ * - 투표: 작성 → 항목 → 배치 (1:5047→1:4744→1:6005)
+ * - 링크: 작성(링크 입력, 이미지는 선택) → 배치 (1:7006→1:5145→1:6140)
+ */
 export default function WriteScreen() {
   const params = useLocalSearchParams<{ bookId: string; type?: string; page?: string }>();
-  const type: WriteType = params.type === 'vote' ? 'vote' : 'comment';
+  const type: PostType = (['comment', 'question', 'vote', 'link'] as const).find((t) => t === params.type) ?? 'comment';
   const book = bookById(params.bookId);
   const me = useMe();
   const { data, addPost } = useStore();
@@ -54,6 +63,10 @@ export default function WriteScreen() {
   const [sheetFor, setSheetFor] = useState<'body' | 'comment' | null>(null);
   const [emotion, setEmotion] = useState<Emotion | null>(null);
   const [options, setOptions] = useState(['', '']);
+  const [linkUrl, setLinkUrl] = useState('');
+  const [bodyHeight, setBodyHeight] = useState(160);
+  const [bodyFocused, setBodyFocused] = useState(false);
+  const formScroll = useRef<ScrollViewInstance>(null);
   // 기본은 수평(0°). 배치 화면에서 꼭짓점을 돌려 각도를 바꾼다.
   const [placement, setPlacement] = useState<StickerPlacement>({ x: 0.5, y: 0.5, rotate: 0 });
   const [area, setArea] = useState({ w: 0, h: 0 });
@@ -61,7 +74,15 @@ export default function WriteScreen() {
   const pageNo = Number(page);
   // 책의 총 쪽수는 모르므로 1쪽 이상이면 받는다
   const pageValid = Number.isInteger(pageNo) && pageNo >= 1 && pageNo <= 9999;
-  const formValid = pageValid && title.trim().length > 0 && body.trim().length > 0 && !!image;
+  // 본문 이미지는 링크 게시물만 선택, 나머지는 필수
+  const imageRequired = type !== 'link';
+  const normalizedLink = type === 'link' ? normalizeUrl(linkUrl) : null;
+  const formValid =
+    pageValid &&
+    title.trim().length > 0 &&
+    body.trim().length > 0 &&
+    (!imageRequired || !!image) &&
+    (type !== 'link' || !!normalizedLink);
   const optionsValid = options.filter((o) => o.trim()).length >= 2;
 
   const pagePosts = useMemo(
@@ -78,7 +99,9 @@ export default function WriteScreen() {
     );
   }
 
-  const heading = type === 'comment' ? '댓글 작성' : '투표 작성';
+  const heading = HEADINGS[type];
+  /** 작성 → (감정/항목) → 배치. 질문·링크는 바로 배치 */
+  const middleStep: Step | null = type === 'comment' ? 'emotion' : type === 'vote' ? 'options' : null;
   const myColor = memberById(me).color;
 
   /** 사진 고르기. source가 camera면 바로 촬영 */
@@ -117,7 +140,11 @@ export default function WriteScreen() {
         notify('페이지 번호를 1 이상의 숫자로 입력해주세요.');
         return;
       }
-      setStep(type === 'comment' ? 'emotion' : 'options');
+      if (type === 'link' && !normalizedLink) {
+        notify('링크 주소를 확인해주세요. (예: https://youtu.be/...)');
+        return;
+      }
+      setStep(middleStep ?? 'place');
     } else if (step === 'emotion' || step === 'options') {
       setStep('place');
     } else {
@@ -129,6 +156,7 @@ export default function WriteScreen() {
         body: body.trim(),
         image,
         commentImage,
+        link: type === 'link' && normalizedLink ? { url: normalizedLink, title: linkLabel(normalizedLink) } : undefined,
         emotion: type === 'comment' ? emotion ?? 'fun' : undefined,
         options:
           type === 'vote'
@@ -144,7 +172,7 @@ export default function WriteScreen() {
   };
 
   const goBack = () => {
-    if (step === 'place') setStep(type === 'comment' ? 'emotion' : 'options');
+    if (step === 'place') setStep(middleStep ?? 'form');
     else if (step === 'emotion' || step === 'options') setStep('form');
     else router.back();
   };
@@ -202,7 +230,15 @@ export default function WriteScreen() {
 
       {step === 'form' && (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            ref={formScroll}
+            contentContainerStyle={styles.form}
+            keyboardShouldPersistTaps="handled"
+            // 본문을 쓰는 중에 글이 길어지면 위 항목(페이지·제목·사진)이 자연스럽게 위로 밀려 올라가도록 끝으로 스크롤
+            onContentSizeChange={() => {
+              if (bodyFocused) formScroll.current?.scrollToEnd({ animated: true });
+            }}
+          >
             <View style={styles.pageRow}>
               {page !== '' && (
                 <Txt variant="body" style={styles.pagePrefix}>
@@ -246,20 +282,34 @@ export default function WriteScreen() {
                   </View>
                   <Txt style={styles.uploadText} color={colors.gray}>
                     {'책 속 문장이나 멤버들의 댓글을\n업로드해주세요.'}
-                    <Txt style={styles.uploadText} color="#E0393E">{' *'}</Txt>
+                    {imageRequired && <Txt style={styles.uploadText} color="#E0393E">{' *'}</Txt>}
                   </Txt>
                 </Pressable>
-                <View style={styles.samples}>
-                  <Txt variant="caption" color={colors.gray}>
-                    예시 사진
-                  </Txt>
-                  {samplePhotoKeys.map((k) => (
-                    <Pressable key={k} onPress={() => setImage({ kind: 'asset', key: k })} accessibilityLabel="예시 사진 선택">
-                      <Image source={photoImages[k]} style={styles.sampleThumb} />
-                    </Pressable>
-                  ))}
-                </View>
               </>
+            )}
+
+            {type === 'link' && (
+              <View style={styles.linkField}>
+                <Icon name="attachment" size={22} color={colors.gray} />
+                <View style={{ flex: 1 }}>
+                  <Field
+                    value={linkUrl}
+                    onChangeText={setLinkUrl}
+                    placeholder="링크를 입력해주세요."
+                    keyboardType="url"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    style={styles.linkInput}
+                    required={linkUrl === ''}
+                    numberOfLines={1}
+                  />
+                </View>
+              </View>
+            )}
+            {type === 'link' && linkUrl !== '' && !normalizedLink && (
+              <Txt variant="caption" color="#E0393E" style={{ marginTop: 6 }}>
+                올바른 링크 주소가 아니에요.
+              </Txt>
             )}
 
             <Field
@@ -267,7 +317,15 @@ export default function WriteScreen() {
               onChangeText={setBody}
               placeholder="멤버들과 이야기를 나눠보세요."
               multiline
-              style={styles.bodyInput}
+              scrollEnabled={false}
+              onFocus={() => setBodyFocused(true)}
+              onBlur={() => setBodyFocused(false)}
+              onContentSizeChange={(e) => {
+                // 글 높이만큼 늘린다. 같은 값이면 다시 그리지 않아 무한 갱신을 막는다
+                const next = Math.max(160, Math.ceil(e.nativeEvent.contentSize.height));
+                setBodyHeight((h) => (Math.abs(h - next) < 2 ? h : next));
+              }}
+              style={[styles.bodyInput, { height: bodyHeight }]}
               required={body === ''}
             />
           </ScrollView>
@@ -293,19 +351,12 @@ export default function WriteScreen() {
       )}
 
       {step === 'form' && sheetFor && (
-        <Pressable style={styles.sheetDim} onPress={() => setSheetFor(null)} accessibilityLabel="이미지 등록 닫기">
-          <Pressable style={styles.sheet} onPress={() => {}}>
-            <Txt variant="headerBold" style={{ marginBottom: 14 }}>
-              이미지 등록
-            </Txt>
-            <Pressable onPress={() => pickFromSheet('library')} style={styles.sheetItem} accessibilityRole="button">
-              <Txt variant="body">앨범에서 사진 선택</Txt>
-            </Pressable>
-            <Pressable onPress={() => pickFromSheet('camera')} style={styles.sheetItem} accessibilityRole="button">
-              <Txt variant="body">사진 촬영</Txt>
-            </Pressable>
-          </Pressable>
-        </Pressable>
+        <DialogBackdrop onDismiss={() => setSheetFor(null)} label="이미지 등록 닫기">
+          <DialogCard title="이미지 등록">
+            <DialogItem label="앨범에서 사진 선택" onPress={() => pickFromSheet('library')} />
+            <DialogItem label="사진 촬영" onPress={() => pickFromSheet('camera')} />
+          </DialogCard>
+        </DialogBackdrop>
       )}
 
       {step === 'emotion' && (
@@ -343,7 +394,7 @@ export default function WriteScreen() {
             <View style={styles.optionsCard}>
               {options.map((o, i) => (
                 <View key={i} style={styles.optionRow}>
-                  <TextInput
+                  <TxtInput
                     value={o}
                     onChangeText={(t) => setOptions((prev) => prev.map((p, j) => (j === i ? t : p)))}
                     placeholder={`항목 ${i + 1}`}
@@ -379,16 +430,33 @@ export default function WriteScreen() {
   );
 }
 
-/** 필수 입력칸: 비어 있을 때 placeholder 뒤에 빨간 * 표시 */
-function Field({ required, style, ...props }: TextInputProps & { required?: boolean }) {
+/**
+ * 필수 입력칸: 비어 있을 때 placeholder 뒤에 빨간 *.
+ * 아직 안 쓴 칸은 회색, 지금 쓰고 있는 칸(포커스)과 다 쓴 칸은 검정.
+ */
+function Field({ required, style, onFocus, onBlur, ...props }: TextInputProps & { required?: boolean }) {
+  const [focused, setFocused] = useState(false);
+  const flat = StyleSheet.flatten(style);
   return (
     <View style={styles.fieldWrap}>
-      <TextInput {...props} placeholder="" style={[style, noOutline]} />
+      <TxtInput
+        {...props}
+        placeholder=""
+        style={[style, noOutline]}
+        onFocus={(e) => {
+          setFocused(true);
+          onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          onBlur?.(e);
+        }}
+      />
       {props.value === '' && (
         <View style={styles.placeholder} pointerEvents="none">
-          <Txt style={[StyleSheet.flatten(style), styles.placeholderText]} color={colors.gray}>
+          <Txt style={[{ ...flat, height: undefined }, styles.placeholderText, { color: focused ? colors.black : colors.gray }]}>
             {props.placeholder}
-            {required && <Txt style={StyleSheet.flatten(style)} color="#E0393E">{' *'}</Txt>}
+            {required && <Txt style={[{ ...flat, height: undefined }, { color: '#E0393E' }]}>{' *'}</Txt>}
           </Txt>
         </View>
       )}
@@ -424,8 +492,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   uploadText: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 15, textAlign: 'center' },
-  samples: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
-  sampleThumb: { width: 72, height: 28, borderRadius: 4 },
   preview: { width: '100%', borderRadius: radius.photo },
   removeImage: {
     position: 'absolute',
@@ -440,6 +506,17 @@ const styles = StyleSheet.create({
     borderWidth: 0.5,
     borderColor: colors.grayMid,
   },
+  linkField: {
+    marginTop: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#EAEAEA',
+    borderRadius: radius.photo,
+    paddingHorizontal: 16,
+    minHeight: 52,
+  },
+  linkInput: { fontFamily: fonts.medium, fontSize: 15, color: '#000', paddingVertical: 14, minWidth: 220 },
   bodyInput: {
     marginTop: 22,
     fontFamily: fonts.medium,
@@ -465,30 +542,6 @@ const styles = StyleSheet.create({
     borderWidth: 0.5,
     borderColor: colors.grayMid,
   },
-  sheetDim: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(0,0,0,0.12)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sheet: {
-    width: '76%',
-    backgroundColor: '#fff',
-    borderRadius: 24,
-    paddingHorizontal: 28,
-    paddingTop: 26,
-    paddingBottom: 18,
-    shadowColor: '#000',
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 8,
-  },
-  sheetItem: { paddingVertical: 12 },
   toolbar: {
     flexDirection: 'row',
     gap: 22,

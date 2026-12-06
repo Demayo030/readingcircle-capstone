@@ -13,7 +13,7 @@ const tags = `
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Reading Circle" />
-    <style>html,body{overscroll-behavior:none;background:#FBFAF8;height:100%;overflow:hidden}#root{height:100%}</style>
+    <style>html,body{overscroll-behavior:none;background:#FBFAF8;height:100%;overflow:hidden}#root{height:100%}*{word-break:keep-all;overflow-wrap:anywhere}</style>
 `;
 
 if (!html.includes('rel="manifest"')) html = html.replace('</head>', `${tags}</head>`);

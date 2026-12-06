@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Image, Platform, Pressable, StyleSheet, TextInput, View, type ImageSourcePropType } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { memberById } from '@/data/seed';
 import type { MemberId, Post, Reply } from '@/data/types';
 import { colors, fonts, radius, shadow } from '@/theme/tokens';
 import { Icon } from './Icon';
-import { Txt } from './Txt';
+import { Txt, TxtInput } from './Txt';
 
 export const TYPE_LABEL = { comment: '댓글', question: '질문', vote: '투표', link: '링크' } as const;
 
@@ -98,7 +98,7 @@ export function ReplyInput({ onSend }: { onSend: (text: string) => void }) {
   };
   return (
     <View style={[styles.inputBar, { paddingBottom: 18 + insets.bottom }]}>
-      <TextInput
+      <TxtInput
         value={text}
         onChangeText={setText}
         placeholder="댓글을 입력해주세요."

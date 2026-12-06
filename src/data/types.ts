@@ -7,6 +7,9 @@ export interface Member {
   isAdmin?: boolean;
 }
 
+/** 서클 표지 그림 */
+export type CircleArt = 'check' | 'cake';
+
 export type CoverKey = 'honmono' | '7nyeon' | 'pyeonuijeom' | 'geupryu';
 export type PhotoKey = 'honmono-p120-a' | 'honmono-p120-b' | 'honmono-p120-c';
 
@@ -32,6 +35,12 @@ export interface Circle {
   /** 사이클 자리 순서(위 → 오른쪽 → 아래 → 왼쪽). 멤버 자리는 고정, 책이 시계방향으로 넘어간다. */
   memberIds: MemberId[];
   bookIds: string[];
+  /** 마지막 차수까지 다 읽었고 교환일도 지나서, 관리자가 교환독서를 종료할 수 있는 상태 */
+  readingDone?: boolean;
+  /** 교환 기간 (완료된 교환독서·리포트에 표시) */
+  period?: string;
+  /** 서클 표지 그림 (기본: 체크무늬) */
+  coverArt?: CircleArt;
 }
 
 export type PostType = 'comment' | 'question' | 'vote' | 'link';
@@ -87,4 +96,6 @@ export interface AppData {
   replies: Reply[];
   /** 책별로 마지막에 본 페이지 */
   pageByBook: Record<string, number>;
+  /** 서클별 현재 교환 차수 (홈의 '다음 회차로 넘기기'로 바뀜). 없으면 seed의 값 */
+  roundByCircle?: Record<string, number>;
 }

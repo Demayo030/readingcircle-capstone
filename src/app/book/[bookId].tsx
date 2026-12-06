@@ -6,13 +6,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BookPage } from '@/components/BookPage';
 import { useScale } from '@/components/Frame';
 import { Icon, type IconName } from '@/components/Icon';
-import { notify } from '@/components/notify';
 import { PageSlider } from '@/components/PageSlider';
 import { Paper } from '@/components/Paper';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
-import { bookById, circleOfBook, hasRead } from '@/data/seed';
-import { useMe, useStore } from '@/data/store';
+import { bookById, hasRead } from '@/data/seed';
+import { useReports } from '@/data/reportStore';
+import { useCircleOfBook, useMe, useStore } from '@/data/store';
 import type { PostType } from '@/data/types';
 import { useLatest } from '@/hooks/useLatest';
 import { colors, radius, shadow } from '@/theme/tokens';
@@ -36,11 +36,13 @@ const COVER = 0;
 export default function BoardScreen() {
   const { bookId } = useLocalSearchParams<{ bookId: string }>();
   const book = bookById(bookId);
-  const circle = circleOfBook(bookId);
+  const circle = useCircleOfBook(bookId);
   const me = useMe();
   const { data, setPage } = useStore();
   const s = useScale();
   const insets = useSafeAreaInsets();
+  // 종료된 교환독서(아카이브룸)의 게시판은 읽기 전용
+  const archived = !!useReports().reports[circle?.id ?? ''];
 
   // 글을 쓰고 돌아오면 store의 페이지가 바뀌므로 그 페이지로 이동한다.
   const storedPage = data.pageByBook[bookId] ?? COVER;
@@ -109,16 +111,13 @@ export default function BoardScreen() {
 
   const onCover = page === COVER;
   const isEmpty = page === EMPTY;
-  const panelHeight = onCover ? 0 : (barOpen ? 108 : 52) + insets.bottom;
+  // Figma 하단 패널 120에는 홈 인디케이터(34)가 포함 → 펼침 86 + 안전영역. 접힘은 손잡이 + 쪽수만.
+  const panelHeight = onCover ? 0 : (barOpen ? 86 : 48) + Math.max(insets.bottom, 6);
 
   const openFromCover = () => go(postPages[0] ?? EMPTY);
 
   const openWriter = (type: PostType) => {
     setMenuOpen(false);
-    if (type === 'question' || type === 'link') {
-      notify(`${type === 'question' ? '질문' : '링크'} 작성은 다음 단계에서 추가돼요. 지금은 댓글·투표를 작성할 수 있어요.`);
-      return;
-    }
     router.push({ pathname: '/write/[bookId]', params: { bookId, type, page: page > 0 ? String(page) : '' } });
   };
 
@@ -126,7 +125,7 @@ export default function BoardScreen() {
     <View style={styles.screen}>
       <TopBar tone="main" title={book.title} />
       <View style={styles.filterRow}>
-        <Pressable onPress={() => notify('필터(게시물 모아보기)는 다음 단계에서 연결돼요.')} hitSlop={10} accessibilityLabel="필터">
+        <Pressable onPress={() => router.push({ pathname: '/archive/[bookId]', params: { bookId } })} hitSlop={10} accessibilityLabel="필터">
           <Icon name="filter" size={26} color={colors.white2} />
         </Pressable>
       </View>
@@ -154,7 +153,7 @@ export default function BoardScreen() {
 
       {menuOpen && <Pressable style={StyleSheet.absoluteFill} onPress={() => setMenuOpen(false)} accessibilityLabel="메뉴 닫기" />}
 
-      <View style={[styles.fabArea, { right: 16 * s, bottom: (onCover ? 40 + insets.bottom : panelHeight) + 13 * s }]} pointerEvents="box-none">
+      {!archived && <View style={[styles.fabArea, { right: 16 * s, bottom: (onCover ? 40 + insets.bottom : panelHeight) + 13 * s }]} pointerEvents="box-none">
         {menuOpen &&
           MENU.map((m) => (
             <Pressable
@@ -180,7 +179,7 @@ export default function BoardScreen() {
             <Icon name="plus" size={44 * s} color={colors.ink} strokeWidth={1.4} />
           </View>
         </Pressable>
-      </View>
+      </View>}
 
       {!onCover && (
         <View style={[styles.panel, { height: panelHeight, paddingBottom: insets.bottom }]}>

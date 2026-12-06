@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { createSeedData, DATA_VERSION } from './seed';
-import type { AppData, MemberId, Post, Reply } from './types';
+import { bookById, circles as seedCircles, createSeedData, DATA_VERSION, lastRound } from './seed';
+import type { AppData, Circle, MemberId, Post, Reply } from './types';
 
 /**
  * 서버 없이 기기 안(AsyncStorage, 웹에서는 localStorage)에 모든 데이터를 저장한다.
@@ -27,6 +27,8 @@ interface Store {
   /** optionId가 null이면 내 투표를 취소(다시 투표하기) */
   vote: (postId: string, optionId: string | null) => void;
   setPage: (bookId: string, page: number) => void;
+  /** 교환을 다음 차수로 넘긴다 (마지막 차수에서는 그대로) */
+  nextRound: (circleId: string) => void;
   resetDemo: () => void;
 }
 
@@ -92,6 +94,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           };
         }),
       setPage: (bookId, page) => update((d) => ({ ...d, pageByBook: { ...d.pageByBook, [bookId]: page } })),
+      nextRound: (circleId) =>
+        update((d) => {
+          const base = seedCircles.find((c) => c.id === circleId);
+          if (!base) return d;
+          const cur = d.roundByCircle?.[circleId] ?? base.round;
+          const next = Math.min(lastRound(base), cur + 1);
+          return { ...d, roundByCircle: { ...d.roundByCircle, [circleId]: next } };
+        }),
       resetDemo: () => update((d) => ({ ...createSeedData(), currentUserId: d.currentUserId })),
     }),
     [data, ready, update],
@@ -108,4 +118,20 @@ export function useStore() {
 
 export function useMe() {
   return useStore().data.currentUserId;
+}
+
+/** 저장된 현재 차수를 반영한 서클 목록. 화면에서는 seed의 circles 대신 이것을 쓴다. */
+export function useCircles(): Circle[] {
+  const rounds = useStore().data.roundByCircle;
+  return useMemo(() => seedCircles.map((c) => ({ ...c, round: rounds?.[c.id] ?? c.round })), [rounds]);
+}
+
+export function useCircle(circleId: string | undefined) {
+  return useCircles().find((c) => c.id === circleId);
+}
+
+/** 이 책이 속한 서클 (현재 차수 반영) */
+export function useCircleOfBook(bookId: string | undefined) {
+  const all = useCircles();
+  return bookId && bookById(bookId) ? all.find((c) => c.bookIds.includes(bookId)) : undefined;
 }

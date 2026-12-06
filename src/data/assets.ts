@@ -1,6 +1,6 @@
 import type { ImageSourcePropType } from 'react-native';
 
-import type { CoverKey, ImageRef, PhotoKey } from './types';
+import type { Circle, CircleArt, CoverKey, ImageRef, PhotoKey } from './types';
 
 export const coverImages: Record<CoverKey, ImageSourcePropType> = {
   honmono: require('../../assets/images/covers/honmono.jpg'),
@@ -22,6 +22,17 @@ export const images = {
   paper: require('../../assets/images/paper-texture.jpg'),
   page: require('../../assets/images/page-texture.jpg'),
 };
+
+const circleArts: Record<CircleArt, ImageSourcePropType> = {
+  check: require('../../assets/images/circle-cover-check.jpg'),
+  // 리포트작성21(리포트 제출 완료된 뒤의 홈화면, 1:14873)의 표지
+  cake: require('../../assets/images/circle-cover-cake.jpg'),
+};
+
+/** 서클 표지 그림 */
+export function circleArt(circle: Pick<Circle, 'coverArt'>): ImageSourcePropType {
+  return circleArts[circle.coverArt ?? 'check'];
+}
 
 export function imageSource(ref: ImageRef): ImageSourcePropType {
   return ref.kind === 'asset' ? photoImages[ref.key] : { uri: ref.uri };

@@ -1,16 +1,17 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FieldHint, PrimaryButton, RadioDot, UnderlineInput, type InputRef } from '@/components/AuthParts';
 import { useScale } from '@/components/Frame';
-import { notify } from '@/components/notify';
+import { confirmAsk, notify } from '@/components/notify';
 import { Paper } from '@/components/Paper';
 import { Txt } from '@/components/Txt';
 import { DEMO_PASSWORD, useAuth } from '@/data/authStore';
 import { useChat } from '@/data/chatStore';
 import { members } from '@/data/seed';
+import { useReports } from '@/data/reportStore';
 import { useStore } from '@/data/store';
 import { colors, fonts, radius } from '@/theme/tokens';
 
@@ -29,9 +30,11 @@ export default function Login() {
   const insets = useSafeAreaInsets();
   const { signIn, signInDemo } = useAuth();
   const { resetDemo: resetPosts } = useStore();
+  const { resetReports } = useReports();
   const { resetChat } = useChat();
   const resetDemo = () => {
     resetPosts();
+    resetReports();
     resetChat();
   };
   const [id, setId] = useState('');
@@ -49,17 +52,8 @@ export default function Login() {
     router.replace('/home');
   };
 
-  const confirmReset = () => {
-    const msg = '작성한 게시물·답글·투표·채팅을 지우고 예시 데이터로 되돌릴까요?';
-    if (Platform.OS === 'web') {
-      if (window.confirm(msg)) resetDemo();
-      return;
-    }
-    Alert.alert('예시 데이터로 초기화', msg, [
-      { text: '취소', style: 'cancel' },
-      { text: '초기화', style: 'destructive', onPress: resetDemo },
-    ]);
-  };
+  const confirmReset = () =>
+    confirmAsk('예시 데이터로 초기화', '작성한 게시물·답글·투표·리포트·채팅을 지우고 예시 데이터로 되돌릴까요?', '초기화', resetDemo, 'danger');
 
   return (
     <Paper>
