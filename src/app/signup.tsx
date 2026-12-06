@@ -7,7 +7,7 @@ import { FieldHint, PrimaryButton, UnderlineInput } from '@/components/AuthParts
 import { useScale } from '@/components/Frame';
 import { Icon } from '@/components/Icon';
 import { Paper } from '@/components/Paper';
-import { pickProfilePhoto } from '@/components/pickPhoto';
+import { choosePhoto } from '@/components/pickPhoto';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
 import { useAuth } from '@/data/authStore';
@@ -56,10 +56,9 @@ export default function Signup() {
           contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 28 * s, paddingBottom: insets.bottom + 24, flexGrow: 1 }}
         >
           <Pressable
-            onPress={async () => {
-              const uri = await pickProfilePhoto();
-              if (uri) setPhoto(uri);
-            }}
+            onPress={() =>
+              choosePhoto({ title: '프로필 사진 등록', onPick: setPhoto, onDelete: photo ? () => setPhoto(undefined) : undefined })
+            }
             style={styles.photoWrap}
             accessibilityRole="button"
             accessibilityLabel="프로필 사진 고르기"

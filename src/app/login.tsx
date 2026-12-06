@@ -10,6 +10,7 @@ import { Paper } from '@/components/Paper';
 import { Txt } from '@/components/Txt';
 import { DEMO_PASSWORD, useAuth } from '@/data/authStore';
 import { useChat } from '@/data/chatStore';
+import { useClub } from '@/data/clubStore';
 import { members } from '@/data/seed';
 import { useReports } from '@/data/reportStore';
 import { useStore } from '@/data/store';
@@ -32,10 +33,12 @@ export default function Login() {
   const { resetDemo: resetPosts } = useStore();
   const { resetReports } = useReports();
   const { resetChat } = useChat();
+  const { resetClub } = useClub();
   const resetDemo = () => {
     resetPosts();
     resetReports();
     resetChat();
+    resetClub();
   };
   const [id, setId] = useState('');
   const [pw, setPw] = useState('');
@@ -53,7 +56,7 @@ export default function Login() {
   };
 
   const confirmReset = () =>
-    confirmAsk('예시 데이터로 초기화', '작성한 게시물·답글·투표·리포트·채팅을 지우고 예시 데이터로 되돌릴까요?', '초기화', resetDemo, 'danger');
+    confirmAsk('예시 데이터로 초기화', '작성한 게시물·답글·투표·리포트·채팅·새 서클·공지를 지우고 예시 데이터로 되돌릴까요?', '초기화', resetDemo, 'danger');
 
   return (
     <Paper>

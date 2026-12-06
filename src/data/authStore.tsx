@@ -43,7 +43,11 @@ export interface Settings {
   pushChat: boolean;
   /** 모든 그룹(서클)에 같은 설정 적용 */
   applyAll: boolean;
+  /** applyAll을 끄면 서클별로 따로 쓰는 값 */
+  groups: Record<string, Partial<GroupPush> | undefined>;
 }
+
+export type GroupPush = Pick<Settings, 'pushChat' | 'pushPost' | 'pushReply' | 'pushExchange'>;
 
 interface AuthData {
   version: number;
@@ -76,7 +80,7 @@ const createAuthData = (): AuthData => ({
   sessionLoginId: null,
   keepLogin: true,
   profiles: {},
-  settings: { push: true, pushReply: true, pushPost: true, pushExchange: true, pushChat: true, applyAll: true },
+  settings: { push: true, pushReply: true, pushPost: true, pushExchange: true, pushChat: true, applyAll: true, groups: {} },
   tutorialPending: false,
 });
 
@@ -116,6 +120,9 @@ interface Auth {
   profileOf: (id: MemberId) => Profile;
   updateProfile: (id: MemberId, patch: Profile) => void;
   updateSettings: (patch: Partial<Settings>) => void;
+  /** 서클별 알림 (applyAll이 꺼졌을 때) */
+  groupPush: (circleId: string) => GroupPush;
+  updateGroup: (circleId: string, patch: Partial<GroupPush>) => void;
   dismissTutorial: () => void;
   changePassword: (current: string, next: string) => string | null;
   /** 가입 계정·프로필·설정을 처음 상태로 */
@@ -222,6 +229,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       updateProfile: (id, patch) =>
         update((d) => ({ ...d, profiles: { ...d.profiles, [id]: { ...d.profiles[id], ...patch } } })),
       updateSettings: (patch) => update((d) => ({ ...d, settings: { ...d.settings, ...patch } })),
+      groupPush: (circleId) => {
+        const st = data.settings;
+        return { pushChat: st.pushChat, pushPost: st.pushPost, pushReply: st.pushReply, pushExchange: st.pushExchange, ...st.groups[circleId] };
+      },
+      updateGroup: (circleId, patch) =>
+        update((d) => {
+          const st = d.settings;
+          const cur = { pushChat: st.pushChat, pushPost: st.pushPost, pushReply: st.pushReply, pushExchange: st.pushExchange, ...st.groups[circleId] };
+          return { ...d, settings: { ...st, groups: { ...st.groups, [circleId]: { ...cur, ...patch } } } };
+        }),
       dismissTutorial: () => update((d) => ({ ...d, tutorialPending: false })),
       changePassword: (current, next) => {
         if (!account) return '로그인 정보가 없어요.';

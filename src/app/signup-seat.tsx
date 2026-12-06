@@ -22,7 +22,7 @@ export default function SignupSeat() {
   const s = useScale();
   const insets = useSafeAreaInsets();
   const { draft, openSeats, completeSignup } = useAuth();
-  const circle = circles[0];
+  const circle = circles.find((c) => c.id === 'maeumbap') ?? circles[0];
   const open = openSeats();
   const [pick, setPick] = useState<MemberId | null>(open.find((id) => id !== 'yewon') ?? open[0] ?? null);
 

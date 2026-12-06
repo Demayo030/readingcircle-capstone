@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet } from 'react-native';
 
+import { isCircleAdmin } from '@/data/clubStore';
 import { circleStatus, useReports } from '@/data/reportStore';
-import { bookHeldBy, lastRound, memberById } from '@/data/seed';
+import { bookHeldBy, lastRound } from '@/data/seed';
 import { useMe, useStore } from '@/data/store';
 import type { Circle } from '@/data/types';
 import { colors, fonts } from '@/theme/tokens';
@@ -35,7 +36,7 @@ export function CircleActionButton({ circle, height }: { circle: Circle; height:
   const { reports, endCircle } = useReports();
   const status = circleStatus(reports, circle.id, me);
   const last = lastRound(circle);
-  const isAdmin = !!me && !!memberById(me).isAdmin;
+  const isAdmin = isCircleAdmin(circle, me);
 
   let label: string | null = null;
   let color: string = colors.main;

@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,6 +8,7 @@ import { Avatar } from '@/components/AuthParts';
 import { CompletedSheet } from '@/components/CompletedSheet';
 import { useFrame, useScale } from '@/components/Frame';
 import { Icon } from '@/components/Icon';
+import { showDialog } from '@/components/Dialog';
 import { notify } from '@/components/notify';
 import { Paper } from '@/components/Paper';
 import { ArrivalPopup } from '@/components/ReportView';
@@ -15,12 +16,15 @@ import { TOP_BAR_HEIGHT, TopBar } from '@/components/TopBar';
 import { Tutorial } from '@/components/Tutorial';
 import { Txt } from '@/components/Txt';
 import { circleArt, coverImages } from '@/data/assets';
+import { parseDate, penColor, useClub } from '@/data/clubStore';
 import { useAuth } from '@/data/authStore';
 import { circleStatus, reportReady, useReports } from '@/data/reportStore';
 import { bookById, memberById } from '@/data/seed';
-import { useCircles, useMe } from '@/data/store';
+import { useCircles, useMe, useStore } from '@/data/store';
 import type { Circle } from '@/data/types';
 import { colors, shadow } from '@/theme/tokens';
+
+const memberName = (id: Parameters<typeof memberById>[0]) => memberById(id).name;
 
 /** 홈 (전원도서설정완료_홈, 15:15693) */
 export default function Home() {
@@ -47,6 +51,64 @@ export default function Home() {
   const coverW = 316 * s;
   const gap = 37 * s;
   const [index, setIndex] = useState(0);
+  const { schedules, joinAll } = useClub();
+  const { nextRound } = useStore();
+
+  // 새 서클을 만들고 돌아오면 '새 서클이 생성되었습니다.' (새서클생성완료 104:10363)
+  const { created } = useLocalSearchParams<{ created?: string }>();
+  const [toast, setToast] = useState<string | null>(null);
+  useEffect(() => {
+    if (!created) return;
+    const i = visible.findIndex((c) => c.id === created);
+    const t1 = setTimeout(() => {
+      if (i >= 0) setIndex(i);
+      setToast('새 서클이 생성되었습니다.');
+    }, 0);
+    const t2 = setTimeout(() => setToast(null), 2600);
+    router.setParams({ created: undefined });
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [created]);
+
+  // 공지사항에서 정한 교환일이 지나면 책이 자동으로 다음 차례로 넘어간다
+  useEffect(() => {
+    const now = Date.now();
+    const moved: string[] = [];
+    for (const c of circles) {
+      const ex = schedules[c.id]?.find((x) => x.round === c.round + 1);
+      if (ex && parseDate(ex.date, ex.time).getTime() <= now) {
+        nextRound(c.id);
+        moved.push(`${c.name} ${ex.round}차`);
+      }
+    }
+    if (moved.length) notify(`교환일이 지났어요\n${moved.join(', ')} 교환이 시작돼 책이 다음 차례로 넘어갔어요.`);
+  }, [circles, schedules, nextRound]);
+
+  const openCircle = (c: Circle) => {
+    // 새로 만든 서클: 초대한 멤버가 아직 참여하지 않았다
+    if (c.pendingIds?.length) {
+      showDialog({
+        title: `${c.name} 참여 대기 중`,
+        message: `${c.pendingIds.map((id) => memberName(id)).join(', ')}님이 초대를 수락하고 책을 고르면 교환독서가 시작돼요.\n서버가 없는 시연 버전이라 아래 버튼으로 모두 참여한 상태로 만들 수 있어요.`,
+        actions: [
+          {
+            label: '시연: 모두 참여시키기',
+            tone: 'primary',
+            onPress: () => {
+              joinAll(c.id);
+              router.push(`/circle/${c.id}`);
+            },
+          },
+          { label: '닫기', tone: 'cancel' },
+        ],
+      });
+      return;
+    }
+    router.push(circleStatus(reports, c.id, me) === 'needsReport' ? `/report/${c.id}` : `/circle/${c.id}`);
+  };
 
   return (
     <Paper>
@@ -64,7 +126,7 @@ export default function Home() {
           </Txt>
           <View style={styles.headIcons} onLayout={(e) => setIcons(e.nativeEvent.layout)}>
             <Pressable
-              onPress={() => notify('새 서클 만들기는 다음 단계에서 연결돼요.')}
+              onPress={() => router.push('/new-circle')}
               onLayout={(e) => setPlus(e.nativeEvent.layout)}
               hitSlop={8}
               accessibilityLabel="새 서클 만들기"
@@ -93,7 +155,7 @@ export default function Home() {
             width={width}
             itemWidth={coverW}
             gap={gap}
-            onPressActive={(c) => router.push(circleStatus(reports, c.id, me) === 'needsReport' ? `/report/${c.id}` : `/circle/${c.id}`)}
+            onPressActive={openCircle}
             itemLabel={(c) =>
               `${c.name} 서클 열기${circleStatus(reports, c.id, me) === 'needsReport' ? ', 교환독서가 종료되어 리포트 작성이 필요해요' : ''}`
             }
@@ -103,6 +165,13 @@ export default function Home() {
 
       </ScrollView>
 
+      {toast && (
+        <View style={[styles.toast, { bottom: insets.bottom + 120 }]} pointerEvents="none">
+          <Txt variant="small" color={colors.white}>
+            {toast}
+          </Txt>
+        </View>
+      )}
       <CompletedSheet open={sheetOpen} onOpenChange={setSheetOpen} />
 
       {arrived && me && (
@@ -182,7 +251,7 @@ function CircleCard({ circle, s, alert }: { circle: Circle; s: number; alert: bo
               width: 34 * s,
               height: 34 * s,
               borderRadius: 17 * s,
-              backgroundColor: memberById(id).color,
+              backgroundColor: circle.pendingIds?.includes(id) ? colors.grayAvatar : penColor(id, circle.id),
               marginLeft: i === 0 ? 0 : -10.3 * s,
             }}
           />
@@ -193,6 +262,15 @@ function CircleCard({ circle, s, alert }: { circle: Circle; s: number; alert: bo
 }
 
 const styles = StyleSheet.create({
+  toast: {
+    position: 'absolute',
+    alignSelf: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 9,
+    borderRadius: 999,
+    backgroundColor: 'rgba(63, 58, 51, 0.8)',
+    zIndex: 50,
+  },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
   headIcons: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   profile: { backgroundColor: colors.grayAvatar },

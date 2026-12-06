@@ -30,7 +30,8 @@ const circleArts: Record<CircleArt, ImageSourcePropType> = {
 };
 
 /** 서클 표지 그림 */
-export function circleArt(circle: Pick<Circle, 'coverArt'>): ImageSourcePropType {
+export function circleArt(circle: Pick<Circle, 'coverArt' | 'coverUri'>): ImageSourcePropType {
+  if (circle.coverUri) return { uri: circle.coverUri };
   return circleArts[circle.coverArt ?? 'check'];
 }
 

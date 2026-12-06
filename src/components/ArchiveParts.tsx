@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { memberById } from '@/data/seed';
+import { penOfBook } from '@/data/clubStore';
 import type { Emotion, Member, Post, PostType } from '@/data/types';
 import { colors, fonts, radius } from '@/theme/tokens';
 import { Icon } from './Icon';
@@ -181,7 +181,6 @@ export function ArchiveCard({
   selected?: boolean;
   checked?: boolean;
 }) {
-  const m = memberById(post.authorId);
   const hasImage = !!post.commentImage;
   const fg = selected ? colors.white2 : colors.black;
   return (
@@ -193,9 +192,9 @@ export function ArchiveCard({
       accessibilityLabel={`${post.page}쪽 ${TYPE_LABEL[post.type]} ${post.title}, 답글 ${replyCount}개${checked ? ', 선택됨' : ''}`}
     >
       <View style={[styles.card, selected && { backgroundColor: colors.main }]}>
-        <View style={[styles.cardBar, { width: 11 * s, backgroundColor: m.color }]} />
+        <View style={[styles.cardBar, { width: 11 * s, backgroundColor: penOfBook(post.authorId, post.bookId) }]} />
         <View style={[styles.cardSticker, { left: 328 * s, top: 39 * s }]} pointerEvents="none">
-          <PostSticker color={m.color} type={post.type} emotion={post.emotion} size={85 * s} />
+          <PostSticker color={penOfBook(post.authorId, post.bookId)} type={post.type} emotion={post.emotion} size={85 * s} />
         </View>
         <View style={[styles.chips, { left: 28 * s, top: 21 * s }]}>
           <View style={[styles.chip, { backgroundColor: colors.white2 }]}>

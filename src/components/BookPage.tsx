@@ -5,6 +5,7 @@ import { Image, ImageBackground, PanResponder, Platform, Pressable, StyleSheet, 
 
 import { coverImages, images } from '@/data/assets';
 import { memberById } from '@/data/seed';
+import { penOfBook } from '@/data/clubStore';
 import type { Book, Emotion, MemberId, Post, PostType, StickerPlacement } from '@/data/types';
 import { colors, fonts, shadow } from '@/theme/tokens';
 import { PostSticker } from './Sticker';
@@ -13,6 +14,8 @@ interface DraftSticker {
   type: PostType;
   emotion?: Emotion;
   authorId: MemberId;
+  /** 이 서클에서의 펜 색 */
+  color?: string;
   placement: StickerPlacement;
   onMove: (p: StickerPlacement) => void;
 }
@@ -116,7 +119,7 @@ export function BookPage({
               },
             ]}
           >
-            <PostSticker color={m.color} type={post.type} emotion={post.emotion} size={stickerSize} />
+            <PostSticker color={penOfBook(post.authorId, post.bookId)} type={post.type} emotion={post.emotion} size={stickerSize} />
           </Pressable>
         );
       })}
@@ -207,7 +210,7 @@ function DraggableSticker({ draft, width, height, size }: { draft: DraftSticker;
         web && ({ cursor: 'grab', touchAction: 'none' } as object),
       ]}
     >
-      <PostSticker color={m.color} type={draft.type} emotion={draft.emotion} size={size} />
+      <PostSticker color={draft.color ?? m.color} type={draft.type} emotion={draft.emotion} size={size} />
       {(['tl', 'tr', 'bl', 'br'] as const).map((c) => (
         <View
           key={c}

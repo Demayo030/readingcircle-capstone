@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
-import { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Component, useState, type ComponentRef, type ReactNode } from 'react';
+import { Image, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Avatar } from '@/components/AuthParts';
@@ -10,8 +10,8 @@ import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
 import { coverImages } from '@/data/assets';
 import { useAuth } from '@/data/authStore';
-import { books, circles, hasRead, memberById } from '@/data/seed';
-import { useMe } from '@/data/store';
+import { books, hasRead, memberById } from '@/data/seed';
+import { useCircles, useMe } from '@/data/store';
 import type { Book } from '@/data/types';
 import { colors } from '@/theme/tokens';
 
@@ -30,6 +30,7 @@ export default function MyPage() {
   const me = useMe();
   const { account, signOut } = useAuth();
   const [editing, setEditing] = useState(false);
+  const circles = useCircles();
   if (!me) return <Redirect href="/login" />;
 
   const m = memberById(me);
@@ -43,7 +44,8 @@ export default function MyPage() {
     const mine = books
       .filter((b) => c.bookIds.includes(b.id) && hasRead(c, b, me))
       .sort((a, b) => a.holders.indexOf(me) - b.holders.indexOf(me));
-    read.push(...mine);
+    // 같은 책을 다른 서클에서 또 읽었으면 한 번만
+    read.push(...mine.filter((b) => !read.some((r) => r.cover === b.cover && r.title === b.title)));
   }
 
   return (
@@ -90,19 +92,29 @@ export default function MyPage() {
           지금까지 읽은 도서
         </Txt>
         <View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.shelf}>
+          <DragScroll contentContainerStyle={styles.shelf}>
             {read.length === 0 ? (
               <Txt variant="small" color={colors.gray}>
                 아직 읽은 책이 없어요.
               </Txt>
             ) : (
               read.map((b) => (
-                <Pressable key={b.id} onPress={() => router.push(`/book/${b.id}`)} accessibilityRole="button" accessibilityLabel={`${b.title} 게시판`}>
+                <Pressable
+                  key={b.id}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/archive/[bookId]',
+                      params: { bookId: b.id, member: me },
+                    })
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel={`${b.title} 내가 쓴 게시물 모아보기`}
+                >
                   <Image source={coverImages[b.cover]} style={styles.cover} />
                 </Pressable>
               ))
             )}
-          </ScrollView>
+          </DragScroll>
           {/* 오른쪽 끝 흐려지는 그림자 (Figma 그라데이션) */}
           <Svg width={47} height={149} style={styles.fade} pointerEvents="none">
             <Defs>
@@ -115,9 +127,47 @@ export default function MyPage() {
           </Svg>
         </View>
       </ScrollView>
-      {editing && <ProfilePopup me={me} visible onClose={() => setEditing(false)} />}
+      {editing && <ProfilePopup me={me} onClose={() => setEditing(false)} />}
     </Paper>
   );
+}
+
+/**
+ * 옆으로 계속 넘기는 책장. 폰에서는 손가락으로, PC 웹에서는 마우스로 끌어서 넘긴다.
+ */
+// 스크롤 위치처럼 화면에 그리지 않는 값을 다루기 쉬워 클래스로 둔다
+class DragScroll extends Component<{ children: ReactNode; contentContainerStyle: object }> {
+  private x = 0;
+  private start = 0;
+  private view: ComponentRef<typeof ScrollView> | null = null;
+  private pan = PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_, g) => Platform.OS === 'web' && Math.abs(g.dx) > 6 && Math.abs(g.dx) > Math.abs(g.dy),
+    onPanResponderGrant: () => {
+      this.start = this.x;
+    },
+    onPanResponderMove: (_, g) => this.view?.scrollTo({ x: Math.max(0, this.start - g.dx), animated: false }),
+  });
+
+  render() {
+    return (
+      <View {...this.pan.panHandlers}>
+        <ScrollView
+          ref={(v) => {
+            this.view = v;
+          }}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          scrollEventThrottle={16}
+          onScroll={(e) => {
+            this.x = e.nativeEvent.contentOffset.x;
+          }}
+          contentContainerStyle={this.props.contentContainerStyle}
+        >
+          {this.props.children}
+        </ScrollView>
+      </View>
+    );
+  }
 }
 
 function Row({ label, onPress, bold }: { label: string; onPress: () => void; bold?: boolean }) {
@@ -145,7 +195,12 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
     elevation: 3,
   },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 18, paddingBottom: 25 },
+  head: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 18,
+    paddingBottom: 25,
+  },
   line: { height: 1, backgroundColor: colors.grayMid },
   row: { height: 50, justifyContent: 'center' },
   section: { marginTop: 22, marginLeft: 23, marginBottom: 20 },

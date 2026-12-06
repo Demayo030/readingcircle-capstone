@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import { useScale } from '@/components/Frame';
+import { showDialog } from '@/components/Dialog';
 import { Icon } from '@/components/Icon';
 import { notify } from '@/components/notify';
 import { Paper } from '@/components/Paper';
@@ -11,6 +12,7 @@ import { CircleActionButton } from '@/components/RoundControls';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
 import { circleArt, coverImages } from '@/data/assets';
+import { penColor } from '@/data/clubStore';
 import { bookHeldBy, circles, hasRead, memberById } from '@/data/seed';
 import { useCircle, useMe } from '@/data/store';
 import type { Book } from '@/data/types';
@@ -77,10 +79,24 @@ export default function CircleScreen() {
             <Pressable onPress={() => router.push(`/chat/${circle.id}`)} hitSlop={6} accessibilityLabel="채팅방">
               <Icon shadow name="chat-outline" size={27} color={colors.white2} strokeWidth={2} />
             </Pressable>
-            <Pressable onPress={() => notify('교환 일정은 다음 단계에서 연결돼요.')} hitSlop={6} accessibilityLabel="교환 일정">
+            <Pressable onPress={() => router.push(`/notice/${circle.id}`)} hitSlop={6} accessibilityLabel="공지사항·교환 일정">
               <Icon shadow name="calendar" size={27} color={colors.white2} strokeWidth={2} />
             </Pressable>
-            <Pressable onPress={() => notify('서클 메뉴는 다음 단계에서 연결돼요.')} hitSlop={6} accessibilityLabel="더보기">
+            <Pressable
+              onPress={() =>
+                showDialog({
+                  title: circle.name,
+                  actions: [
+                    { label: '공지사항 · 교환일정', onPress: () => router.push(`/notice/${circle.id}`) },
+                    { label: '채팅방', onPress: () => router.push(`/chat/${circle.id}`) },
+                    { label: '내 펜 색 바꾸기', onPress: () => router.push(`/circle/pen/${circle.id}`) },
+                    { label: '닫기', tone: 'cancel' },
+                  ],
+                })
+              }
+              hitSlop={6}
+              accessibilityLabel="더보기"
+            >
               <Icon shadow name="more" size={29} color={colors.white2} />
             </Pressable>
           </View>
@@ -140,7 +156,7 @@ export default function CircleScreen() {
               >
                 <Image source={coverImages[b.cover]} style={{ width: book.w, height: book.h }} resizeMode="cover" />
               </Pressable>
-              <View style={[styles.chip, { backgroundColor: holder.color, width: 81 * s, height: 27 * s, borderRadius: 17 * s }]}>
+              <View style={[styles.chip, { backgroundColor: penColor(holder.id, circle.id), width: 81 * s, height: 27 * s, borderRadius: 17 * s }]}>
                 <Txt variant="small" color={colors.white} style={{ fontFamily: fonts.medium }}>
                   {holder.name}
                 </Txt>

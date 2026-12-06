@@ -1,21 +1,63 @@
 import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
-/** 사진 고르기 (갤러리연동 104:9861 → 기기 갤러리/웹 파일 선택) */
-export async function pickProfilePhoto(): Promise<string | undefined> {
+import { showDialog, type DialogAction } from './Dialog';
+import { notify } from './notify';
+
+/**
+ * 사진 한 장 고르기 (앨범 또는 카메라).
+ * 웹에서는 data URI로 받아 기기 저장소(localStorage)에 그대로 남긴다.
+ */
+export async function pickPhoto(source: 'library' | 'camera', aspect: [number, number] = [1, 1]): Promise<string | undefined> {
   if (Platform.OS !== 'web') {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) return undefined;
+    const perm =
+      source === 'camera' ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      notify(source === 'camera' ? '카메라 권한이 필요해요. 설정에서 허용해주세요.' : '사진 접근 권한이 필요해요. 설정에서 허용해주세요.');
+      return undefined;
+    }
   }
-  const res = await ImagePicker.launchImageLibraryAsync({
+  const options: ImagePicker.ImagePickerOptions = {
     mediaTypes: ['images'],
-    allowsEditing: true,
-    aspect: [1, 1],
+    allowsEditing: Platform.OS !== 'web',
+    aspect,
     quality: 0.4,
-    // 웹에서는 data URI로 받아 기기 저장소(localStorage)에 그대로 남긴다
     base64: Platform.OS === 'web',
-  });
+  };
+  const res = source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
   if (res.canceled || !res.assets[0]) return undefined;
   const a = res.assets[0];
   return Platform.OS === 'web' && a.base64 ? `data:${a.mimeType ?? 'image/jpeg'};base64,${a.base64}` : a.uri;
+}
+
+/**
+ * 공통 '이미지 등록' 팝업: 앨범에서 사진 선택 / 사진 촬영 (+ 추가 항목, 삭제)
+ * Figma 새서클만들기_이미지선택메뉴(104:10337)와 같은 모양.
+ */
+export function choosePhoto({
+  title,
+  onPick,
+  onDelete,
+  extra = [],
+  aspect,
+}: {
+  title: string;
+  onPick: (uri: string) => void;
+  onDelete?: () => void;
+  extra?: DialogAction[];
+  aspect?: [number, number];
+}) {
+  const pick = (source: 'library' | 'camera') => async () => {
+    const uri = await pickPhoto(source, aspect);
+    if (uri) onPick(uri);
+  };
+  showDialog({
+    title,
+    actions: [
+      { label: '앨범에서 사진 선택', onPress: pick('library') },
+      { label: '사진 촬영', onPress: pick('camera') },
+      ...extra,
+      ...(onDelete ? [{ label: '삭제', onPress: onDelete, tone: 'danger' as const }] : []),
+    ],
+  });
 }

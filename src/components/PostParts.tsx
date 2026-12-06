@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Image, Platform, Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { penOfBook } from '@/data/clubStore';
 import { memberById } from '@/data/seed';
 import type { MemberId, Post, Reply } from '@/data/types';
 import { colors, fonts, radius, shadow } from '@/theme/tokens';
@@ -33,11 +34,11 @@ export function PageBadge({ page }: { page: number }) {
 }
 
 /** Avatar Block: 멤버 색 원 + 이름 + 날짜 */
-export function AvatarBlock({ memberId, date }: { memberId: MemberId; date: string }) {
+export function AvatarBlock({ memberId, date, bookId }: { memberId: MemberId; date: string; bookId?: string }) {
   const m = memberById(memberId);
   return (
     <View style={styles.avatarRow}>
-      <View style={[styles.avatar, { backgroundColor: m.color }]} />
+      <View style={[styles.avatar, { backgroundColor: penOfBook(memberId, bookId) }]} />
       <View style={{ gap: 2 }}>
         <Txt variant="bodyBold" color={colors.ink} style={{ lineHeight: 22 }}>
           {m.name}

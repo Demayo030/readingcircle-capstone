@@ -110,26 +110,30 @@ export function Avatar({
   size,
   ring = true,
   border = 3,
+  color,
   children,
 }: {
   id: MemberId;
   size: number;
   ring?: boolean;
   border?: number;
+  /** 펜 색 (서클 안에서는 그 서클의 색) */
+  color?: string;
   children?: ReactNode;
 }) {
   const { profileOf } = useAuth();
   const m = memberById(id);
   const photo = profileOf(id).photoUri;
+  const c = color ?? m.color;
   return (
     <View
       style={{
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: photo ? colors.grayAvatar : ring ? colors.grayAvatar : m.color,
+        backgroundColor: photo ? colors.grayAvatar : ring ? colors.grayAvatar : c,
         borderWidth: ring ? border : 0,
-        borderColor: m.color,
+        borderColor: c,
         overflow: 'hidden',
         alignItems: 'center',
         justifyContent: 'center',

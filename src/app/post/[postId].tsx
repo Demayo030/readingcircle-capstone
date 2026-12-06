@@ -2,7 +2,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef } from 'react';
 import { Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
+import { showDialog } from '@/components/Dialog';
 import { Icon } from '@/components/Icon';
+import { confirmAsk } from '@/components/notify';
 import { Paper } from '@/components/Paper';
 import { AvatarBlock, PageBadge, PostPhoto, ReplyInput, ReplyList, TYPE_LABEL, TypeChip, VoteCard } from '@/components/PostParts';
 import { FaceSticker } from '@/components/Sticker';
@@ -12,7 +14,8 @@ import { imageSource } from '@/data/assets';
 import { youtubeId } from '@/data/links';
 import { setPendingPick } from '@/data/reportPick';
 import { useReports } from '@/data/reportStore';
-import { memberById } from '@/data/seed';
+import { useChat } from '@/data/chatStore';
+import { penOfBook } from '@/data/clubStore';
 import { useCircleOfBook, useMe, useStore } from '@/data/store';
 import type { Post } from '@/data/types';
 import { colors, radius } from '@/theme/tokens';
@@ -21,6 +24,7 @@ import { colors, radius } from '@/theme/tokens';
 export default function PostScreen() {
   const { postId, pickFor } = useLocalSearchParams<{ postId: string; pickFor?: string }>();
   const { data, addReply, vote } = useStore();
+  const { send } = useChat();
   const me = useMe();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const post = data.posts.find((p) => p.id === postId);
@@ -57,6 +61,32 @@ export default function PostScreen() {
             >
               <Icon name="check" size={30} color={colors.black} />
             </Pressable>
+          ) : !archived && postCircle && me ? (
+            // 게시물 메뉴: 채팅방에 공유하기
+            <Pressable
+              onPress={() =>
+                showDialog({
+                  title: '게시물',
+                  actions: [
+                    {
+                      label: '채팅방에 공유하기',
+                      onPress: () => {
+                        send(postCircle.id, me, { kind: 'post', postId: post.id });
+                        confirmAsk('채팅방에 공유했어요', `${postCircle.name} 채팅방에 이 게시물을 올렸어요.`, '채팅방 가기', () =>
+                          router.push(`/chat/${postCircle.id}`),
+                        );
+                      },
+                    },
+                    { label: '취소', tone: 'cancel' },
+                  ],
+                })
+              }
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="게시물 메뉴"
+            >
+              <Icon name="more" size={28} color={colors.black} />
+            </Pressable>
           ) : undefined
         }
       />
@@ -64,12 +94,12 @@ export default function PostScreen() {
         <ScrollView ref={scrollRef} contentContainerStyle={styles.content}>
           <TypeChip label={TYPE_LABEL[post.type]} />
           <View style={{ marginTop: 22 }}>
-            <AvatarBlock memberId={post.authorId} date={post.createdAt} />
+            <AvatarBlock memberId={post.authorId} date={post.createdAt} bookId={post.bookId} />
           </View>
 
           <View style={[styles.titleRow, post.type === 'comment' ? { marginTop: 18, marginLeft: -7 } : { marginTop: 32 }]}>
             {post.type === 'comment' && post.emotion && (
-              <FaceSticker color={memberById(post.authorId).color} emotion={post.emotion} size={52} />
+              <FaceSticker color={penOfBook(post.authorId, post.bookId)} emotion={post.emotion} size={52} />
             )}
             <Txt variant="title" style={styles.title}>
               {post.title}{' '}

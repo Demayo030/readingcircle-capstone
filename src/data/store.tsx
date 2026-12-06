@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { useClub } from './clubStore';
 import { bookById, circles as seedCircles, createSeedData, DATA_VERSION, lastRound } from './seed';
 import type { AppData, Circle, MemberId, Post, Reply } from './types';
 
@@ -123,7 +124,10 @@ export function useMe() {
 /** 저장된 현재 차수를 반영한 서클 목록. 화면에서는 seed의 circles 대신 이것을 쓴다. */
 export function useCircles(): Circle[] {
   const rounds = useStore().data.roundByCircle;
-  return useMemo(() => seedCircles.map((c) => ({ ...c, round: rounds?.[c.id] ?? c.round })), [rounds]);
+  // 새 서클 만들기로 생긴 서클도 seed 배열에 들어 있다 (clubStore). 바뀌면 version이 오른다.
+  const { version } = useClub();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => seedCircles.map((c) => ({ ...c, round: rounds?.[c.id] ?? c.round })), [rounds, version]);
 }
 
 export function useCircle(circleId: string | undefined) {

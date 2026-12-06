@@ -41,6 +41,12 @@ export interface Circle {
   period?: string;
   /** 서클 표지 그림 (기본: 체크무늬) */
   coverArt?: CircleArt;
+  /** 새 서클 만들기에서 고른 표지 사진 (있으면 coverArt 대신) */
+  coverUri?: string;
+  /** 관리자 (없으면 멤버의 isAdmin) */
+  adminId?: MemberId;
+  /** 초대했지만 아직 참여·도서 설정을 안 한 멤버 (새 서클 만들기 직후) */
+  pendingIds?: MemberId[];
 }
 
 export type PostType = 'comment' | 'question' | 'vote' | 'link';

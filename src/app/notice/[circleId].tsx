@@ -1,0 +1,206 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Icon } from '@/components/Icon';
+import { notify } from '@/components/notify';
+import { Paper } from '@/components/Paper';
+import { TopBar } from '@/components/TopBar';
+import { Txt } from '@/components/Txt';
+import { isCircleAdmin, parseDate, useClub, type Exchange } from '@/data/clubStore';
+import { lastRound } from '@/data/seed';
+import { useCircle, useMe } from '@/data/store';
+import { colors, fonts } from '@/theme/tokens';
+
+const WEEK_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+const dateLine = (ex: Exchange) => {
+  const d = parseDate(ex.date, ex.time);
+  return `${d.getFullYear()} ${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getDate()).padStart(2, '0')} (${WEEK_EN[d.getDay()]}) ${ex.time}`;
+};
+
+/**
+ * 공지사항 화면 (2:7147): 전체 공지(서클당 하나) + 다가오는 교환일 카드.
+ * 관리자만 연필(수정)과 + (교환일 추가)가 보인다.
+ */
+export default function NoticeScreen() {
+  const { circleId } = useLocalSearchParams<{ circleId: string }>();
+  const circle = useCircle(circleId);
+  const me = useMe();
+  const insets = useSafeAreaInsets();
+  const { notices, schedules } = useClub();
+  const [open, setOpen] = useState(false);
+  const [today] = useState(() => {
+    const t = new Date();
+    return new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
+  });
+  if (!circle) return null;
+
+  const admin = isCircleAdmin(circle, me);
+  const notice = notices[circle.id];
+  const upcoming = (schedules[circle.id] ?? []).filter((x) => x.round > circle.round);
+  const nextRound = Math.max(circle.round, ...upcoming.map((x) => x.round)) + 1;
+  const canAdd = nextRound <= lastRound(circle);
+  const lines = notice?.body.split('\n') ?? [];
+
+  return (
+    <Paper>
+      <TopBar title="공지사항" />
+      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 41, paddingBottom: insets.bottom + 120 }}>
+        {notice ? (
+          <Pressable onPress={() => setOpen((v) => !v)} style={[styles.notice]} accessibilityRole="button" accessibilityLabel="공지 자세히 보기">
+            <Txt style={styles.noticeTitle} color={colors.white2} numberOfLines={open ? undefined : 1}>
+              {notice.title}
+            </Txt>
+            <Txt style={styles.noticeBody} color={colors.white2} numberOfLines={open ? undefined : 3}>
+              {lines.join('\n')}
+            </Txt>
+            <Txt variant="caption" color={colors.white2} style={{ fontFamily: fonts.light, marginTop: 14, marginLeft: 5 }}>
+              {open ? '접기' : '자세히 보기'}
+            </Txt>
+            {admin && (
+              <Pressable
+                onPress={() => router.push(`/notice/edit/${circle.id}`)}
+                style={[styles.edit, { backgroundColor: 'rgba(251,250,250,0.18)' }]}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel="공지 수정"
+              >
+                <Icon name="edit" size={14} color={colors.white2} />
+              </Pressable>
+            )}
+          </Pressable>
+        ) : (
+          <Pressable
+            onPress={() => (admin ? router.push(`/notice/edit/${circle.id}`) : notify('아직 공지가 없어요.\n공지는 관리자가 작성할 수 있어요.'))}
+            style={styles.empty}
+            accessibilityRole="button"
+          >
+            <Txt variant="body" color={colors.gray}>
+              {admin ? '+ 서클 공지를 작성해 주세요' : '아직 공지가 없어요'}
+            </Txt>
+          </Pressable>
+        )}
+
+        <View style={styles.divider} />
+
+        {upcoming.length === 0 && (
+          <Txt variant="body" color={colors.gray} style={{ textAlign: 'center', marginTop: 30 }}>
+            {admin ? '+ 버튼으로 다음 교환일을 정해 주세요.' : '아직 정해진 교환일이 없어요.'}
+          </Txt>
+        )}
+        {upcoming.map((ex, i) => {
+          const first = i === 0;
+          const n = Math.round((parseDate(ex.date).getTime() - today) / 86400000);
+          return (
+            <View key={ex.round} style={[styles.exCard, !first && { backgroundColor: colors.grayMid }]}>
+              <View style={[styles.exLeft, !first && { opacity: 0.7 }]}>
+                <Txt style={styles.exRound} color={colors.main}>{`${ex.round}차 교환일`}</Txt>
+                <Txt style={styles.exD} color={colors.main}>
+                  {n === 0 ? 'D-DAY' : n > 0 ? `D-${n}` : `D+${-n}`}
+                </Txt>
+              </View>
+              <View style={styles.exLine} />
+              <View style={[{ flex: 1, gap: 2 }, !first && { opacity: 0.7 }]}>
+                <Txt variant="body" color={colors.gray}>
+                  {dateLine(ex)}
+                </Txt>
+                <Txt variant="body" color={colors.gray} numberOfLines={2}>
+                  {ex.place}
+                </Txt>
+              </View>
+              {admin && (
+                <Pressable
+                  onPress={() => router.push({ pathname: '/notice/schedule/[circleId]', params: { circleId: circle.id, round: String(ex.round) } })}
+                  style={styles.edit}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${ex.round}차 교환일 수정`}
+                >
+                  <Icon name="edit" size={14} color={colors.ink} />
+                </Pressable>
+              )}
+            </View>
+          );
+        })}
+        <Txt variant="caption" color={colors.gray} style={{ marginTop: 6, marginLeft: 4 }}>
+          설정한 교환일이 지나면 책이 자동으로 다음 차례로 넘어가요.
+        </Txt>
+      </ScrollView>
+
+      {admin && canAdd && (
+        <Pressable
+          onPress={() => router.push({ pathname: '/notice/schedule/[circleId]', params: { circleId: circle.id, round: String(nextRound) } })}
+          style={[styles.fab, { bottom: insets.bottom + 26 }]}
+          accessibilityRole="button"
+          accessibilityLabel={`${nextRound}차 교환일 추가`}
+        >
+          <Icon name="plus" size={38} color={colors.ink} strokeWidth={1.6} />
+        </Pressable>
+      )}
+    </Paper>
+  );
+}
+
+const shadow = {
+  shadowColor: '#000',
+  shadowOpacity: 0.25,
+  shadowRadius: 4,
+  shadowOffset: { width: 0, height: 0 },
+  elevation: 3,
+} as const;
+
+const styles = StyleSheet.create({
+  notice: { ...shadow, backgroundColor: colors.main, borderRadius: 9, paddingTop: 15, paddingBottom: 16, paddingHorizontal: 15 },
+  noticeTitle: { fontFamily: fonts.bold, fontSize: 24, paddingRight: 30 },
+  noticeBody: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 22, marginTop: 14, marginLeft: 5 },
+  empty: {
+    height: 120,
+    borderRadius: 9,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.grayMid,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(251,250,250,0.6)',
+  },
+  edit: {
+    position: 'absolute',
+    top: 8,
+    right: 9,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadow,
+  },
+  divider: { height: 1, backgroundColor: colors.gray, opacity: 0.5, marginVertical: 16 },
+  exCard: {
+    ...shadow,
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 147,
+    borderRadius: 9,
+    backgroundColor: colors.white2,
+    paddingHorizontal: 19,
+    marginBottom: 15,
+  },
+  exLeft: { width: 106, gap: 6 },
+  exRound: { fontFamily: fonts.medium, fontSize: 24 },
+  exD: { fontFamily: fonts.bold, fontSize: 36 },
+  exLine: { width: 1, height: 131, backgroundColor: colors.gray, marginHorizontal: 19 },
+  fab: {
+    position: 'absolute',
+    right: 18,
+    width: 71,
+    height: 71,
+    borderRadius: 36,
+    backgroundColor: colors.white2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadow,
+  },
+});

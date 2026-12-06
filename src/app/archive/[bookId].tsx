@@ -16,6 +16,7 @@ import { useScale } from '@/components/Frame';
 import { Paper } from '@/components/Paper';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
+import { penOfBook } from '@/data/clubStore';
 import { bookById, memberById } from '@/data/seed';
 import { useCircleOfBook, useMe, useStore } from '@/data/store';
 import type { Emotion, MemberId } from '@/data/types';
@@ -33,7 +34,8 @@ const dateKey = (d: string) => Number(d.replace(/\D/g, '')) || 0;
  * - 카드를 누르면 게시물 보기(1:8402 = post/[postId])
  */
 export default function ArchiveScreen() {
-  const { bookId } = useLocalSearchParams<{ bookId: string }>();
+  // member: 처음부터 이 멤버의 글만 보기 (마이페이지 '지금까지 읽은 도서'에서는 나)
+  const { bookId, member: memberParam } = useLocalSearchParams<{ bookId: string; member?: string }>();
   const book = bookById(bookId);
   const circle = useCircleOfBook(bookId);
   const me = useMe();
@@ -42,11 +44,20 @@ export default function ArchiveScreen() {
   const insets = useSafeAreaInsets();
 
   const [tab, setTab] = useState<ArchiveTab>('all');
-  const [member, setMember] = useState<MemberId | null>(null);
+  const [member, setMember] = useState<MemberId | null>((memberParam as MemberId) || null);
   const [emotion, setEmotion] = useState<Emotion | null>(null);
   const [sort, setSort] = useState<SortKey>('page');
 
-  const others = useMemo(() => (circle?.memberIds ?? []).filter((id) => id !== me).map(memberById), [circle, me]);
+  // 나(맨 앞) + 다른 멤버. 색은 이 서클에서의 펜 색
+  const others = useMemo(
+    () =>
+      [...(me ? [me] : []), ...(circle?.memberIds ?? []).filter((id) => id !== me)].map((id) => ({
+        ...memberById(id),
+        name: id === me ? '나' : memberById(id).name,
+        color: penOfBook(id, bookId),
+      })),
+    [circle, me, bookId],
+  );
 
   const replyCount = useMemo(() => {
     const c: Record<string, number> = {};

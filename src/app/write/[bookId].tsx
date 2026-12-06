@@ -26,7 +26,8 @@ import { TopBar, TopBarAction } from '@/components/TopBar';
 import { Txt, TxtInput } from '@/components/Txt';
 import { imageSource } from '@/data/assets';
 import { linkLabel, normalizeUrl } from '@/data/links';
-import { bookById, memberById } from '@/data/seed';
+import { penOfBook } from '@/data/clubStore';
+import { bookById } from '@/data/seed';
 import { useMe, useStore } from '@/data/store';
 import type { Emotion, ImageRef, PostType, StickerPlacement } from '@/data/types';
 import { colors, fonts, radius } from '@/theme/tokens';
@@ -102,7 +103,7 @@ export default function WriteScreen() {
   const heading = HEADINGS[type];
   /** 작성 → (감정/항목) → 배치. 질문·링크는 바로 배치 */
   const middleStep: Step | null = type === 'comment' ? 'emotion' : type === 'vote' ? 'options' : null;
-  const myColor = memberById(me).color;
+  const myColor = penOfBook(me, book.id);
 
   /** 사진 고르기. source가 camera면 바로 촬영 */
   const pick = async (source: 'library' | 'camera'): Promise<ImageRef | undefined> => {
@@ -210,6 +211,7 @@ export default function WriteScreen() {
                 type,
                 emotion: emotion ?? undefined,
                 authorId: me,
+                color: myColor,
                 placement,
                 onMove: setPlacement,
               }}
