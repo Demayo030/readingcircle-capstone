@@ -6,25 +6,28 @@ import { useScale } from '@/components/Frame';
 import { Icon } from '@/components/Icon';
 import { notify } from '@/components/notify';
 import { Paper } from '@/components/Paper';
+import { askEndCircle } from '@/components/RoundControls';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
 import { coverImages, images } from '@/data/assets';
 import { circleStatus, useReports } from '@/data/reportStore';
-import { bookHeldBy, circles, hasRead, memberById } from '@/data/seed';
-import { useMe } from '@/data/store';
+import { bookHeldBy, circles, hasRead, lastRound, memberById } from '@/data/seed';
+import { useCircle, useMe } from '@/data/store';
 import type { Book } from '@/data/types';
 import { colors, radius, shadow } from '@/theme/tokens';
 
 /** 서클 화면 — 교환독서 사이클 (독서별 게시판, 103:17878) */
 export default function CircleScreen() {
   const { circleId } = useLocalSearchParams<{ circleId: string }>();
-  const circle = circles.find((c) => c.id === circleId) ?? circles[0];
+  const found = useCircle(circleId);
+  const fallback = useCircle(circles[0].id)!;
+  const circle = found ?? fallback;
   const s = useScale();
   const me = useMe();
   const { reports, endCircle } = useReports();
   const status = circleStatus(reports, circle.id, me);
-  // 마지막 차수·교환일이 지난 서클에서 관리자에게만 보이는 종료 버튼 (103:19961)
-  const canEnd = !!circle.readingDone && status === 'active' && !!me && !!memberById(me).isAdmin;
+  // 마지막 차수(4차)에서 방장(관리자)에게만 보이는 종료 버튼 (103:19961). 홈과 같은 규칙.
+  const canEnd = circle.round >= lastRound(circle) && status === 'active' && !!me && !!memberById(me).isAdmin;
 
   const W = 430 * s;
   const H = 560 * s;
@@ -146,10 +149,7 @@ export default function CircleScreen() {
 
         {canEnd && (
           <Pressable
-            onPress={() => {
-              endCircle(circle.id);
-              router.push(`/report/${circle.id}`);
-            }}
+            onPress={() => askEndCircle(circle, endCircle)}
             style={({ pressed }) => [styles.endButton, { width: 398 * s, height: 56 * s, marginTop: 24 * s }, pressed && { opacity: 0.8 }]}
             accessibilityRole="button"
           >

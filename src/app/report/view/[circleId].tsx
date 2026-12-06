@@ -22,8 +22,8 @@ import {
   topReview,
   worstBookId,
 } from '@/data/reportSummary';
-import { bookById, circles, memberById } from '@/data/seed';
-import { useStore } from '@/data/store';
+import { bookById, memberById } from '@/data/seed';
+import { useCircle, useStore } from '@/data/store';
 import type { Book } from '@/data/types';
 import { colors, fonts } from '@/theme/tokens';
 
@@ -36,7 +36,7 @@ type Open = { kind: 'best' } | { kind: 'worst' } | { kind: 'book'; index: number
  */
 export default function ReportViewScreen() {
   const { circleId } = useLocalSearchParams<{ circleId: string }>();
-  const circle = circles.find((c) => c.id === circleId);
+  const circle = useCircle(circleId);
   const { reports } = useReports();
   const { data } = useStore();
   const s = useScale();

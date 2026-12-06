@@ -13,8 +13,8 @@ import { Txt } from '@/components/Txt';
 import { coverImages, images } from '@/data/assets';
 import { type BookReview, useReports } from '@/data/reportStore';
 import { sampleReports } from '@/data/reportSamples';
-import { bookById, circles, memberById } from '@/data/seed';
-import { useMe, useStore } from '@/data/store';
+import { bookById, memberById } from '@/data/seed';
+import { useCircle, useMe, useStore } from '@/data/store';
 import type { Book } from '@/data/types';
 import { colors, fonts, shadow } from '@/theme/tokens';
 
@@ -28,7 +28,7 @@ const ORDER: Step[] = ['intro', 'best', 'worst', 'reviews', 'reader', 'post', 't
  */
 export default function ReportScreen() {
   const { circleId } = useLocalSearchParams<{ circleId: string }>();
-  const circle = circles.find((c) => c.id === circleId);
+  const circle = useCircle(circleId);
   const me = useMe();
   const { data } = useStore();
   const { submitReport } = useReports();

@@ -6,14 +6,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BookPage } from '@/components/BookPage';
 import { useScale } from '@/components/Frame';
 import { Icon, type IconName } from '@/components/Icon';
-import { notify } from '@/components/notify';
 import { PageSlider } from '@/components/PageSlider';
 import { Paper } from '@/components/Paper';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
-import { bookById, circleOfBook, hasRead } from '@/data/seed';
+import { bookById, hasRead } from '@/data/seed';
 import { useReports } from '@/data/reportStore';
-import { useMe, useStore } from '@/data/store';
+import { useCircleOfBook, useMe, useStore } from '@/data/store';
 import type { PostType } from '@/data/types';
 import { useLatest } from '@/hooks/useLatest';
 import { colors, radius, shadow } from '@/theme/tokens';
@@ -37,7 +36,7 @@ const COVER = 0;
 export default function BoardScreen() {
   const { bookId } = useLocalSearchParams<{ bookId: string }>();
   const book = bookById(bookId);
-  const circle = circleOfBook(bookId);
+  const circle = useCircleOfBook(bookId);
   const me = useMe();
   const { data, setPage } = useStore();
   const s = useScale();
@@ -118,10 +117,6 @@ export default function BoardScreen() {
 
   const openWriter = (type: PostType) => {
     setMenuOpen(false);
-    if (type === 'question' || type === 'link') {
-      notify(`${type === 'question' ? '질문' : '링크'} 작성은 다음 단계에서 추가돼요. 지금은 댓글·투표를 작성할 수 있어요.`);
-      return;
-    }
     router.push({ pathname: '/write/[bookId]', params: { bookId, type, page: page > 0 ? String(page) : '' } });
   };
 

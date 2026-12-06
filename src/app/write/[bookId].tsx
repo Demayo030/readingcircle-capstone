@@ -24,20 +24,28 @@ import { EMOTIONS, FaceSticker } from '@/components/Sticker';
 import { TopBar, TopBarAction } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
 import { imageSource, photoImages, samplePhotoKeys } from '@/data/assets';
+import { linkLabel, normalizeUrl } from '@/data/links';
 import { bookById, memberById } from '@/data/seed';
 import { useMe, useStore } from '@/data/store';
-import type { Emotion, ImageRef, StickerPlacement } from '@/data/types';
+import type { Emotion, ImageRef, PostType, StickerPlacement } from '@/data/types';
 import { colors, fonts, radius } from '@/theme/tokens';
 
-type WriteType = 'comment' | 'vote';
 type Step = 'form' | 'emotion' | 'options' | 'place';
 
 const noOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
 
-/** 게시물 작성: 댓글(1:4420→1:4504→1:6408) · 투표(1:5047→1:4744→1:6005) */
+const HEADINGS: Record<PostType, string> = { comment: '댓글 작성', question: '질문 작성', vote: '투표 작성', link: '링크 작성' };
+
+/**
+ * 게시물 작성
+ * - 댓글: 작성 → 감정 선택 → 배치 (1:4420→1:4504→1:6408)
+ * - 질문: 작성 → 배치 (1:5325→1:5237→1:6275)
+ * - 투표: 작성 → 항목 → 배치 (1:5047→1:4744→1:6005)
+ * - 링크: 작성(링크 입력, 이미지는 선택) → 배치 (1:7006→1:5145→1:6140)
+ */
 export default function WriteScreen() {
   const params = useLocalSearchParams<{ bookId: string; type?: string; page?: string }>();
-  const type: WriteType = params.type === 'vote' ? 'vote' : 'comment';
+  const type: PostType = (['comment', 'question', 'vote', 'link'] as const).find((t) => t === params.type) ?? 'comment';
   const book = bookById(params.bookId);
   const me = useMe();
   const { data, addPost } = useStore();
@@ -54,6 +62,7 @@ export default function WriteScreen() {
   const [sheetFor, setSheetFor] = useState<'body' | 'comment' | null>(null);
   const [emotion, setEmotion] = useState<Emotion | null>(null);
   const [options, setOptions] = useState(['', '']);
+  const [linkUrl, setLinkUrl] = useState('');
   // 기본은 수평(0°). 배치 화면에서 꼭짓점을 돌려 각도를 바꾼다.
   const [placement, setPlacement] = useState<StickerPlacement>({ x: 0.5, y: 0.5, rotate: 0 });
   const [area, setArea] = useState({ w: 0, h: 0 });
@@ -61,7 +70,15 @@ export default function WriteScreen() {
   const pageNo = Number(page);
   // 책의 총 쪽수는 모르므로 1쪽 이상이면 받는다
   const pageValid = Number.isInteger(pageNo) && pageNo >= 1 && pageNo <= 9999;
-  const formValid = pageValid && title.trim().length > 0 && body.trim().length > 0 && !!image;
+  // 본문 이미지는 링크 게시물만 선택, 나머지는 필수
+  const imageRequired = type !== 'link';
+  const normalizedLink = type === 'link' ? normalizeUrl(linkUrl) : null;
+  const formValid =
+    pageValid &&
+    title.trim().length > 0 &&
+    body.trim().length > 0 &&
+    (!imageRequired || !!image) &&
+    (type !== 'link' || !!normalizedLink);
   const optionsValid = options.filter((o) => o.trim()).length >= 2;
 
   const pagePosts = useMemo(
@@ -78,7 +95,9 @@ export default function WriteScreen() {
     );
   }
 
-  const heading = type === 'comment' ? '댓글 작성' : '투표 작성';
+  const heading = HEADINGS[type];
+  /** 작성 → (감정/항목) → 배치. 질문·링크는 바로 배치 */
+  const middleStep: Step | null = type === 'comment' ? 'emotion' : type === 'vote' ? 'options' : null;
   const myColor = memberById(me).color;
 
   /** 사진 고르기. source가 camera면 바로 촬영 */
@@ -117,7 +136,11 @@ export default function WriteScreen() {
         notify('페이지 번호를 1 이상의 숫자로 입력해주세요.');
         return;
       }
-      setStep(type === 'comment' ? 'emotion' : 'options');
+      if (type === 'link' && !normalizedLink) {
+        notify('링크 주소를 확인해주세요. (예: https://youtu.be/...)');
+        return;
+      }
+      setStep(middleStep ?? 'place');
     } else if (step === 'emotion' || step === 'options') {
       setStep('place');
     } else {
@@ -129,6 +152,7 @@ export default function WriteScreen() {
         body: body.trim(),
         image,
         commentImage,
+        link: type === 'link' && normalizedLink ? { url: normalizedLink, title: linkLabel(normalizedLink) } : undefined,
         emotion: type === 'comment' ? emotion ?? 'fun' : undefined,
         options:
           type === 'vote'
@@ -144,7 +168,7 @@ export default function WriteScreen() {
   };
 
   const goBack = () => {
-    if (step === 'place') setStep(type === 'comment' ? 'emotion' : 'options');
+    if (step === 'place') setStep(middleStep ?? 'form');
     else if (step === 'emotion' || step === 'options') setStep('form');
     else router.back();
   };
@@ -246,7 +270,7 @@ export default function WriteScreen() {
                   </View>
                   <Txt style={styles.uploadText} color={colors.gray}>
                     {'책 속 문장이나 멤버들의 댓글을\n업로드해주세요.'}
-                    <Txt style={styles.uploadText} color="#E0393E">{' *'}</Txt>
+                    {imageRequired && <Txt style={styles.uploadText} color="#E0393E">{' *'}</Txt>}
                   </Txt>
                 </Pressable>
                 <View style={styles.samples}>
@@ -260,6 +284,30 @@ export default function WriteScreen() {
                   ))}
                 </View>
               </>
+            )}
+
+            {type === 'link' && (
+              <View style={styles.linkField}>
+                <Icon name="attachment" size={22} color={colors.gray} />
+                <View style={{ flex: 1 }}>
+                  <Field
+                    value={linkUrl}
+                    onChangeText={setLinkUrl}
+                    placeholder="링크를 입력해주세요."
+                    keyboardType="url"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    style={styles.linkInput}
+                    required={linkUrl === ''}
+                    numberOfLines={1}
+                  />
+                </View>
+              </View>
+            )}
+            {type === 'link' && linkUrl !== '' && !normalizedLink && (
+              <Txt variant="caption" color="#E0393E" style={{ marginTop: 6 }}>
+                올바른 링크 주소가 아니에요.
+              </Txt>
             )}
 
             <Field
@@ -440,6 +488,17 @@ const styles = StyleSheet.create({
     borderWidth: 0.5,
     borderColor: colors.grayMid,
   },
+  linkField: {
+    marginTop: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#EAEAEA',
+    borderRadius: radius.photo,
+    paddingHorizontal: 16,
+    minHeight: 52,
+  },
+  linkInput: { fontFamily: fonts.medium, fontSize: 15, color: '#000', paddingVertical: 14, minWidth: 220 },
   bodyInput: {
     marginTop: 22,
     fontFamily: fonts.medium,

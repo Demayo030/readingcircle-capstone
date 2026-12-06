@@ -91,4 +91,6 @@ export interface AppData {
   replies: Reply[];
   /** 책별로 마지막에 본 페이지 */
   pageByBook: Record<string, number>;
+  /** 서클별 현재 교환 차수 (홈의 '다음 회차로 넘기기'로 바뀜). 없으면 seed의 값 */
+  roundByCircle?: Record<string, number>;
 }

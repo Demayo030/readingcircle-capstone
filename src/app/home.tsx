@@ -1,30 +1,35 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Carousel } from '@/components/Carousel';
+import { CompletedSheet } from '@/components/CompletedSheet';
 import { useFrame, useScale } from '@/components/Frame';
 import { Icon } from '@/components/Icon';
 import { notify } from '@/components/notify';
 import { Paper } from '@/components/Paper';
 import { ArrivalPopup } from '@/components/ReportView';
+import { RoundControls } from '@/components/RoundControls';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
 import { coverImages, images } from '@/data/assets';
 import { circleStatus, reportReady, useReports } from '@/data/reportStore';
-import { bookById, circles, memberById } from '@/data/seed';
-import { useMe, useStore } from '@/data/store';
+import { bookById, memberById } from '@/data/seed';
+import { useCircles, useMe, useStore } from '@/data/store';
 import type { Circle } from '@/data/types';
-import { colors, radius, shadow } from '@/theme/tokens';
+import { colors, shadow } from '@/theme/tokens';
 
 /** 홈 (전원도서설정완료_홈, 15:15693) */
 export default function Home() {
   const sw = useScale();
   const insets = useSafeAreaInsets();
   const { height } = useFrame();
-  // 세로가 짧은 폰에서도 표지·멤버 색상이 하단 시트 위에 다 보이도록 세로 기준으로도 맞춘다
-  const s = Math.min(sw, (height - insets.top - insets.bottom - 60 - 92 - 24) / 717);
+  // 세로가 짧은 폰에서도 표지·멤버 색상·회차 버튼이 하단 시트 위에 다 보이도록 세로 기준으로도 맞춘다
+  // 고정 높이: 상단바 60 + 하단 시트 92 + 회차 버튼 영역 140 + 여유 24
+  const s = Math.min(sw, (height - insets.top - insets.bottom - 60 - 92 - 140 - 24) / 701);
+  const circles = useCircles();
+  const [sheetOpen, setSheetOpen] = useState(false);
   const me = useMe();
   const { logout } = useStore();
   const { reports, markSeen } = useReports();
@@ -87,19 +92,16 @@ export default function Home() {
             renderItem={(c) => <CircleCard circle={c} s={s} alert={circleStatus(reports, c.id, me) === 'needsReport'} />}
           />
         </View>
+
+        {/* 지금 가운데 있는 서클의 회차 버튼: 다음 회차로 / (4차, 방장) 교환독서 종료하기 */}
+        {visible[Math.min(index, visible.length - 1)] && (
+          <View style={{ marginTop: 16 * s, alignItems: 'center' }}>
+            <RoundControls circle={visible[Math.min(index, visible.length - 1)]} s={s} />
+          </View>
+        )}
       </ScrollView>
 
-      <Pressable
-        onPress={() => router.push('/completed')}
-        style={[styles.sheet, { paddingBottom: insets.bottom + 22, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet }]}
-        accessibilityRole="button"
-        accessibilityLabel="완료된 교환독서 확인"
-      >
-        <Icon name="chevron-up" size={16} color={colors.white} />
-        <Txt variant="caption" color={colors.white} style={styles.sheetText}>
-          {'스와이프하여\n완료된 교환독서 확인'}
-        </Txt>
-      </Pressable>
+      <CompletedSheet open={sheetOpen} onOpenChange={setSheetOpen} />
 
       {arrived && me && (
         <ArrivalPopup
@@ -107,7 +109,7 @@ export default function Home() {
           onClose={() => markSeen(arrived.id, me)}
           onConfirm={() => {
             markSeen(arrived.id, me);
-            router.push('/completed');
+            setSheetOpen(true);
           }}
         />
       )}
@@ -191,15 +193,4 @@ const styles = StyleSheet.create({
   },
   dots: { flexDirection: 'row' },
   alertDot: { position: 'absolute', backgroundColor: '#E5484D', borderWidth: 2, borderColor: colors.white2 },
-  sheet: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    alignItems: 'center',
-    paddingTop: 10,
-    backgroundColor: colors.main,
-    ...Platform.select({ default: { shadowColor: '#000', shadowOpacity: 0.07, shadowRadius: 4, shadowOffset: { width: 0, height: -4 } } }),
-  },
-  sheetText: { textAlign: 'center', marginTop: 2, lineHeight: 17 },
 });

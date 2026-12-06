@@ -43,6 +43,9 @@ export const circles: Circle[] = [
   testCircle,
 ];
 
+/** 마지막 교환 차수 = 멤버(책) 수 */
+export const lastRound = (circle: Circle) => circle.memberIds.length;
+
 /** 이번 차수에 이 멤버가 들고 있는 책 */
 export const bookHeldBy = (circle: Circle, memberId: MemberId) =>
   books.find((b) => circle.bookIds.includes(b.id) && b.holders[circle.round - 1] === memberId);
@@ -200,5 +203,6 @@ export function createSeedData(): AppData {
     posts: [...posts, ...archivePosts, ...test.posts].map((p) => ({ ...p, options: p.options?.map((o) => ({ ...o, voterIds: [...o.voterIds] })) })),
     replies: [...replies, ...archiveReplies, ...test.replies],
     pageByBook: {},
+    roundByCircle: {},
   };
 }

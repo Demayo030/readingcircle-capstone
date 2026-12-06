@@ -16,8 +16,8 @@ import { useScale } from '@/components/Frame';
 import { Paper } from '@/components/Paper';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
-import { bookById, circleOfBook, memberById } from '@/data/seed';
-import { useMe, useStore } from '@/data/store';
+import { bookById, memberById } from '@/data/seed';
+import { useCircleOfBook, useMe, useStore } from '@/data/store';
 import type { Emotion, MemberId } from '@/data/types';
 import { colors } from '@/theme/tokens';
 
@@ -35,7 +35,7 @@ const dateKey = (d: string) => Number(d.replace(/\D/g, '')) || 0;
 export default function ArchiveScreen() {
   const { bookId } = useLocalSearchParams<{ bookId: string }>();
   const book = bookById(bookId);
-  const circle = circleOfBook(bookId);
+  const circle = useCircleOfBook(bookId);
   const me = useMe();
   const { data } = useStore();
   const s = useScale();

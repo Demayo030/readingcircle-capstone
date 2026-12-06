@@ -9,9 +9,10 @@ import { FaceSticker } from '@/components/Sticker';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
 import { imageSource } from '@/data/assets';
+import { youtubeId } from '@/data/links';
 import { useReports } from '@/data/reportStore';
-import { circleOfBook, memberById } from '@/data/seed';
-import { useMe, useStore } from '@/data/store';
+import { memberById } from '@/data/seed';
+import { useCircleOfBook, useMe, useStore } from '@/data/store';
 import type { Post } from '@/data/types';
 import { colors, radius } from '@/theme/tokens';
 
@@ -24,7 +25,8 @@ export default function PostScreen() {
   const post = data.posts.find((p) => p.id === postId);
   // 종료된 교환독서(아카이브룸)의 게시물은 읽기 전용
   const { reports } = useReports();
-  const archived = !!post && !!reports[circleOfBook(post.bookId)?.id ?? ''];
+  const postCircle = useCircleOfBook(post?.bookId);
+  const archived = !!post && !!reports[postCircle?.id ?? ''];
 
   if (!post) {
     return (
@@ -66,7 +68,7 @@ export default function PostScreen() {
                 <PostPhoto source={imageSource(post.commentImage)} height={252} />
               </View>
             )}
-            {post.type === 'link' && post.link && <LinkCard post={post} />}
+            {post.type === 'link' && post.link && youtubeId(post.link.url) && <LinkCard post={post} />}
             {post.type === 'vote' && <VoteCard post={post} me={me} onVote={(o) => vote(post.id, o)} />}
             <Txt variant="body">{post.body}</Txt>
             {post.type === 'link' && post.link && (
@@ -91,11 +93,6 @@ export default function PostScreen() {
       </KeyboardAvoidingView>
     </Paper>
   );
-}
-
-function youtubeId(url: string) {
-  const m = url.match(/(?:youtu\.be\/|v=)([\w-]{6,})/);
-  return m?.[1];
 }
 
 /** 링크 게시물의 영상 미리보기 */
