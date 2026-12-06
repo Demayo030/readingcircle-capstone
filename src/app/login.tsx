@@ -5,16 +5,22 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Paper } from '@/components/Paper';
 import { Txt } from '@/components/Txt';
 import { members } from '@/data/seed';
+import { useReports } from '@/data/reportStore';
 import { useStore } from '@/data/store';
 import { colors, radius } from '@/theme/tokens';
 
 /** 시연용 간단 로그인: 멤버를 골라서 들어간다 (정식 로그인 화면은 2차 범위) */
 export default function Login() {
-  const { login, resetDemo } = useStore();
+  const { login, resetDemo: resetPosts } = useStore();
+  const { resetReports } = useReports();
+  const resetDemo = () => {
+    resetPosts();
+    resetReports();
+  };
   const insets = useSafeAreaInsets();
 
   const confirmReset = () => {
-    const msg = '작성한 게시물·답글·투표를 지우고 예시 데이터로 되돌릴까요?';
+    const msg = '작성한 게시물·답글·투표·리포트를 지우고 예시 데이터로 되돌릴까요?';
     if (Platform.OS === 'web') {
       if (window.confirm(msg)) resetDemo();
       return;

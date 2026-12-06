@@ -1,18 +1,22 @@
 import { router } from 'expo-router';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CompletedSheet } from '@/components/CompletedSheet';
+import { Carousel } from '@/components/Carousel';
 import { useFrame, useScale } from '@/components/Frame';
 import { Icon } from '@/components/Icon';
 import { notify } from '@/components/notify';
 import { Paper } from '@/components/Paper';
+import { ArrivalPopup } from '@/components/ReportView';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
 import { coverImages, images } from '@/data/assets';
+import { circleStatus, reportReady, useReports } from '@/data/reportStore';
 import { bookById, circles, memberById } from '@/data/seed';
 import { useMe, useStore } from '@/data/store';
-import { colors, shadow } from '@/theme/tokens';
+import type { Circle } from '@/data/types';
+import { colors, radius, shadow } from '@/theme/tokens';
 
 /** 홈 (전원도서설정완료_홈, 15:15693) */
 export default function Home() {
@@ -23,11 +27,16 @@ export default function Home() {
   const s = Math.min(sw, (height - insets.top - insets.bottom - 60 - 92 - 24) / 717);
   const me = useMe();
   const { logout } = useStore();
-  const circle = circles[0];
+  const { reports, markSeen } = useReports();
+  // 리포트가 도착했는데 아직 팝업을 안 본 서클 (리포트확인1)
+  const arrived = circles.find((c) => me && reportReady(reports[c.id], c.memberIds) && !reports[c.id]?.seen?.includes(me));
+  const { width } = useFrame();
+  // 리포트까지 제출한 서클은 홈에서 빠지고 완료된 교환독서로 간다
+  const visible = circles.filter((c) => circleStatus(reports, c.id, me) !== 'submitted');
 
   const coverW = 316 * s;
-  const coverH = 438 * s;
-  const mini = { w: 57 * s, h: 80 * s };
+  const gap = 37 * s;
+  const [index, setIndex] = useState(0);
 
   return (
     <Paper>
@@ -62,61 +71,108 @@ export default function Home() {
           </View>
         </View>
 
-        <Pressable
-          onPress={() => router.push(`/circle/${circle.id}`)}
-          style={({ pressed }) => [styles.coverWrap, { marginTop: 68 * s }, pressed && { opacity: 0.9 }]}
-          accessibilityRole="button"
-          accessibilityLabel={`${circle.name} 서클 열기`}
-        >
-          <View style={[shadow.cover, { width: coverW, height: coverH, backgroundColor: '#fff' }]}>
-            <Image source={images.circleCover} style={{ width: coverW, height: coverH }} resizeMode="cover" />
-            <View
-              style={[
-                styles.miniCard,
-                { left: 197 * s, top: 335 * s, width: 111 * s, height: 94 * s, borderRadius: 8 * s },
-              ]}
-            >
-              {circle.bookIds.map((id, i) => {
-                const b = bookById(id)!;
-                return (
-                  <Image
-                    key={id}
-                    source={coverImages[b.cover]}
-                    style={[
-                      styles.miniCover,
-                      { width: mini.w, height: mini.h, left: (9 + (3 - i) * 12) * s, top: 7 * s },
-                    ]}
-                  />
-                );
-              })}
-            </View>
-          </View>
-
-          <Txt variant="title" color={colors.ink} style={{ marginTop: 31 * s }}>
-            {circle.name}
-          </Txt>
-          <Txt variant="light15" color={colors.ink} style={{ marginTop: 6 }}>
-            {circle.date}
-          </Txt>
-          <View style={[styles.dots, { marginTop: 12 * s }]}>
-            {circle.memberIds.map((id, i) => (
-              <View
-                key={id}
-                style={{
-                  width: 34 * s,
-                  height: 34 * s,
-                  borderRadius: 17 * s,
-                  backgroundColor: memberById(id).color,
-                  marginLeft: i === 0 ? 0 : -10.3 * s,
-                }}
-              />
-            ))}
-          </View>
-        </Pressable>
+        {/* 진행 중인 교환독서가 여러 개면 옆으로 넘긴다 (손을 떼면 가운데에 딱 멈춤) */}
+        <View style={{ marginTop: 58 * s }}>
+          <Carousel
+            items={visible}
+            index={Math.min(index, Math.max(0, visible.length - 1))}
+            onIndex={setIndex}
+            width={width}
+            itemWidth={coverW}
+            gap={gap}
+            onPressActive={(c) => router.push(circleStatus(reports, c.id, me) === 'needsReport' ? `/report/${c.id}` : `/circle/${c.id}`)}
+            itemLabel={(c) =>
+              `${c.name} 서클 열기${circleStatus(reports, c.id, me) === 'needsReport' ? ', 교환독서가 종료되어 리포트 작성이 필요해요' : ''}`
+            }
+            renderItem={(c) => <CircleCard circle={c} s={s} alert={circleStatus(reports, c.id, me) === 'needsReport'} />}
+          />
+        </View>
       </ScrollView>
 
-      <CompletedSheet />
+      <Pressable
+        onPress={() => router.push('/completed')}
+        style={[styles.sheet, { paddingBottom: insets.bottom + 22, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet }]}
+        accessibilityRole="button"
+        accessibilityLabel="완료된 교환독서 확인"
+      >
+        <Icon name="chevron-up" size={16} color={colors.white} />
+        <Txt variant="caption" color={colors.white} style={styles.sheetText}>
+          {'스와이프하여\n완료된 교환독서 확인'}
+        </Txt>
+      </Pressable>
+
+      {arrived && me && (
+        <ArrivalPopup
+          circle={arrived}
+          onClose={() => markSeen(arrived.id, me)}
+          onConfirm={() => {
+            markSeen(arrived.id, me);
+            router.push('/completed');
+          }}
+        />
+      )}
     </Paper>
+  );
+}
+
+/** 홈의 서클 표지 한 장. 교환독서가 종료돼 리포트를 써야 하면 오른쪽 위에 빨간 원 */
+function CircleCard({ circle, s, alert }: { circle: Circle; s: number; alert: boolean }) {
+  const coverW = 316 * s;
+  const coverH = 438 * s;
+  const mini = { w: 57 * s, h: 80 * s };
+  const dot = 18 * s;
+  return (
+    <View style={[styles.coverWrap, { width: coverW }]}>
+      <View style={[shadow.cover, { width: coverW, height: coverH, backgroundColor: '#fff' }]}>
+        <Image source={images.circleCover} style={{ width: coverW, height: coverH }} resizeMode="cover" />
+        <View
+          style={[
+            styles.miniCard,
+            { left: 197 * s, top: 335 * s, width: 111 * s, height: 94 * s, borderRadius: 8 * s },
+          ]}
+        >
+          {circle.bookIds.map((id, i) => {
+            const b = bookById(id)!;
+            return (
+              <Image
+                key={id}
+                source={coverImages[b.cover]}
+                style={[
+                  styles.miniCover,
+                  { width: mini.w, height: mini.h, left: (9 + (3 - i) * 12) * s, top: 7 * s },
+                ]}
+              />
+            );
+          })}
+        </View>
+        {alert && (
+          <View
+            style={[styles.alertDot, { width: dot, height: dot, borderRadius: dot / 2, top: -dot / 3, right: -dot / 3 }]}
+          />
+        )}
+      </View>
+
+      <Txt variant="title" color={colors.ink} style={{ marginTop: 31 * s }}>
+        {circle.name}
+      </Txt>
+      <Txt variant="light15" color={colors.ink} style={{ marginTop: 6 }}>
+        {circle.date}
+      </Txt>
+      <View style={[styles.dots, { marginTop: 12 * s }]}>
+        {circle.memberIds.map((id, i) => (
+          <View
+            key={id}
+            style={{
+              width: 34 * s,
+              height: 34 * s,
+              borderRadius: 17 * s,
+              backgroundColor: memberById(id).color,
+              marginLeft: i === 0 ? 0 : -10.3 * s,
+            }}
+          />
+        ))}
+      </View>
+    </View>
   );
 }
 
@@ -134,4 +190,16 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 1, height: 0 },
   },
   dots: { flexDirection: 'row' },
+  alertDot: { position: 'absolute', backgroundColor: '#E5484D', borderWidth: 2, borderColor: colors.white2 },
+  sheet: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    paddingTop: 10,
+    backgroundColor: colors.main,
+    ...Platform.select({ default: { shadowColor: '#000', shadowOpacity: 0.07, shadowRadius: 4, shadowOffset: { width: 0, height: -4 } } }),
+  },
+  sheetText: { textAlign: 'center', marginTop: 2, lineHeight: 17 },
 });

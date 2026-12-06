@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppFrame } from '@/components/Frame';
+import { ReportProvider } from '@/data/reportStore';
 import { StoreProvider, useStore } from '@/data/store';
 import { colors, fonts } from '@/theme/tokens';
 
@@ -24,10 +25,12 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StoreProvider>
-        <AppFrame>
-          <StatusBar style="dark" />
-          <Gate />
-        </AppFrame>
+        <ReportProvider>
+          <AppFrame>
+            <StatusBar style="dark" />
+            <Gate />
+          </AppFrame>
+        </ReportProvider>
       </StoreProvider>
     </SafeAreaProvider>
   );

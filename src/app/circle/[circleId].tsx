@@ -9,6 +9,7 @@ import { Paper } from '@/components/Paper';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
 import { coverImages, images } from '@/data/assets';
+import { circleStatus, useReports } from '@/data/reportStore';
 import { bookHeldBy, circles, hasRead, memberById } from '@/data/seed';
 import { useMe } from '@/data/store';
 import type { Book } from '@/data/types';
@@ -20,6 +21,10 @@ export default function CircleScreen() {
   const circle = circles.find((c) => c.id === circleId) ?? circles[0];
   const s = useScale();
   const me = useMe();
+  const { reports, endCircle } = useReports();
+  const status = circleStatus(reports, circle.id, me);
+  // 마지막 차수·교환일이 지난 서클에서 관리자에게만 보이는 종료 버튼 (103:19961)
+  const canEnd = !!circle.readingDone && status === 'active' && !!me && !!memberById(me).isAdmin;
 
   const W = 430 * s;
   const H = 560 * s;
@@ -138,6 +143,32 @@ export default function CircleScreen() {
             })}
           </Svg>
         </View>
+
+        {canEnd && (
+          <Pressable
+            onPress={() => {
+              endCircle(circle.id);
+              router.push(`/report/${circle.id}`);
+            }}
+            style={({ pressed }) => [styles.endButton, { width: 398 * s, height: 56 * s, marginTop: 24 * s }, pressed && { opacity: 0.8 }]}
+            accessibilityRole="button"
+          >
+            <Txt variant="bodyBold" color="#C0392B">
+              교환독서 종료하기
+            </Txt>
+          </Pressable>
+        )}
+        {status === 'needsReport' && (
+          <Pressable
+            onPress={() => router.push(`/report/${circle.id}`)}
+            style={({ pressed }) => [styles.endButton, { width: 398 * s, height: 56 * s, marginTop: 24 * s }, pressed && { opacity: 0.8 }]}
+            accessibilityRole="button"
+          >
+            <Txt variant="bodyBold" color={colors.main}>
+              리포트 작성하기
+            </Txt>
+          </Pressable>
+        )}
       </View>
     </Paper>
   );
@@ -148,5 +179,13 @@ const styles = StyleSheet.create({
   roundRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 0 },
   dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: colors.grayMid },
   bookSlot: { position: 'absolute', alignItems: 'center' },
+  endButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.grayMid,
+    backgroundColor: colors.white2,
+  },
   chip: { height: 26, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
 });
