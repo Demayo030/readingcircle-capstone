@@ -5,8 +5,9 @@ import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Paper } from '@/components/Paper';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
-import { images } from '@/data/assets';
-import { useStore, today } from '@/data/store';
+import { circleArt, images } from '@/data/assets';
+import { useCircles, useStore, today } from '@/data/store';
+import { nameIn } from '@/data/clubStore';
 import { circleOfBook } from '@/data/seed';
 import type { PostType } from '@/data/types';
 import { colors } from '@/theme/tokens';
@@ -60,6 +61,8 @@ export default function Notifications() {
   const { data } = useStore();
   const me = data.currentUserId;
   const list: Noti[] = [];
+  // 서클 초대장 (아직 참여 전)
+  const invites = useCircles().filter((c) => !!me && c.pendingIds?.includes(me));
 
   if (me) {
     const myCircleBooks = (bookId: string) => circleOfBook(bookId)?.memberIds.includes(me);
@@ -87,7 +90,30 @@ export default function Notifications() {
     <Paper>
       <TopBar title="도착한 알림" />
       <ScrollView contentContainerStyle={{ paddingTop: 12, paddingBottom: 40 }}>
-        {list.length === 0 && (
+        {invites.length > 0 && (
+          <Txt variant="body" color={colors.gray} style={styles.group}>
+            초대
+          </Txt>
+        )}
+        {invites.map((c) => (
+          <Pressable
+            key={`inv-${c.id}`}
+            onPress={() => router.push({ pathname: '/home', params: { invite: c.id } })}
+            style={({ pressed }) => [styles.item, styles.latest, pressed && { opacity: 0.7 }]}
+            accessibilityRole="button"
+          >
+            <Image source={circleArt(c)} style={styles.thumb} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <Txt variant="body" color={colors.black}>
+                서클 초대장이 도착했어요.
+              </Txt>
+              <Txt variant="body" color={colors.gray} numberOfLines={1}>
+                {`${c.adminId ? nameIn(c.adminId, c.id) : ''}님이 ‘${c.name}' 서클에 초대했어요`}
+              </Txt>
+            </View>
+          </Pressable>
+        ))}
+        {list.length === 0 && invites.length === 0 && (
           <Txt variant="body" color={colors.gray} style={{ textAlign: 'center', marginTop: 80 }}>
             아직 도착한 알림이 없어요.
           </Txt>
@@ -105,7 +131,7 @@ export default function Notifications() {
               )}
               <Pressable
                 onPress={() => router.push(`/post/${n.postId}`)}
-                style={({ pressed }) => [styles.item, i === 0 && styles.latest, pressed && { opacity: 0.7 }]}
+                style={({ pressed }) => [styles.item, i === 0 && invites.length === 0 && styles.latest, pressed && { opacity: 0.7 }]}
                 accessibilityRole="button"
               >
                 <Image source={images.circleCover} style={styles.thumb} />

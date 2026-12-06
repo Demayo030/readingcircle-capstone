@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Carousel } from '@/components/Carousel';
 import { Avatar } from '@/components/AuthParts';
 import { CompletedSheet } from '@/components/CompletedSheet';
+import { InvitePopup } from '@/components/InvitePopup';
 import { useFrame, useScale } from '@/components/Frame';
 import { Icon } from '@/components/Icon';
 import { Paper } from '@/components/Paper';
@@ -14,7 +15,7 @@ import { TOP_BAR_HEIGHT, TopBar } from '@/components/TopBar';
 import { Tutorial } from '@/components/Tutorial';
 import { Txt } from '@/components/Txt';
 import { circleArt, coverImages } from '@/data/assets';
-import { penColor } from '@/data/clubStore';
+import { penColor, useClub } from '@/data/clubStore';
 import { useAuth } from '@/data/authStore';
 import { circleStatus, reportReady, useReports } from '@/data/reportStore';
 import { bookById } from '@/data/seed';
@@ -42,14 +43,24 @@ export default function Home() {
   const arrived = circles.find((c) => me && reportReady(reports[c.id], c.memberIds) && !reports[c.id]?.seen?.includes(me));
   const { width } = useFrame();
   // 리포트까지 제출한 서클은 홈에서 빠지고 완료된 교환독서로 간다
-  const visible = circles.filter((c) => !!me && c.memberIds.includes(me) && circleStatus(reports, c.id, me) !== 'submitted');
+  const visible = circles.filter(
+    (c) => !!me && c.memberIds.includes(me) && !c.pendingIds?.includes(me) && circleStatus(reports, c.id, me) !== 'submitted',
+  );
+  // 초대받았지만 아직 참여하지 않은 서클: 홈에 처음 들어올 때 초대 팝업 (서클참여하기_팝업 15:12330)
+  const { inviteSeen, seeInvite } = useClub();
+  const { invite: inviteParam } = useLocalSearchParams<{ invite?: string }>();
+  const invites = circles.filter((c) => !!me && c.pendingIds?.includes(me));
+  const [closedInvite, setClosedInvite] = useState<string | null>(null);
+  const inviteCircle =
+    invites.find((c) => c.id === inviteParam && closedInvite !== c.id) ??
+    invites.find((c) => !!me && !inviteSeen[c.id]?.includes(me) && closedInvite !== c.id);
 
   const coverW = 316 * s;
   const gap = 37 * s;
   const [index, setIndex] = useState(0);
 
   // 새 서클을 만들고 돌아오면 '새 서클이 생성되었습니다.' (새서클생성완료 104:10363)
-  const { created } = useLocalSearchParams<{ created?: string }>();
+  const { created, joined } = useLocalSearchParams<{ created?: string; joined?: string }>();
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
     if (!created) return;
@@ -62,6 +73,19 @@ export default function Home() {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [created]);
+  // 초대받은 서클에 참여하고 돌아오면 '서클에 참여했습니다' (서클참여완료 15:13917)
+  useEffect(() => {
+    if (!joined) return;
+    const c = circles.find((x) => x.id === joined);
+    const t = setTimeout(() => {
+      const i = visible.findIndex((x) => x.id === joined);
+      if (i >= 0) setIndex(i);
+      setToast(`‘${c?.name ?? ''}' 서클에 참여했습니다.`);
+    }, 0);
+    router.setParams({ joined: undefined });
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [joined]);
   // 토스트는 1초만 보이고 사라진다
   useEffect(() => {
     if (!toast) return;
@@ -149,6 +173,16 @@ export default function Home() {
         </View>
       )}
       <CompletedSheet open={sheetOpen} onOpenChange={setSheetOpen} />
+      {inviteCircle && me && !auth.tutorialPending && (
+        <InvitePopup
+          circle={inviteCircle}
+          onClose={() => {
+            seeInvite(inviteCircle.id, me);
+            setClosedInvite(inviteCircle.id);
+            if (inviteParam) router.setParams({ invite: undefined });
+          }}
+        />
+      )}
 
       {arrived && me && (
         <ArrivalPopup

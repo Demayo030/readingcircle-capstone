@@ -287,6 +287,7 @@ export function ReportSheet({
   book,
   onClose,
   s,
+  width,
   children,
 }: {
   color: string;
@@ -294,10 +295,13 @@ export function ReportSheet({
   book?: Book;
   onClose: () => void;
   s: number;
+  /** 기본 398 (책리포트 넘기기에서는 양옆 책이 보이도록 좁게) */
+  width?: number;
   children: ReactNode;
 }) {
+  const w = width ?? 398 * s;
   return (
-    <View style={[styles.sheet, { width: 398 * s }]}>
+    <View style={[styles.sheet, { width: w }]}>
       <View style={[styles.sheetHead, { backgroundColor: color }]}>
         <View style={{ flex: 1, gap: 4 }}>
           {label && (
@@ -320,7 +324,7 @@ export function ReportSheet({
         {book && (
           <Image
             source={coverImages[book.cover]}
-            style={[styles.sheetCover, shadow.cover, { width: 118 * s, height: 172 * s, left: (398 * s - 118 * s) / 2 }]}
+            style={[styles.sheetCover, shadow.cover, { width: 118 * s, height: 172 * s, left: (w - 118 * s) / 2 }]}
             resizeMode="cover"
           />
         )}

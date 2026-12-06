@@ -16,7 +16,8 @@ import { circleArt, coverImages } from '@/data/assets';
 import { isCircleAdmin, nameIn, penColor, useClub } from '@/data/clubStore';
 import { useReports } from '@/data/reportStore';
 import { bookHeldBy, circles, hasRead, lastRound, memberById } from '@/data/seed';
-import { useCircle, useMe } from '@/data/store';
+import { useChat } from '@/data/chatStore';
+import { useCircle, useMe, useStore } from '@/data/store';
 import type { Book } from '@/data/types';
 import { colors, fonts } from '@/theme/tokens';
 
@@ -38,8 +39,11 @@ export default function CircleScreen() {
   const { removeCircle, joinAll } = useClub();
   const admin = isCircleAdmin(circle, me);
   const { reports } = useReports();
+  const { setRound } = useStore();
+  const { addSystem } = useChat();
   // 마지막 교환까지 끝났는데 아직 종료하지 않은 서클(독서팟)에 들어오면 '교환 완료' 팝업 (89:14100)
-  const waitingEnd = !!circle.readingDone && !reports[circle.id];
+  const archived = !!reports[circle.id];
+  const waitingEnd = !!circle.readingDone && !archived;
   useEffect(() => {
     if (!waitingEnd) return;
     const t = setTimeout(
@@ -47,9 +51,23 @@ export default function CircleScreen() {
         showDialog({
           title: `${lastRound(circle)}차 교환이 완료되었어요!`,
           message: admin
-            ? '마지막 교환까지 모두 끝났어요.\n아래 \'교환독서 종료하기\'를 눌러 교환독서를 마무리하고 리포트를 작성해 보세요.'
+            ? "마지막 교환까지 모두 끝났어요.\n아래 '교환독서 종료하기'로 마무리하거나, 교환을 못 했다면 '교환 취소하기'로 이전 회차로 되돌려 주세요."
             : '마지막 교환까지 모두 끝났어요.\n관리자가 교환독서를 종료하면 리포트를 작성할 수 있어요.',
-          actions: [{ label: '확인', tone: 'primary' }],
+          actions: [
+            { label: '확인', tone: 'primary' },
+            ...(admin
+              ? [
+                  {
+                    label: '교환 취소하기',
+                    onPress: () => {
+                      const back = lastRound(circle) - 1;
+                      setRound(circle.id, back);
+                      addSystem(circle.id, `관리자가 ${lastRound(circle)}차 교환을 취소했어요. ${back}차로 되돌아갔어요.`);
+                    },
+                  },
+                ]
+              : []),
+          ],
         }),
       300,
     );
@@ -115,43 +133,55 @@ export default function CircleScreen() {
         style={{ backgroundColor: 'transparent' }}
         right={
           <View style={styles.icons}>
-            <Pressable onPress={() => router.push(`/chat/${circle.id}`)} hitSlop={6} accessibilityLabel="채팅방">
-              <Icon shadow name="chat-outline" size={27} color={colors.white2} strokeWidth={2} />
-            </Pressable>
-            <Pressable onPress={() => router.push(`/notice/${circle.id}`)} hitSlop={6} accessibilityLabel="공지사항·교환 일정">
-              <Icon shadow name="calendar" size={27} color={colors.white2} strokeWidth={2} />
-            </Pressable>
+            {/* 아카이브룸(종료된 교환독서)에는 새 대화·공지가 없으니 채팅·공지 아이콘을 숨긴다 */}
+            {!archived && (
+              <Pressable onPress={() => router.push(`/chat/${circle.id}`)} hitSlop={6} accessibilityLabel="채팅방">
+                <Icon shadow name="chat-outline" size={27} color={colors.white2} strokeWidth={2} />
+              </Pressable>
+            )}
+            {!archived && (
+              <Pressable onPress={() => router.push(`/notice/${circle.id}`)} hitSlop={6} accessibilityLabel="공지사항·교환 일정">
+                <Icon shadow name="calendar" size={27} color={colors.white2} strokeWidth={2} />
+              </Pressable>
+            )}
             <Pressable
               onPress={() =>
                 // 서클 메뉴 (팝업메뉴창 54:6957): 관리자는 전체, 멤버는 닉네임/펜 설정 · 모임 정보 보기만
                 showDialog({
                   title: circle.name,
-                  actions: [
-                    ...(admin ? [{ label: '모임 이름 / 커버 설정', onPress: () => router.push(`/circle/edit/${circle.id}`) }] : []),
-                    { label: '닉네임 / 펜 설정', onPress: () => router.push(`/circle/pen/${circle.id}`) },
-                    ...(admin ? [{ label: '교환 순서 설정', onPress: () => router.push(`/circle/order/${circle.id}`) }] : []),
-                    { label: '모임 정보 보기', onPress: () => router.push(`/circle/info/${circle.id}`) },
-                    ...(admin
-                      ? [
-                          {
-                            label: '모임 해체하기',
-                            tone: 'danger' as const,
-                            onPress: () =>
-                              confirmAsk(
-                                '모임을 해체할까요?',
-                                `${circle.name} 서클이 홈에서 사라지고 다시 되돌릴 수 없어요.`,
-                                '해체하기',
-                                () => {
-                                  removeCircle(circle.id);
-                                  router.replace('/home');
-                                },
-                                'danger',
-                              ),
-                          },
-                        ]
-                      : []),
-                    { label: '닫기', tone: 'cancel' as const },
-                  ],
+                  actions: archived
+                    ? [
+                        { label: '모임 정보 보기', onPress: () => router.push(`/circle/info/${circle.id}`) },
+                        { label: '닫기', tone: 'cancel' as const },
+                      ]
+                    : [
+                        ...(admin
+                          ? [{ label: '모임 이름 / 커버 설정', onPress: () => router.push(`/circle/edit/${circle.id}`) }]
+                          : []),
+                        { label: '닉네임 / 펜 설정', onPress: () => router.push(`/circle/pen/${circle.id}`) },
+                        ...(admin ? [{ label: '교환 순서 설정', onPress: () => router.push(`/circle/order/${circle.id}`) }] : []),
+                        { label: '모임 정보 보기', onPress: () => router.push(`/circle/info/${circle.id}`) },
+                        ...(admin
+                          ? [
+                              {
+                                label: '모임 해체하기',
+                                tone: 'danger' as const,
+                                onPress: () =>
+                                  confirmAsk(
+                                    '모임을 해체할까요?',
+                                    `${circle.name} 서클이 홈에서 사라지고 다시 되돌릴 수 없어요.`,
+                                    '해체하기',
+                                    () => {
+                                      removeCircle(circle.id);
+                                      router.replace('/home');
+                                    },
+                                    'danger',
+                                  ),
+                              },
+                            ]
+                          : []),
+                        { label: '닫기', tone: 'cancel' as const },
+                      ],
                 })
               }
               hitSlop={6}
@@ -196,7 +226,14 @@ export default function CircleScreen() {
         </View>
 
         <Svg width={W} height={fy(720)} style={StyleSheet.absoluteFill} pointerEvents="none">
-          <Circle cx={ring.cx} cy={ring.cy} r={ring.outer - ring.width / 2} stroke={colors.ring} strokeWidth={ring.width} fill="none" />
+          <Circle
+            cx={ring.cx}
+            cy={ring.cy}
+            r={ring.outer - ring.width / 2}
+            stroke={colors.ring}
+            strokeWidth={ring.width}
+            fill="none"
+          />
         </Svg>
 
         {seats.map((memberId, i) => {

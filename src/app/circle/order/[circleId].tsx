@@ -18,7 +18,7 @@ import { colors, fonts } from '@/theme/tokens';
 /**
  * 교환순서 변경 (교환 순서 설정 창 2:7052, 관리자).
  * 책(자리)을 하나 누른 뒤 바꿀 자리를 누르면 두 자리가 바뀐다.
- * 교환이 시작되면 순서를 바꿀 수 없다 (새로 만든 서클의 1차, 첫 교환 전까지만).
+ * 교환 중간에도 바꿀 수 있다: 지금까지 읽은 차례는 그대로 두고, 다음 교환부터 새 순서로 넘어간다.
  */
 export default function CircleOrder() {
   const { circleId } = useLocalSearchParams<{ circleId: string }>();
@@ -29,7 +29,7 @@ export default function CircleOrder() {
   const [picked, setPicked] = useState<number | null>(null);
   if (!circle) return null;
 
-  const editable = circle.id.startsWith('c-') && circle.round === 1;
+  const editable = !circle.readingDone;
   // 위 → 오른쪽 → 아래 → 왼쪽 (Figma 54:7451 / 54:7447 / 54:7443 / 54:7439, 398×529 박스 기준)
   const slots = [
     { x: 145, y: 0 },
@@ -37,11 +37,12 @@ export default function CircleOrder() {
     { x: 145, y: 333 },
     { x: 0, y: 164 },
   ];
-  const ownBook = (id: MemberId) => books.find((b) => circle.bookIds.includes(b.id) && b.holders[0] === id);
+  // 지금 각자 읽고 있는 책
+  const heldBook = (id: MemberId) => books.find((b) => circle.bookIds.includes(b.id) && b.holders[circle.round - 1] === id);
 
   const tap = (i: number) => {
     if (!editable) {
-      notify('교환이 시작된 서클이에요\n교환 순서는 새 서클의 첫 교환 전까지만 바꿀 수 있어요.');
+      notify('마지막 교환까지 끝난 서클이에요\n더 바꿀 교환 순서가 없어요.');
       return;
     }
     if (picked === null) {
@@ -63,8 +64,15 @@ export default function CircleOrder() {
         right={
           <Pressable
             onPress={() => {
-              if (editable) reorder(circle.id, order);
-              router.back();
+              if (editable && order.join() !== circle.memberIds.join()) {
+                const ok = reorder(circle.id, order, circle.round);
+                if (!ok) {
+                  notify('이 순서로는 바꿀 수 없어요\n남은 교환에서 이미 읽은 책을 다시 받는 사람이 생겨요. 다른 순서를 골라 주세요.');
+                  return;
+                }
+              }
+              if (router.canGoBack()) router.back();
+              else router.replace(`/circle/${circle.id}`);
             }}
             hitSlop={10}
             accessibilityRole="button"
@@ -78,14 +86,16 @@ export default function CircleOrder() {
       <View style={{ paddingHorizontal: 16, paddingTop: 57 * s }}>
         <Txt style={styles.h1}>{editable ? '책을 눌러 순서를 변경해주세요.' : '지금의 교환 순서예요.'}</Txt>
         <Txt variant="small" color={colors.gray} style={{ marginTop: 8 }}>
-          {editable ? '바꿀 책 두 권을 차례로 누르면 자리가 바뀌어요. 책은 시계방향으로 넘어가요.' : '교환이 시작된 뒤에는 순서를 바꿀 수 없어요.'}
+          {editable
+            ? `바꿀 책 두 권을 차례로 누르면 자리가 바뀌어요. 지금까지 읽은 순서는 그대로 두고, ${circle.round + 1}차 교환부터 새 순서로 시계방향으로 넘어가요.`
+            : '마지막 교환까지 끝나서 더 바꿀 순서가 없어요.'}
         </Txt>
         <View style={{ width: 398 * s, height: 529 * s, marginTop: 40 * s, alignSelf: 'center' }}>
           <Svg width={398 * s} height={529 * s} style={StyleSheet.absoluteFill}>
             <Circle cx={199 * s} cy={264 * s} r={167 * s} stroke={colors.ring} strokeWidth={38 * s} fill="none" />
           </Svg>
           {order.map((id, i) => {
-            const b = ownBook(id);
+            const b = heldBook(id);
             const slot = slots[i];
             const on = picked === i;
             return (

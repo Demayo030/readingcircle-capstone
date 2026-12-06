@@ -59,9 +59,13 @@ interface ClubData {
   /** 서클 안에서만 쓰는 닉네임 */
   nicks: Record<string, Partial<Record<MemberId, string>>>;
   /** 모임 이름·표지 수정 (예시 서클 포함) */
-  edits: Record<string, { name?: string; coverUri?: string; coverArt?: Circle['coverArt'] }>;
+  edits: Record<string, { name?: string; coverUri?: string; coverArt?: Circle['coverArt']; memberIds?: MemberId[] }>;
   /** 해체한 서클 */
   removed: string[];
+  /** 교환 순서를 바꿔 다시 정한 책별 차례 (예시 책 포함) */
+  holders: Record<string, MemberId[]>;
+  /** 초대 팝업을 이미 본 멤버 (서클별) */
+  inviteSeen: Record<string, MemberId[]>;
   /** 교환일이 지나 자동으로 넘어간 회차 → 확인 팝업을 본 멤버 */
   exchanged: Record<string, { round: number; seen: MemberId[] }>;
   notices: Record<string, Notice>;
@@ -89,6 +93,8 @@ const createClubData = (): ClubData => ({
   nicks: {},
   edits: {},
   removed: [],
+  holders: {},
+  inviteSeen: {},
   exchanged: {},
   // 예시: Figma 공지사항 화면(2:7147)
   notices: {
@@ -105,7 +111,11 @@ const createClubData = (): ClubData => ({
 });
 
 /** 예시 서클의 원래 이름·표지 (수정 되돌리기용) */
-const baseCircles = new Map(circles.map((c) => [c.id, { name: c.name, coverUri: c.coverUri, coverArt: c.coverArt }]));
+const baseCircles = new Map(
+  circles.map((c) => [c.id, { name: c.name, coverUri: c.coverUri, coverArt: c.coverArt, memberIds: [...c.memberIds] }]),
+);
+/** 예시 책의 원래 차례 */
+const baseHolders = new Map(books.map((b) => [b.id, [...b.holders]]));
 
 /** seed 배열에 새 서클·도서를 반영 (같은 객체를 다시 넣지 않는다) */
 function register(d: ClubData) {
@@ -139,6 +149,42 @@ function register(d: ClubData) {
     if (base) Object.assign(c, base);
     if (e) Object.assign(c, e);
   }
+  // 교환 순서 변경으로 바뀐 책 차례
+  for (const b of books) {
+    const base = baseHolders.get(b.id);
+    if (base) b.holders = [...base];
+    const h = d.holders?.[b.id];
+    if (h) b.holders = [...h];
+  }
+}
+
+/**
+ * 교환 순서를 바꿨을 때 남은 회차의 책 차례를 다시 정한다.
+ * 이미 지난 회차와 지금 회차(round)는 그대로 두고, 다음 회차부터 새 자리 순서대로 시계방향으로 넘긴다.
+ * 그렇게 넘겼을 때 이미 읽은 책을 또 받게 되는 사람이 생기면, 아직 안 읽은 책이 돌아가도록 다른 배정을 찾는다.
+ * 남은 회차를 다 채울 수 없으면 null.
+ */
+export function replanHolders(order: MemberId[], round: number, current: Record<string, MemberId[]>): Record<string, MemberId[]> | null {
+  const ids = Object.keys(current);
+  const n = order.length;
+  const plan: Record<string, MemberId[]> = Object.fromEntries(ids.map((id) => [id, current[id].slice(0, round)]));
+  const perms = (xs: MemberId[]): MemberId[][] =>
+    xs.length <= 1 ? [xs] : xs.flatMap((x, i) => perms([...xs.slice(0, i), ...xs.slice(i + 1)]).map((p) => [x, ...p]));
+  const solve = (k: number): boolean => {
+    if (k >= n) return true;
+    // 1순위: 지금 가진 사람의 다음 자리 사람에게
+    const prefer = ids.map((id) => order[(order.indexOf(plan[id][k - 1]) + 1) % n]);
+    const candidates = [prefer, ...perms(order)];
+    for (const cand of candidates) {
+      if (new Set(cand).size !== ids.length) continue;
+      if (cand.some((m, i) => plan[ids[i]].includes(m))) continue;
+      ids.forEach((id, i) => plan[id].push(cand[i]));
+      if (solve(k + 1)) return true;
+      ids.forEach((id) => plan[id].pop());
+    }
+    return false;
+  };
+  return solve(round) ? plan : null;
 }
 
 const nicks: Record<string, Partial<Record<MemberId, string>>> = {};
@@ -188,6 +234,10 @@ interface Club {
   notices: ClubData['notices'];
   schedules: ClubData['schedules'];
   createCircle: (me: MemberId, input: NewCircleInput) => string;
+  /** 초대받은 멤버가 펜 색·책을 정하고 참여 */
+  joinMember: (circleId: string, id: MemberId, color: string, cover: CoverKey) => void;
+  inviteSeen: ClubData['inviteSeen'];
+  seeInvite: (circleId: string, id: MemberId) => void;
   /** 시연용: 초대한 멤버가 모두 참여하고 남은 책을 고른 것으로 처리 */
   joinAll: (circleId: string) => void;
   setPen: (circleId: string, id: MemberId, color: string) => void;
@@ -195,8 +245,8 @@ interface Club {
   editCircle: (circleId: string, e: { name?: string; coverUri?: string; coverArt?: Circle['coverArt'] }) => void;
   removeCircle: (circleId: string) => void;
   removed: string[];
-  /** 교환 순서 바꾸기 (교환 시작 전, 새로 만든 서클만) */
-  reorder: (circleId: string, memberIds: MemberId[]) => void;
+  /** 교환 순서 바꾸기. 다음 회차부터 새 순서로 넘어간다. 불가능하면 false */
+  reorder: (circleId: string, memberIds: MemberId[], round: number) => boolean;
   exchanged: ClubData['exchanged'];
   markExchanged: (circleId: string, round: number) => void;
   seeExchanged: (circleId: string, me: MemberId) => void;
@@ -321,6 +371,37 @@ export function ClubProvider({ children }: { children: ReactNode }) {
             pens: { ...d.pens, [circleId]: newPens },
           };
         }),
+      inviteSeen: data.inviteSeen ?? {},
+      seeInvite: (circleId, id) =>
+        update((d) => {
+          const cur = d.inviteSeen?.[circleId] ?? [];
+          return cur.includes(id) ? d : { ...d, inviteSeen: { ...d.inviteSeen, [circleId]: [...cur, id] } };
+        }),
+      joinMember: (circleId, id, color, cover) =>
+        update((d) => {
+          const c = d.customCircles.find((x) => x.id === circleId);
+          if (!c || !c.pendingIds?.includes(id)) return d;
+          const pick = BOOK_CATALOG.find((b) => b.cover === cover)!;
+          const k = c.memberIds.indexOf(id);
+          const book: Book = {
+            id: `nb-${circleId}-${k}`,
+            title: pick.title,
+            author: pick.author,
+            cover: pick.cover,
+            holders: [...c.memberIds.slice(k), ...c.memberIds.slice(0, k)],
+          };
+          const all = [...d.customBooks.filter((b) => c.bookIds.includes(b.id)), book].sort(
+            (a, b) => c.memberIds.indexOf(a.holders[0]) - c.memberIds.indexOf(b.holders[0]),
+          );
+          return {
+            ...d,
+            customBooks: [...d.customBooks, book],
+            customCircles: d.customCircles.map((x) =>
+              x.id === circleId ? { ...x, bookIds: all.map((b) => b.id), pendingIds: (x.pendingIds ?? []).filter((p) => p !== id) } : x,
+            ),
+            pens: { ...d.pens, [circleId]: { ...d.pens[circleId], [id]: color } },
+          };
+        }),
       removed: data.removed ?? [],
       exchanged: data.exchanged ?? {},
       setNick: (circleId, id, nick) =>
@@ -334,26 +415,29 @@ export function ClubProvider({ children }: { children: ReactNode }) {
           return { ...d, edits: { ...d.edits, [circleId]: { ...d.edits?.[circleId], ...e } } };
         }),
       removeCircle: (circleId) => update((d) => ({ ...d, removed: [...(d.removed ?? []), circleId] })),
-      reorder: (circleId, memberIds) =>
+      reorder: (circleId, memberIds, round) => {
+        const c = circles.find((x) => x.id === circleId);
+        if (!c) return false;
+        const current = Object.fromEntries(
+          books.filter((b) => c.bookIds.includes(b.id)).map((b) => [b.id, [...b.holders]]),
+        );
+        const plan = replanHolders(memberIds, round, current);
+        if (!plan) return false;
         update((d) => {
-          const c = d.customCircles.find((x) => x.id === circleId);
-          if (!c) return d;
-          // 각자 고른 책은 그대로, 넘겨받는 순서만 새 자리 순서로
-          const books = d.customBooks.map((b) => {
-            if (!c.bookIds.includes(b.id)) return b;
-            const owner = b.holders[0];
-            const k = memberIds.indexOf(owner);
-            return { ...b, holders: [...memberIds.slice(k), ...memberIds.slice(0, k)] };
-          });
-          const bookIds = [...c.bookIds].sort(
-            (a, b) => memberIds.indexOf(books.find((x) => x.id === a)!.holders[0]) - memberIds.indexOf(books.find((x) => x.id === b)!.holders[0]),
-          );
+          const custom = d.customCircles.some((x) => x.id === circleId);
           return {
             ...d,
-            customBooks: books,
-            customCircles: d.customCircles.map((x) => (x.id === circleId ? { ...x, memberIds, bookIds } : x)),
+            customCircles: custom ? d.customCircles.map((x) => (x.id === circleId ? { ...x, memberIds } : x)) : d.customCircles,
+            customBooks: d.customBooks.map((b) => (plan[b.id] ? { ...b, holders: plan[b.id] } : b)),
+            edits: custom ? d.edits : { ...d.edits, [circleId]: { ...d.edits?.[circleId], memberIds } },
+            holders: {
+              ...d.holders,
+              ...Object.fromEntries(Object.entries(plan).filter(([id]) => !d.customBooks.some((b) => b.id === id))),
+            },
           };
-        }),
+        });
+        return true;
+      },
       markExchanged: (circleId, round) => update((d) => ({ ...d, exchanged: { ...d.exchanged, [circleId]: { round, seen: [] } } })),
       seeExchanged: (circleId, me) =>
         update((d) => {

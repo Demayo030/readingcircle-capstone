@@ -131,7 +131,14 @@ export function useCircles(): Circle[] {
   // 새 서클 만들기로 생긴 서클도 seed 배열에 들어 있다 (clubStore). 바뀌면 version이 오른다.
   const { version, removed } = useClub();
   return useMemo(
-    () => seedCircles.filter((c) => !removed.includes(c.id)).map((c) => ({ ...c, round: rounds?.[c.id] ?? c.round })),
+    () =>
+      seedCircles
+        .filter((c) => !removed.includes(c.id))
+        .map((c) => {
+          const round = rounds?.[c.id] ?? c.round;
+          // 마지막 교환을 취소해 되돌리면 '종료 대기'도 풀린다
+          return { ...c, round, readingDone: !!c.readingDone && round >= lastRound(c) };
+        }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [rounds, version, removed],
   );

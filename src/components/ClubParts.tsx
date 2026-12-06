@@ -20,7 +20,20 @@ const card = {
  * 펜 색 고르기 (새서클만들기_펜색깔설정 104:10262): 카드 안에 7×2 원.
  * taken: 같은 서클의 다른 멤버가 쓰는 색 (고를 수 없음)
  */
-export function PenPalette({ value, onChange, taken = [], s = 1 }: { value: string | null; onChange: (c: string) => void; taken?: string[]; s?: number }) {
+export function PenPalette({
+  value,
+  onChange,
+  taken = [],
+  labels = {},
+  s = 1,
+}: {
+  value: string | null;
+  onChange: (c: string) => void;
+  taken?: string[];
+  /** 이미 쓰는 색 위에 그 멤버 이름 (서클참여하기_색상설정 15:13048) */
+  labels?: Record<string, string>;
+  s?: number;
+}) {
   const takenSet = new Set(taken.map((c) => c.toUpperCase()));
   const d = 41 * s;
   return (
@@ -38,8 +51,14 @@ export function PenPalette({ value, onChange, taken = [], s = 1 }: { value: stri
             accessibilityLabel={isTaken ? `${c}, 다른 멤버가 쓰는 색` : c}
             style={{ width: `${100 / 7}%`, alignItems: 'center' }}
           >
-            <View style={{ width: d, height: d, borderRadius: d / 2, backgroundColor: c, opacity: isTaken ? 0.25 : 1, alignItems: 'center', justifyContent: 'center' }}>
-              {isTaken && <View style={[styles.slash, { height: d + 4 }]} />}
+            <View style={{ width: d, height: d, borderRadius: d / 2, backgroundColor: c, opacity: isTaken ? (labels[c.toUpperCase()] ? 0.9 : 0.25) : 1, alignItems: 'center', justifyContent: 'center' }}>
+              {isTaken && (labels[c.toUpperCase()] ? (
+                <Txt style={{ fontFamily: fonts.medium, fontSize: 10 }} color={colors.white} numberOfLines={1}>
+                  {labels[c.toUpperCase()]}
+                </Txt>
+              ) : (
+                <View style={[styles.slash, { height: d + 4 }]} />
+              ))}
             </View>
             {on && (
               <View style={[styles.check, { right: 2 * s, top: -4 * s }]}>
