@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
-import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CompletedSheet } from '@/components/CompletedSheet';
 import { useFrame, useScale } from '@/components/Frame';
 import { Icon } from '@/components/Icon';
 import { notify } from '@/components/notify';
@@ -11,7 +12,7 @@ import { Txt } from '@/components/Txt';
 import { coverImages, images } from '@/data/assets';
 import { bookById, circles, memberById } from '@/data/seed';
 import { useMe, useStore } from '@/data/store';
-import { colors, radius, shadow } from '@/theme/tokens';
+import { colors, shadow } from '@/theme/tokens';
 
 /** 홈 (전원도서설정완료_홈, 15:15693) */
 export default function Home() {
@@ -114,17 +115,7 @@ export default function Home() {
         </Pressable>
       </ScrollView>
 
-      <Pressable
-        onPress={() => notify('완료된 교환독서는 다음 단계에서 연결돼요.')}
-        style={[styles.sheet, { paddingBottom: insets.bottom + 22, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet }]}
-        accessibilityRole="button"
-        accessibilityLabel="완료된 교환독서 확인"
-      >
-        <Icon name="chevron-up" size={16} color={colors.white} />
-        <Txt variant="caption" color={colors.white} style={styles.sheetText}>
-          {'스와이프하여\n완료된 교환독서 확인'}
-        </Txt>
-      </Pressable>
+      <CompletedSheet />
     </Paper>
   );
 }
@@ -143,15 +134,4 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 1, height: 0 },
   },
   dots: { flexDirection: 'row' },
-  sheet: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    alignItems: 'center',
-    paddingTop: 10,
-    backgroundColor: colors.main,
-    ...Platform.select({ default: { shadowColor: '#000', shadowOpacity: 0.07, shadowRadius: 4, shadowOffset: { width: 0, height: -4 } } }),
-  },
-  sheetText: { textAlign: 'center', marginTop: 2, lineHeight: 17 },
 });
