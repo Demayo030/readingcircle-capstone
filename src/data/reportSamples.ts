@@ -65,7 +65,7 @@ export function sampleReports(
 ): Partial<Record<MemberId, Sample>> {
   if (samples[circleId]) return samples[circleId];
   if (!ctx) return {};
-  // 다른 서클(마음밥 등)은 archiving test 예시를 책 순서대로 옮겨 쓴다.
+  // 다른 서클(마음밥 등)은 독서팟 예시를 책 순서대로 옮겨 쓴다.
   // 베스트리더 게시물은 그 서클에 실제로 있는 게시물로 고른다.
   const base = samples[TEST_CIRCLE_ID];
   const testBooks = ['t-honmono', 't-pyeonuijeom', 't-7nyeon', 't-geupryu'];

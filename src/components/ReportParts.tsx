@@ -144,7 +144,7 @@ export function MemberCard({ member, checked, s }: { member: Member; checked: bo
       <View style={[styles.memberCard, shadow.cover, { width: w, height: h, borderRadius: 20 * s, backgroundColor: member.color }]}>
         <View style={{ width: 84 * s, height: 84 * s, borderRadius: 42 * s, backgroundColor: colors.grayAvatar }} />
         <View style={{ width: 18 * s, height: 2, backgroundColor: 'rgba(251,250,250,0.6)', marginTop: 40 * s }} />
-        <Txt style={{ fontFamily: fonts.bold, fontSize: 28 * s, marginTop: 22 * s }} color={colors.white2}>
+        <Txt style={{ fontFamily: fonts.bold, fontSize: 24, marginTop: 22 * s }} color={colors.white2}>
           {member.name}
         </Txt>
       </View>

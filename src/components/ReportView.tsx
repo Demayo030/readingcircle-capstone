@@ -6,6 +6,7 @@ import { circleArt, coverImages } from '@/data/assets';
 import { memberById } from '@/data/seed';
 import type { Book, Circle } from '@/data/types';
 import { colors, fonts, shadow } from '@/theme/tokens';
+import { useScale } from './Frame';
 import { Icon } from './Icon';
 import { Txt } from './Txt';
 
@@ -93,7 +94,7 @@ export function Envelope({ ready, s, circle }: { ready: boolean; s: number; circ
         <Rect x="0" y={150 * s} width={W} height={ph - 150 * s} fill="url(#envFade)" />
       </Svg>
       <Txt
-        style={{ position: 'absolute', right: 14 * s, top: 332 * s, fontFamily: fonts.bold, fontSize: 24 * s, lineHeight: 31 * s, textAlign: 'right' }}
+        style={{ position: 'absolute', right: 14 * s, top: 332 * s, fontFamily: fonts.bold, fontSize: 24, lineHeight: 31, textAlign: 'right' }}
         color={ready ? colors.main : '#9AA0C4'}
       >
         {ready ? '리포트\n확인하기' : '리포트\n생성중 ...'}
@@ -102,33 +103,87 @@ export function Envelope({ ready, s, circle }: { ready: boolean; s: number; circ
   );
 }
 
-/** 리포트 도착 팝업 (리포트확인1, 1:15098) */
+/**
+ * 리포트 도착 팝업 (리포트확인1, 1:15098)
+ * 바탕 rgba(0,0,0,.4) · 카드 398×304, #FBFAFA, 모서리 10, 그림자 0 0 13 rgba(0,0,0,.33)
+ * 오른쪽 위 X(16) · 봉투(90×68, 위 39) · 문구 Bold 16(위 171) · '확인하기' 버튼 361×50(위 228)
+ */
 export function ArrivalPopup({ circle, onConfirm, onClose }: { circle: Circle; onConfirm: () => void; onClose: () => void }) {
+  const s = useScale();
   return (
-    <View style={styles.dim}>
-      <View style={styles.popup}>
-        <Pressable onPress={onClose} hitSlop={12} style={styles.popupClose} accessibilityRole="button" accessibilityLabel="닫기">
-          <Icon name="close" size={22} color={colors.black} />
+    <Pressable style={styles.dim} onPress={onClose} accessibilityLabel="팝업 닫기">
+      <Pressable onPress={() => {}} style={[styles.popup, { width: 398 * s, height: 304 * s }]}>
+        <Pressable
+          onPress={onClose}
+          hitSlop={14}
+          style={{ position: 'absolute', top: 11 * s, right: 12 * s }}
+          accessibilityRole="button"
+          accessibilityLabel="닫기"
+        >
+          <Icon name="close" size={20 * s} color={colors.black} />
         </Pressable>
-        <MiniEnvelope circle={circle} />
-        <Txt style={styles.popupText}>{`'${circle.name}' 독서 리포트가 도착했어요!\n확인하러 가볼까요?`}</Txt>
-        <Pressable onPress={onConfirm} style={styles.popupButton} accessibilityRole="button">
-          <Txt variant="bodyBold">확인하기</Txt>
+        <View style={{ position: 'absolute', top: 39 * s, left: 0, right: 0, alignItems: 'center' }}>
+          <MiniEnvelope circle={circle} s={s} />
+        </View>
+        <Txt style={[styles.popupText, { position: 'absolute', top: 171 * s, left: 0, right: 0 }]}>
+          {`'${circle.name}' 독서 리포트가 도착했어요!\n확인하러 가볼까요?`}
+        </Txt>
+        <Pressable
+          onPress={onConfirm}
+          style={({ pressed }) => [styles.popupButton, { top: 228 * s, width: 361 * s, height: 50 * s, left: 17 * s }, pressed && { opacity: 0.8 }]}
+          accessibilityRole="button"
+        >
+          <Txt style={{ fontFamily: fonts.bold, fontSize: 16 }}>확인하기</Txt>
         </Pressable>
-      </View>
-    </View>
+      </Pressable>
+    </Pressable>
   );
 }
 
-function MiniEnvelope({ circle }: { circle: Pick<Circle, 'coverArt'> }) {
+/** 팝업 속 작은 봉투 (1:15185): 짙은 뒷면 → 꽂힌 서클 표지(아래로 어두워짐) → V자로 파인 남색 앞면 */
+function MiniEnvelope({ circle, s }: { circle: Pick<Circle, 'coverArt'>; s: number }) {
+  const W = 90.4 * s;
+  const H = 108.5 * s; // 표지 윗선 ~ 봉투 아랫선
+  const backTop = 43.4 * s;
+  const frontTop = 47.2 * s;
+  const fh = H - frontTop;
+  const r = 4.86 * s;
+  const coverW = 78.5 * s;
   return (
-    <View style={{ width: 92, height: 100, alignItems: 'center' }}>
-      <Image source={circleArt(circle)} style={{ position: 'absolute', top: 0, width: 60, height: 70 }} resizeMode="cover" />
-      <View style={{ position: 'absolute', bottom: 0, width: 92, height: 56, borderRadius: 4, backgroundColor: colors.main, overflow: 'hidden' }}>
-        <Svg width={92} height={56}>
-          <Path d="M0 2 L46 34 L92 2" stroke="rgba(0,0,0,0.25)" strokeWidth={1.5} fill="none" />
+    <View style={{ width: W, height: H }}>
+      <View
+        style={{
+          position: 'absolute',
+          top: backTop,
+          left: 0,
+          width: W,
+          height: H - backTop,
+          borderRadius: r,
+          backgroundColor: '#212748',
+          shadowColor: '#000',
+          shadowOpacity: 0.34,
+          shadowRadius: 1,
+          shadowOffset: { width: 0, height: 0 },
+        }}
+      />
+      <View style={{ position: 'absolute', top: 0, left: (W - coverW) / 2, width: coverW, height: H - 4 * s, overflow: 'hidden', borderTopLeftRadius: 2 * s, borderTopRightRadius: 2 * s }}>
+        <Image source={circleArt(circle)} style={{ width: coverW, height: coverW * 1.78 }} resizeMode="cover" />
+        <Svg width={coverW} height={H} style={StyleSheet.absoluteFill}>
+          <Defs>
+            <LinearGradient id="miniShade" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0.45" stopColor="#000" stopOpacity="0" />
+              <Stop offset="1" stopColor="#000" stopOpacity="0.5" />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width={coverW} height={H} fill="url(#miniShade)" />
         </Svg>
       </View>
+      <Svg width={W} height={fh} style={{ position: 'absolute', top: frontTop, left: 0 }}>
+        <Path
+          d={`M0 0 L${W / 2} ${fh * 0.55} L${W} 0 L${W} ${fh - r} Q${W} ${fh} ${W - r} ${fh} L${r} ${fh} Q0 ${fh} 0 ${fh - r} Z`}
+          fill={colors.main}
+        />
+      </Svg>
     </View>
   );
 }
@@ -321,29 +376,30 @@ const styles = StyleSheet.create({
   envelopeText: { fontFamily: fonts.bold, textAlign: 'right' },
   dim: {
     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    backgroundColor: 'rgba(0,0,0,0.4)',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 16,
+    zIndex: 100,
   },
   popup: {
-    width: '100%',
-    borderRadius: 12,
+    borderRadius: 10,
     backgroundColor: colors.white2,
-    alignItems: 'center',
-    paddingTop: 34,
-    paddingBottom: 20,
-    paddingHorizontal: 16,
-    gap: 18,
+    shadowColor: '#000',
+    shadowOpacity: 0.33,
+    shadowRadius: 13,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 10,
   },
-  popupClose: { position: 'absolute', top: 14, right: 14 },
-  popupText: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 24, textAlign: 'center', color: colors.black },
+  popupText: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, textAlign: 'center', color: colors.black },
   popupButton: {
-    alignSelf: 'stretch',
-    height: 50,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.grayMid,
+    position: 'absolute',
+    borderRadius: 7,
+    backgroundColor: colors.white2,
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },

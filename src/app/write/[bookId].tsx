@@ -8,7 +8,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  TextInput,
   View,
   type LayoutChangeEvent,
   type ScrollViewInstance,
@@ -19,11 +18,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BookPage } from '@/components/BookPage';
 import { useScale } from '@/components/Frame';
 import { Icon } from '@/components/Icon';
+import { DialogBackdrop, DialogCard, DialogItem } from '@/components/Dialog';
 import { notify } from '@/components/notify';
 import { Paper } from '@/components/Paper';
 import { EMOTIONS, FaceSticker } from '@/components/Sticker';
 import { TopBar, TopBarAction } from '@/components/TopBar';
-import { Txt } from '@/components/Txt';
+import { Txt, TxtInput } from '@/components/Txt';
 import { imageSource } from '@/data/assets';
 import { linkLabel, normalizeUrl } from '@/data/links';
 import { bookById, memberById } from '@/data/seed';
@@ -351,19 +351,12 @@ export default function WriteScreen() {
       )}
 
       {step === 'form' && sheetFor && (
-        <Pressable style={styles.sheetDim} onPress={() => setSheetFor(null)} accessibilityLabel="이미지 등록 닫기">
-          <Pressable style={styles.sheet} onPress={() => {}}>
-            <Txt variant="headerBold" style={{ marginBottom: 14 }}>
-              이미지 등록
-            </Txt>
-            <Pressable onPress={() => pickFromSheet('library')} style={styles.sheetItem} accessibilityRole="button">
-              <Txt variant="body">앨범에서 사진 선택</Txt>
-            </Pressable>
-            <Pressable onPress={() => pickFromSheet('camera')} style={styles.sheetItem} accessibilityRole="button">
-              <Txt variant="body">사진 촬영</Txt>
-            </Pressable>
-          </Pressable>
-        </Pressable>
+        <DialogBackdrop onDismiss={() => setSheetFor(null)} label="이미지 등록 닫기">
+          <DialogCard title="이미지 등록">
+            <DialogItem label="앨범에서 사진 선택" onPress={() => pickFromSheet('library')} />
+            <DialogItem label="사진 촬영" onPress={() => pickFromSheet('camera')} />
+          </DialogCard>
+        </DialogBackdrop>
       )}
 
       {step === 'emotion' && (
@@ -401,7 +394,7 @@ export default function WriteScreen() {
             <View style={styles.optionsCard}>
               {options.map((o, i) => (
                 <View key={i} style={styles.optionRow}>
-                  <TextInput
+                  <TxtInput
                     value={o}
                     onChangeText={(t) => setOptions((prev) => prev.map((p, j) => (j === i ? t : p)))}
                     placeholder={`항목 ${i + 1}`}
@@ -446,7 +439,7 @@ function Field({ required, style, onFocus, onBlur, ...props }: TextInputProps & 
   const flat = StyleSheet.flatten(style);
   return (
     <View style={styles.fieldWrap}>
-      <TextInput
+      <TxtInput
         {...props}
         placeholder=""
         style={[style, noOutline]}
@@ -549,30 +542,6 @@ const styles = StyleSheet.create({
     borderWidth: 0.5,
     borderColor: colors.grayMid,
   },
-  sheetDim: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(0,0,0,0.12)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sheet: {
-    width: '76%',
-    backgroundColor: '#fff',
-    borderRadius: 24,
-    paddingHorizontal: 28,
-    paddingTop: 26,
-    paddingBottom: 18,
-    shadowColor: '#000',
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 8,
-  },
-  sheetItem: { paddingVertical: 12 },
   toolbar: {
     flexDirection: 'row',
     gap: 22,

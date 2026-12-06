@@ -91,10 +91,10 @@ export function BookPage({
           style={[styles.line, { top: 50 * scale + i * lineGap, left: 28 * scale, right: 38 * scale }]}
         />
       ))}
-      {page > 0 && <Text style={[styles.pageNo, { top: 16 * scale, right: 30 * scale, fontFamily: serif }]}>P. {page}</Text>}
+      {page > 0 && <Text allowFontScaling={false} style={[styles.pageNo, { top: 16 * scale, right: 30 * scale, fontFamily: serif }]}>P. {page}</Text>}
       {emptyHint && (
         <View style={styles.emptyWrap} pointerEvents="none">
-          <Text style={styles.emptyText}>{emptyHint}</Text>
+          <Text allowFontScaling={false} style={styles.emptyText}>{emptyHint}</Text>
         </View>
       )}
 

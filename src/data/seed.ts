@@ -8,7 +8,7 @@ import type { AppData, Book, Circle, Member, MemberId, Post, Reply } from './typ
  * Figma 게시판 플로우 1·2의 문구를 그대로 사용했다.
  */
 
-export const DATA_VERSION = 7;
+export const DATA_VERSION = 8;
 
 export const members: Member[] = [
   { id: 'yewon', name: '예원', color: '#35438B', isAdmin: true },

@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Image, ImageBackground, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
@@ -75,18 +75,24 @@ export default function CircleScreen() {
         right={
           <View style={styles.icons}>
             <Pressable onPress={() => notify('채팅방은 다음 단계에서 연결돼요.')} hitSlop={6} accessibilityLabel="채팅방">
-              <Icon name="chat-outline" size={27} color={colors.white2} strokeWidth={2} />
+              <Icon shadow name="chat-outline" size={27} color={colors.white2} strokeWidth={2} />
             </Pressable>
             <Pressable onPress={() => notify('교환 일정은 다음 단계에서 연결돼요.')} hitSlop={6} accessibilityLabel="교환 일정">
-              <Icon name="calendar" size={27} color={colors.white2} strokeWidth={2} />
+              <Icon shadow name="calendar" size={27} color={colors.white2} strokeWidth={2} />
             </Pressable>
             <Pressable onPress={() => notify('서클 메뉴는 다음 단계에서 연결돼요.')} hitSlop={6} accessibilityLabel="더보기">
-              <Icon name="more" size={29} color={colors.white2} />
+              <Icon shadow name="more" size={29} color={colors.white2} />
             </Pressable>
           </View>
         }
       >
-        <ImageBackground source={circleArt(circle)} resizeMode="cover" style={StyleSheet.absoluteFill}>
+        {/* Figma 상단바(103:19988): 표지 그림을 459×827 크기로, 상단바 아래 끝에서 158px 아래까지 내려 잘라 보여준다 */}
+        <View style={StyleSheet.absoluteFill}>
+          <Image
+            source={circleArt(circle)}
+            resizeMode="cover"
+            style={{ position: 'absolute', left: -14 * s, width: 459 * s, height: 827 * s, bottom: -158 * s }}
+          />
           {/* Figma: inset shadow 0 -67 42 rgba(0,0,0,.31) — 아래쪽으로 어두워지는 그림자 */}
           <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} preserveAspectRatio="none">
             <Defs>
@@ -97,7 +103,7 @@ export default function CircleScreen() {
             </Defs>
             <Rect x="0" y="0" width="100%" height="100%" fill="url(#shade)" />
           </Svg>
-        </ImageBackground>
+        </View>
       </TopBar>
 
       <ScrollView

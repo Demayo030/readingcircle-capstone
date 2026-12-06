@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
-import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Paper } from '@/components/Paper';
+import { confirmAsk } from '@/components/notify';
 import { Txt } from '@/components/Txt';
 import { members } from '@/data/seed';
 import { useReports } from '@/data/reportStore';
@@ -19,17 +20,8 @@ export default function Login() {
   };
   const insets = useSafeAreaInsets();
 
-  const confirmReset = () => {
-    const msg = '작성한 게시물·답글·투표·리포트를 지우고 예시 데이터로 되돌릴까요?';
-    if (Platform.OS === 'web') {
-      if (window.confirm(msg)) resetDemo();
-      return;
-    }
-    Alert.alert('예시 데이터로 초기화', msg, [
-      { text: '취소', style: 'cancel' },
-      { text: '초기화', style: 'destructive', onPress: resetDemo },
-    ]);
-  };
+  const confirmReset = () =>
+    confirmAsk('예시 데이터로 초기화', '작성한 게시물·답글·투표·리포트를 지우고 예시 데이터로 되돌릴까요?', '초기화', resetDemo, 'danger');
 
   return (
     <Paper>

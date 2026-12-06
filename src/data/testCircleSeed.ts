@@ -1,7 +1,7 @@
 import type { Book, Circle, MemberId, Post, Reply } from './types';
 
 /**
- * 리포트 플로우 시연용 더미 서클 'archiving test'.
+ * 리포트 플로우 시연용 더미 서클 '독서팟'.
  * - 교환 4차까지 끝났고 교환일(2026.10.29)도 지나, 관리자(예원)가 '교환독서 종료하기'를 누를 수 있는 상태
  * - 현행 '마음밥'(교환 3차)과 섞이지 않도록 책·게시물을 따로 둔다. 책 내용은 마음밥과 같은 네 권.
  */
@@ -17,7 +17,7 @@ export const testBooks: Book[] = [
 
 export const testCircle: Circle = {
   id: TEST_CIRCLE_ID,
-  name: 'archiving test',
+  name: '독서팟',
   date: '2026.10.29',
   period: '2026.09.30~2026.10.29',
   round: 4,

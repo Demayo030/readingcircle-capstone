@@ -19,6 +19,7 @@ export function askEndCircle(circle: Circle, endCircle: (id: string) => void) {
       endCircle(circle.id);
       router.push(`/report/${circle.id}`);
     },
+    'danger',
   );
 }
 

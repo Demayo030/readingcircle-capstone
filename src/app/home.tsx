@@ -52,7 +52,7 @@ export default function Home() {
       />
       <ScrollView contentContainerStyle={{ paddingBottom: 110 + insets.bottom }} showsVerticalScrollIndicator={false}>
         <View style={styles.headRow}>
-          <Txt variant="logo" style={{ fontSize: 32 * s, lineHeight: 40 * s }}>
+          <Txt variant="logo" style={{ fontSize: 32, lineHeight: 40 }}>
             {'Reading\nCircle'}
           </Txt>
           <View style={styles.headIcons}>

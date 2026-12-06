@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ArchiveCard, TypeTabs, type ArchiveTab } from '@/components/ArchiveParts';
@@ -9,7 +9,7 @@ import { Paper } from '@/components/Paper';
 import { Carousel, CoverCard, MemberCard, Stars, StepHeading, WideButton } from '@/components/ReportParts';
 import { ReportTicket } from '@/components/ReportTicket';
 import { TopBar, TopBarAction } from '@/components/TopBar';
-import { Txt } from '@/components/Txt';
+import { Txt, TxtInput } from '@/components/Txt';
 import { circleArt, coverImages } from '@/data/assets';
 import { takePendingPick } from '@/data/reportPick';
 import { type BookReview, useReports } from '@/data/reportStore';
@@ -198,6 +198,7 @@ export default function ReportScreen() {
           />
           <View style={{ marginTop: 50 * s }}>
             <Carousel
+              key="reviewIdx"
               items={books}
               index={reviewIdx}
               onIndex={setReviewIdx}
@@ -243,7 +244,7 @@ export default function ReportScreen() {
               </Txt>
               <Stars value={editing.rating} onChange={(v) => setEditing((e) => ({ ...e, rating: v }))} size={44 * s} gap={9 * s} />
             </View>
-            <TextInput
+            <TxtInput
               value={editing.text}
               onChangeText={(t) => setEditing((e) => ({ ...e, text: t.slice(0, 100) }))}
               placeholder="총평을 작성해주세요. *"
@@ -269,6 +270,7 @@ export default function ReportScreen() {
           <StepHeading icon="award" label="베스트리더 어워드" title={`'${circle.name}' 교환독서에서\n가장 활약한 멤버를 선택해주세요.`} />
           <View style={{ marginTop: 50 * s }}>
             <Carousel
+              key="readerIdx"
               items={others}
               index={readerIdx}
               onIndex={chooseReader}
@@ -311,9 +313,13 @@ export default function ReportScreen() {
                   post={p}
                   replyCount={replyCount(p.id)}
                   s={s}
-                  selected={p.id === focusPost}
+                  selected={p.id === picked}
                   checked={p.id === picked}
-                  onPress={() => setFocusPost((cur) => (cur === p.id ? null : p.id))}
+                  onPress={() => {
+                    // 누르는 즉시 선택(색 채움·'다음' 활성) + '게시물 보러가기' 표시
+                    setPicked(p.id);
+                    setFocusPost(p.id);
+                  }}
                 />
               ))
             )}

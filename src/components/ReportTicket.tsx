@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Image, Platform, StyleSheet, TextInput, View } from 'react-native';
+import { Image, Platform, StyleSheet, View } from 'react-native';
 
 import { imageSource } from '@/data/assets';
 import { memberById } from '@/data/seed';
 import type { Book, MemberId, Post } from '@/data/types';
 import { colors, fonts } from '@/theme/tokens';
 import { Stars } from './ReportParts';
-import { Txt } from './Txt';
+import { Txt, TxtInput } from './Txt';
 
 /**
  * 베스트리더 평점 티켓 (리포트작성18~19, 1:7743)
@@ -132,7 +132,7 @@ export function ReportTicket({
               Comment
             </Txt>
             {onComment ? (
-            <TextInput
+            <TxtInput
               value={comment}
               onChangeText={(t) => onComment(t.slice(0, 100))}
               placeholder="게시물에 대한 의견을 남겨주세요. *"

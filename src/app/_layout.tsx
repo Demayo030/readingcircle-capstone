@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { DialogHost } from '@/components/Dialog';
 import { AppFrame } from '@/components/Frame';
 import { ReportProvider } from '@/data/reportStore';
 import { StoreProvider, useStore } from '@/data/store';
@@ -29,6 +30,7 @@ export default function RootLayout() {
           <AppFrame>
             <StatusBar style="dark" />
             <Gate />
+            <DialogHost />
           </AppFrame>
         </ReportProvider>
       </StoreProvider>
