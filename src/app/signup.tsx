@@ -22,7 +22,7 @@ const ID_RULE = /^[a-z0-9_]{4,12}$/;
 export default function Signup() {
   const s = useScale();
   const insets = useSafeAreaInsets();
-  const { isLoginIdTaken, setDraft, draft } = useAuth();
+  const { isLoginIdTaken, signUp, draft } = useAuth();
   const [photo, setPhoto] = useState(draft?.photoUri);
   const [name, setName] = useState(draft?.name ?? '');
   const [id, setId] = useState(draft?.loginId ?? '');
@@ -43,8 +43,9 @@ export default function Signup() {
   const next = () => {
     setTouched({ name: true, id: true, pw: true, pw2: true });
     if (!allOk) return;
-    setDraft({ loginId: id.trim(), password: pw, name: name.trim(), photoUri: photo });
-    router.push('/signup-seat');
+    signUp({ loginId: id.trim(), password: pw, name: name.trim(), photoUri: photo });
+    router.dismissAll();
+    router.replace('/home');
   };
 
   return (
@@ -149,7 +150,7 @@ export default function Signup() {
           </View>
 
           <View style={{ flex: 1, minHeight: 32 }} />
-          <PrimaryButton label="다음" onPress={next} disabled={!allOk} s={s} />
+          <PrimaryButton label="가입하기" onPress={next} disabled={!allOk} s={s} />
           <Txt variant="caption" color={colors.gray} style={{ textAlign: 'center', marginTop: 12 }}>
             서버 없이 이 기기에만 저장되는 시연용 계정이에요.
           </Txt>

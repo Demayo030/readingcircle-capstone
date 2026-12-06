@@ -6,13 +6,13 @@ import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-nativ
 import { useScale } from '@/components/Frame';
 import { showDialog } from '@/components/Dialog';
 import { Icon } from '@/components/Icon';
-import { notify } from '@/components/notify';
+import { confirmAsk, notify } from '@/components/notify';
 import { Paper } from '@/components/Paper';
 import { CircleActionButton } from '@/components/RoundControls';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
 import { circleArt, coverImages } from '@/data/assets';
-import { penColor } from '@/data/clubStore';
+import { isCircleAdmin, nameIn, penColor, useClub } from '@/data/clubStore';
 import { bookHeldBy, circles, hasRead, memberById } from '@/data/seed';
 import { useCircle, useMe } from '@/data/store';
 import type { Book } from '@/data/types';
@@ -33,6 +33,8 @@ export default function CircleScreen() {
   const s = useScale();
   const me = useMe();
   const insets = useSafeAreaInsets();
+  const { removeCircle, joinAll } = useClub();
+  const admin = isCircleAdmin(circle, me);
 
   const fy = (y: number) => (y - FIGMA_BAR) * s;
   const W = 430 * s;
@@ -84,13 +86,34 @@ export default function CircleScreen() {
             </Pressable>
             <Pressable
               onPress={() =>
+                // 서클 메뉴 (팝업메뉴창 54:6957): 관리자는 전체, 멤버는 닉네임/펜 설정 · 모임 정보 보기만
                 showDialog({
                   title: circle.name,
                   actions: [
-                    { label: '공지사항 · 교환일정', onPress: () => router.push(`/notice/${circle.id}`) },
-                    { label: '채팅방', onPress: () => router.push(`/chat/${circle.id}`) },
-                    { label: '내 펜 색 바꾸기', onPress: () => router.push(`/circle/pen/${circle.id}`) },
-                    { label: '닫기', tone: 'cancel' },
+                    ...(admin ? [{ label: '모임 이름 / 커버 설정', onPress: () => router.push(`/circle/edit/${circle.id}`) }] : []),
+                    { label: '닉네임 / 펜 설정', onPress: () => router.push(`/circle/pen/${circle.id}`) },
+                    ...(admin ? [{ label: '교환 순서 설정', onPress: () => router.push(`/circle/order/${circle.id}`) }] : []),
+                    { label: '모임 정보 보기', onPress: () => router.push(`/circle/info/${circle.id}`) },
+                    ...(admin
+                      ? [
+                          {
+                            label: '모임 해체하기',
+                            tone: 'danger' as const,
+                            onPress: () =>
+                              confirmAsk(
+                                '모임을 해체할까요?',
+                                `${circle.name} 서클이 홈에서 사라지고 다시 되돌릴 수 없어요.`,
+                                '해체하기',
+                                () => {
+                                  removeCircle(circle.id);
+                                  router.replace('/home');
+                                },
+                                'danger',
+                              ),
+                          },
+                        ]
+                      : []),
+                    { label: '닫기', tone: 'cancel' as const },
                   ],
                 })
               }
@@ -130,7 +153,7 @@ export default function CircleScreen() {
         <View style={[styles.roundRow, { top: fy(195) }]}>
           <View style={styles.dot} />
           <Txt variant="captionBold" color={colors.black}>
-            교환 {circle.round}차
+            {circle.pendingIds?.length ? '교환 시작 전' : `교환 ${circle.round}차`}
           </Txt>
           <View style={styles.dot} />
         </View>
@@ -143,7 +166,42 @@ export default function CircleScreen() {
           const holder = memberById(memberId);
           const b = bookHeldBy(circle, memberId);
           const slot = slots[i];
-          if (!b) return null;
+          const name = nameIn(memberId, circle.id);
+          // 내 이름표를 누르면 닉네임/펜 설정
+          const chip = (
+            <Pressable
+              onPress={() => memberId === me && router.push(`/circle/pen/${circle.id}`)}
+              disabled={memberId !== me}
+              accessibilityRole={memberId === me ? 'button' : undefined}
+              accessibilityLabel={memberId === me ? `${name}, 내 닉네임과 펜 색 바꾸기` : name}
+              style={[
+                styles.chip,
+                {
+                  backgroundColor: circle.pendingIds?.includes(memberId) ? colors.gray : penColor(holder.id, circle.id),
+                  width: 81 * s,
+                  height: 27 * s,
+                  borderRadius: 17 * s,
+                },
+              ]}
+            >
+              <Txt variant="small" color={colors.white} style={{ fontFamily: fonts.medium }} numberOfLines={1}>
+                {name}
+              </Txt>
+            </Pressable>
+          );
+          if (!b) {
+            // 새로 만든 서클에서 아직 참여·도서 설정을 안 한 멤버: 표지 자리를 비워 둔다
+            return (
+              <View key={memberId} style={[styles.bookSlot, { left: slot.x * s, top: fy(slot.y), width: book.w, gap: 14 * s }]}>
+                <View style={[styles.emptyBook, { width: book.w, height: book.h }]}>
+                  <Txt variant="caption" color={colors.gray} style={{ textAlign: 'center' }}>
+                    {circle.pendingIds?.includes(memberId) ? '참여 대기 중' : '도서 설정 전'}
+                  </Txt>
+                </View>
+                {chip}
+              </View>
+            );
+          }
           const locked = !!me && !hasRead(circle, b, me);
           return (
             <View key={memberId} style={[styles.bookSlot, { left: slot.x * s, top: fy(slot.y), width: book.w, gap: 14 * s }]}>
@@ -152,15 +210,11 @@ export default function CircleScreen() {
                 onPress={() => openBook(b)}
                 style={({ pressed }) => [styles.coverShadow, pressed && { opacity: 0.85 }]}
                 accessibilityRole="button"
-                accessibilityLabel={`${b.title} 게시판 열기, ${holder.name} 차례${locked ? ', 아직 읽지 않은 책' : ''}`}
+                accessibilityLabel={`${b.title} 게시판 열기, ${name} 차례${locked ? ', 아직 읽지 않은 책' : ''}`}
               >
                 <Image source={coverImages[b.cover]} style={{ width: book.w, height: book.h }} resizeMode="cover" />
               </Pressable>
-              <View style={[styles.chip, { backgroundColor: penColor(holder.id, circle.id), width: 81 * s, height: 27 * s, borderRadius: 17 * s }]}>
-                <Txt variant="small" color={colors.white} style={{ fontFamily: fonts.medium }}>
-                  {holder.name}
-                </Txt>
-              </View>
+              {chip}
             </View>
           );
         })}
@@ -186,7 +240,26 @@ export default function CircleScreen() {
 
         {/* 다음 회차로 넘기기 / 교환독서 종료하기 / 리포트 작성하기 (89:14022: top 818, 361×51) */}
         <View style={{ position: 'absolute', top: fy(818), left: 33 * s, width: 361 * s }}>
-          <CircleActionButton circle={circle} height={51 * s} />
+          {circle.pendingIds?.length ? (
+            <Pressable
+              onPress={() =>
+                confirmAsk(
+                  '초대한 멤버가 아직 참여하지 않았어요',
+                  `${circle.pendingIds!.map((id) => nameIn(id)).join(', ')}님이 초대를 수락하고 책을 고르면 교환독서가 시작돼요.\n서버가 없는 시연 버전이라 지금 모두 참여한 상태로 만들 수 있어요.`,
+                  '모두 참여시키기',
+                  () => joinAll(circle.id),
+                )
+              }
+              style={[styles.demoBtn, { height: 51 * s }]}
+              accessibilityRole="button"
+            >
+              <Txt variant="bodyBold" color={colors.main}>
+                시연: 초대한 멤버 모두 참여시키기
+              </Txt>
+            </Pressable>
+          ) : (
+            <CircleActionButton circle={circle} height={51 * s} />
+          )}
         </View>
       </ScrollView>
     </Paper>
@@ -206,6 +279,25 @@ const styles = StyleSheet.create({
   },
   dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: colors.grayMid },
   bookSlot: { position: 'absolute', alignItems: 'center' },
+  emptyBook: {
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: colors.gray,
+    backgroundColor: 'rgba(251,250,250,0.85)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  demoBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 7,
+    backgroundColor: colors.white2,
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 2,
+  },
   coverShadow: {
     shadowColor: '#000',
     shadowOpacity: 0.32,

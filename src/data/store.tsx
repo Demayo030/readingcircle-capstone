@@ -30,6 +30,8 @@ interface Store {
   setPage: (bookId: string, page: number) => void;
   /** 교환을 다음 차수로 넘긴다 (마지막 차수에서는 그대로) */
   nextRound: (circleId: string) => void;
+  /** 회차를 직접 정한다 (교환 취소하기: 한 회차 되돌리기) */
+  setRound: (circleId: string, round: number) => void;
   resetDemo: () => void;
 }
 
@@ -95,6 +97,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           };
         }),
       setPage: (bookId, page) => update((d) => ({ ...d, pageByBook: { ...d.pageByBook, [bookId]: page } })),
+      setRound: (circleId, round) =>
+        update((d) => ({ ...d, roundByCircle: { ...d.roundByCircle, [circleId]: Math.max(1, round) } })),
       nextRound: (circleId) =>
         update((d) => {
           const base = seedCircles.find((c) => c.id === circleId);
@@ -125,9 +129,12 @@ export function useMe() {
 export function useCircles(): Circle[] {
   const rounds = useStore().data.roundByCircle;
   // 새 서클 만들기로 생긴 서클도 seed 배열에 들어 있다 (clubStore). 바뀌면 version이 오른다.
-  const { version } = useClub();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(() => seedCircles.map((c) => ({ ...c, round: rounds?.[c.id] ?? c.round })), [rounds, version]);
+  const { version, removed } = useClub();
+  return useMemo(
+    () => seedCircles.filter((c) => !removed.includes(c.id)).map((c) => ({ ...c, round: rounds?.[c.id] ?? c.round })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rounds, version, removed],
+  );
 }
 
 export function useCircle(circleId: string | undefined) {

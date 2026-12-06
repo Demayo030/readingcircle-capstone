@@ -3,15 +3,15 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { members } from './seed';
 import { useStore } from './store';
-import type { MemberId } from './types';
+import type { Member, MemberId } from './types';
 
 /**
  * 계정·프로필·설정 저장소 (기기 안 저장).
  * 게시물 데이터(store.tsx)와 따로 두어 다른 브랜치의 store/seed 수정과 충돌하지 않게 했다.
  *
  * - 시연 계정 4개(yewon/jisu/hwayeon/minji, 비밀번호 1234)는 항상 있다.
- * - 새로 가입한 사람은 예시 서클 '마음밥'의 한 자리(멤버)를 이어받는다.
- *   이어받은 자리의 이름·사진·펜 색은 가입자 것으로 바뀌고, 그 자리의 게시물·책 순서는 그대로 이어진다.
+ * - 회원가입하면 새 멤버(u-…)와 계정이 생긴다. 처음에는 서클이 없어 빈 홈 + 튜토리얼에서 시작하고,
+ *   '+ 새 서클 만들기'로 다른 멤버를 초대해 교환독서를 시작한다.
  */
 const STORAGE_KEY = 'reading-circle/auth';
 const AUTH_VERSION = 1;
@@ -52,6 +52,8 @@ export type GroupPush = Pick<Settings, 'pushChat' | 'pushPost' | 'pushReply' | '
 interface AuthData {
   version: number;
   accounts: Account[];
+  /** 회원가입으로 생긴 멤버 */
+  members: Member[];
   sessionLoginId: string | null;
   keepLogin: boolean;
   profiles: Partial<Record<MemberId, Profile>>;
@@ -77,6 +79,7 @@ const demoAccounts = (): Account[] =>
 const createAuthData = (): AuthData => ({
   version: AUTH_VERSION,
   accounts: demoAccounts(),
+  members: [],
   sessionLoginId: null,
   keepLogin: true,
   profiles: {},
@@ -88,9 +91,15 @@ const createAuthData = (): AuthData => ({
  * 프로필 변경(이름·펜 색)을 seed의 members 객체에 반영한다.
  * 기존 화면들은 memberById()로 이름·색을 읽기 때문에 seed.ts를 고치지 않고도 바뀐 값이 보인다.
  */
-function applyProfiles(profiles: AuthData['profiles']) {
+function applyProfiles(profiles: AuthData['profiles'], extra: Member[] = []) {
+  // 가입한 멤버를 seed의 members 배열에 넣어 memberById()로 찾을 수 있게 한다
+  for (const x of extra) if (!members.some((m) => m.id === x.id)) members.push({ ...x });
+  for (let i = members.length - 1; i >= 0; i--) {
+    const id = members[i].id;
+    if (!baseMembers.some((b) => b.id === id) && !extra.some((x) => x.id === id)) members.splice(i, 1);
+  }
   for (const m of members) {
-    const base = baseMembers.find((b) => b.id === m.id)!;
+    const base = baseMembers.find((b) => b.id === m.id) ?? extra.find((x) => x.id === m.id)!;
     const p = profiles[m.id];
     m.name = p?.name || base.name;
     m.color = p?.color || base.color;
@@ -114,9 +123,8 @@ interface Auth {
   signOut: () => void;
   isLoginIdTaken: (loginId: string) => boolean;
   setDraft: (d: SignupDraft | null) => void;
-  /** 아직 가입한 사람이 이어받지 않은 자리 */
-  openSeats: () => MemberId[];
-  completeSignup: (memberId: MemberId) => void;
+  /** 회원가입 완료: 새 멤버·계정을 만들고 로그인 */
+  signUp: (d: SignupDraft) => void;
   profileOf: (id: MemberId) => Profile;
   updateProfile: (id: MemberId, patch: Profile) => void;
   updateSettings: (patch: Partial<Settings>) => void;
@@ -146,7 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (saved.version === AUTH_VERSION) {
           const base = createAuthData();
           const merged = { ...base, ...saved, settings: { ...base.settings, ...saved.settings } };
-          applyProfiles(merged.profiles);
+          applyProfiles(merged.profiles, merged.members);
           setData(merged);
         }
       })
@@ -156,7 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!ready) return;
-    applyProfiles(data.profiles);
+    applyProfiles(data.profiles, data.members);
     AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data)).catch(() => {});
   }, [data, ready]);
 
@@ -175,7 +183,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (fn: (d: AuthData) => AuthData) =>
       setData((d) => {
         const next = fn(d);
-        if (next.profiles !== d.profiles) applyProfiles(next.profiles);
+        if (next.profiles !== d.profiles || next.members !== d.members) applyProfiles(next.profiles, next.members);
         return next;
       }),
     [],
@@ -183,7 +191,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const auth = useMemo<Auth>(() => {
     const account = data.accounts.find((a) => a.loginId === data.sessionLoginId) ?? null;
-    const claimed = (d: AuthData) => new Set(d.accounts.filter((a) => !a.demo).map((a) => a.memberId));
     return {
       ready,
       data,
@@ -209,14 +216,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       isLoginIdTaken: (loginId) => data.accounts.some((a) => a.loginId.toLowerCase() === loginId.trim().toLowerCase()),
       setDraft,
-      openSeats: () => baseMembers.map((m) => m.id).filter((id) => !claimed(data).has(id)),
-      completeSignup: (memberId) => {
-        if (!draft) return;
+      signUp: (draft) => {
+        const memberId = `u-${Date.now().toString(36)}`;
+        const member: Member = { id: memberId, name: draft.name.trim(), color: '#35438B' };
         const acc: Account = { loginId: draft.loginId.trim(), password: draft.password, memberId, createdAt: todayStr() };
         update((d) => ({
           ...d,
-          // 같은 자리를 이전에 이어받은 가입 계정이 있으면 새 가입자로 교체
-          accounts: [...d.accounts.filter((a) => a.demo || a.memberId !== memberId), acc],
+          members: [...d.members, member],
+          accounts: [...d.accounts, acc],
           sessionLoginId: acc.loginId,
           keepLogin: true,
           profiles: { ...d.profiles, [memberId]: { name: draft.name.trim(), photoUri: draft.photoUri } },
@@ -252,7 +259,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       resetAuth: () => {
         const fresh = createAuthData();
-        applyProfiles(fresh.profiles);
+        applyProfiles(fresh.profiles, fresh.members);
         setData(fresh);
         store.logout();
       },

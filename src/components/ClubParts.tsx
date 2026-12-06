@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Component, useState, type ComponentRef } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { PEN_PALETTE } from '@/data/clubStore';
 import { colors, fonts } from '@/theme/tokens';
@@ -126,36 +126,112 @@ export function Calendar({ value, onChange }: { value: Date; onChange: (d: Date)
   );
 }
 
-/** 시간 고르기: 오전/오후 · 시 · 분(5분 단위). 위아래 값을 옅게 보여 주는 휠 모양 */
+const ITEM = 36;
+
+/**
+ * 아이폰 알람처럼 위아래로 굴리는 휠 한 줄.
+ * 손을 떼면 가장 가까운 칸에 멈추고(앱: snapToInterval, 웹: CSS scroll-snap) 그 값이 선택된다.
+ * 스크롤 위치·타이머는 화면에 그리지 않는 값이라 클래스로 둔다.
+ */
+class Wheel extends Component<{ values: string[]; index: number; onChange: (i: number) => void; width: number; label: string }> {
+  private view: ComponentRef<typeof ScrollView> | null = null;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+
+  componentDidMount() {
+    // 처음 값으로 맞춰 둔다
+    setTimeout(() => this.view?.scrollTo({ y: this.props.index * ITEM, animated: false }), 0);
+  }
+
+  componentDidUpdate(prev: { index: number }) {
+    if (prev.index !== this.props.index) this.view?.scrollTo({ y: this.props.index * ITEM, animated: true });
+  }
+
+  componentWillUnmount() {
+    if (this.timer) clearTimeout(this.timer);
+  }
+
+  private settle = (y: number) => {
+    const i = Math.max(0, Math.min(this.props.values.length - 1, Math.round(y / ITEM)));
+    if (i !== this.props.index) this.props.onChange(i);
+  };
+
+  render() {
+    const { values, index, width, label } = this.props;
+    const web = Platform.OS === 'web';
+    return (
+      <View style={{ width, height: ITEM * 5 }} accessibilityLabel={label}>
+        <ScrollView
+          ref={(v) => {
+            this.view = v;
+          }}
+          showsVerticalScrollIndicator={false}
+          snapToInterval={ITEM}
+          decelerationRate="fast"
+          scrollEventThrottle={16}
+          nestedScrollEnabled
+          contentContainerStyle={{ paddingVertical: ITEM * 2 }}
+          style={web ? ({ scrollSnapType: 'y mandatory' } as object) : undefined}
+          onMomentumScrollEnd={(e) => this.settle(e.nativeEvent.contentOffset.y)}
+          onScrollEndDrag={(e) => !web && this.settle(e.nativeEvent.contentOffset.y)}
+          onScroll={(e) => {
+            if (!web) return;
+            // 웹은 스크롤이 멈춘 뒤 값을 정한다
+            const y = e.nativeEvent.contentOffset.y;
+            if (this.timer) clearTimeout(this.timer);
+            this.timer = setTimeout(() => this.settle(y), 140);
+          }}
+        >
+          {values.map((v, i) => {
+            const d = Math.abs(i - index);
+            return (
+              <Pressable
+                key={v + i}
+                onPress={() => this.props.onChange(i)}
+                style={[{ height: ITEM, alignItems: 'center', justifyContent: 'center' }, web && ({ scrollSnapAlign: 'center' } as object)]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: d === 0 }}
+              >
+                <Txt
+                  style={{
+                    fontFamily: d === 0 ? fonts.bold : fonts.medium,
+                    fontSize: d === 0 ? 22 : 19,
+                    color: colors.ink,
+                    opacity: d === 0 ? 1 : d === 1 ? 0.45 : 0.2,
+                  }}
+                >
+                  {v}
+                </Txt>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+    );
+  }
+}
+
+const HOURS = Array.from({ length: 12 }, (_, i) => String(i + 1));
+const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));
+
+/** 시간 고르기: 오전/오후 · 시 · 분(1분 단위) 휠 (아이폰 알람 시간 설정처럼) */
 export function TimePicker({ value, onChange }: { value: Date; onChange: (d: Date) => void }) {
   const h = value.getHours();
   const pm = h >= 12;
   const h12 = h % 12 || 12;
-  const m = value.getMinutes();
-  const set = (hh: number, mm: number) => {
+  const mIdx = value.getMinutes();
+  const set = (isPm: boolean, hour12: number, minIdx: number) => {
     const d = new Date(value);
-    d.setHours(((hh % 24) + 24) % 24, ((mm % 60) + 60) % 60);
+    d.setHours((hour12 % 12) + (isPm ? 12 : 0), minIdx, 0, 0);
     onChange(d);
   };
-  const col = (prev: string, cur: string, next: string, up: () => void, down: () => void, label: string) => (
-    <View style={styles.col}>
-      <Pressable onPress={up} hitSlop={6} accessibilityLabel={`${label} 이전`}>
-        <Txt style={styles.dim}>{prev}</Txt>
-      </Pressable>
-      <Txt style={styles.cur}>{cur}</Txt>
-      <Pressable onPress={down} hitSlop={6} accessibilityLabel={`${label} 다음`}>
-        <Txt style={styles.dim}>{next}</Txt>
-      </Pressable>
-    </View>
-  );
-  const p2 = (n: number) => String(n).padStart(2, '0');
-  const hourOf = (n: number) => String(((n - 1 + 12) % 12) + 1);
   return (
     <View style={styles.time}>
-      {col(pm ? 'AM' : '', pm ? 'PM' : 'AM', pm ? '' : 'PM', () => pm && set(h - 12, m), () => !pm && set(h + 12, m), '오전 오후')}
-      {col(hourOf(h12 - 1), String(h12), hourOf(h12 + 1), () => set(h - 1, m), () => set(h + 1, m), '시')}
-      <Txt style={[styles.cur, { marginTop: 25 }]}>:</Txt>
-      {col(p2((m + 55) % 60), p2(m), p2((m + 5) % 60), () => set(h, m - 5), () => set(h, m + 5), '분')}
+      {/* 가운데 선택 줄 */}
+      <View pointerEvents="none" style={[styles.band, { top: ITEM * 2, height: ITEM }]} />
+      <Wheel label="오전 오후" values={['오전', '오후']} index={pm ? 1 : 0} width={70} onChange={(i) => set(i === 1, h12, mIdx)} />
+      <Wheel label="시" values={HOURS} index={h12 - 1} width={60} onChange={(i) => set(pm, i + 1, mIdx)} />
+      <Txt style={[styles.colon, { marginTop: ITEM * 2 + 4 }]}>:</Txt>
+      <Wheel label="분" values={MINUTES} index={mIdx} width={60} onChange={(i) => set(pm, h12, i)} />
     </View>
   );
 }
@@ -181,8 +257,7 @@ const styles = StyleSheet.create({
   cell: { width: `${100 / 7}%`, height: 46, alignItems: 'center', justifyContent: 'center' },
   cellText: { width: `${100 / 7}%`, textAlign: 'center' },
   day: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  time: { flexDirection: 'row', justifyContent: 'center', gap: 22 },
-  col: { alignItems: 'center', gap: 2, minWidth: 34 },
-  dim: { fontFamily: fonts.medium, fontSize: 20, color: colors.ink, opacity: 0.23, height: 24 },
-  cur: { fontFamily: fonts.medium, fontSize: 20, color: colors.ink, opacity: 0.7 },
+  time: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-start', gap: 10 },
+  band: { position: 'absolute', left: 40, right: 40, borderRadius: 8, backgroundColor: 'rgba(63,58,51,0.07)' },
+  colon: { fontFamily: fonts.bold, fontSize: 22, color: colors.ink },
 });

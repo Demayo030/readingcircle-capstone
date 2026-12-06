@@ -52,6 +52,14 @@ interface ClubData {
   customCircles: Circle[];
   customBooks: Book[];
   pens: Record<string, Partial<Record<MemberId, string>>>;
+  /** 서클 안에서만 쓰는 닉네임 */
+  nicks: Record<string, Partial<Record<MemberId, string>>>;
+  /** 모임 이름·표지 수정 (예시 서클 포함) */
+  edits: Record<string, { name?: string; coverUri?: string; coverArt?: Circle['coverArt'] }>;
+  /** 해체한 서클 */
+  removed: string[];
+  /** 교환일이 지나 자동으로 넘어간 회차 → 확인 팝업을 본 멤버 */
+  exchanged: Record<string, { round: number; seen: MemberId[] }>;
   notices: Record<string, Notice>;
   schedules: Record<string, Exchange[]>;
 }
@@ -74,6 +82,10 @@ const createClubData = (): ClubData => ({
   customCircles: [],
   customBooks: [],
   pens: {},
+  nicks: {},
+  edits: {},
+  removed: [],
+  exchanged: {},
   // 예시: Figma 공지사항 화면(2:7147)
   notices: {
     maeumbap: {
@@ -87,6 +99,9 @@ const createClubData = (): ClubData => ({
     maeumbap: [{ round: 4, date: daysFromNow(9), time: '20:00', place: 'DDP역 카페 콘하스' }],
   },
 });
+
+/** 예시 서클의 원래 이름·표지 (수정 되돌리기용) */
+const baseCircles = new Map(circles.map((c) => [c.id, { name: c.name, coverUri: c.coverUri, coverArt: c.coverArt }]));
 
 /** seed 배열에 새 서클·도서를 반영 (같은 객체를 다시 넣지 않는다) */
 function register(d: ClubData) {
@@ -111,6 +126,27 @@ function register(d: ClubData) {
   }
   Object.keys(pens).forEach((k) => delete pens[k]);
   Object.assign(pens, d.pens);
+  Object.keys(nicks).forEach((k) => delete nicks[k]);
+  Object.assign(nicks, d.nicks ?? {});
+  // 모임 이름·표지 수정은 서클 객체에 바로 반영
+  for (const c of circles) {
+    const base = baseCircles.get(c.id);
+    const e = d.edits?.[c.id];
+    if (base) Object.assign(c, base);
+    if (e) Object.assign(c, e);
+  }
+}
+
+const nicks: Record<string, Partial<Record<MemberId, string>>> = {};
+
+/** 이 서클에서 보이는 이름 (닉네임이 있으면 닉네임) */
+export function nameIn(id: MemberId, circleId?: string) {
+  return (circleId && nicks[circleId]?.[id]) || memberById(id)?.name || '알 수 없음';
+}
+
+/** 이 책이 속한 서클 기준 이름 */
+export function nameOfBook(id: MemberId, bookId?: string) {
+  return nameIn(id, bookId ? circleOfBook(bookId)?.id : undefined);
 }
 
 /** 서클별 펜 색 (화면에서 바로 읽도록 모듈에 둔다) */
@@ -118,7 +154,7 @@ const pens: Record<string, Partial<Record<MemberId, string>>> = {};
 
 /** 이 서클에서 이 멤버의 펜 색 */
 export function penColor(id: MemberId, circleId?: string) {
-  return (circleId && pens[circleId]?.[id]) || memberById(id).color;
+  return (circleId && pens[circleId]?.[id]) || memberById(id)?.color || '#959595';
 }
 
 /** 이 서클의 관리자인지 (새 서클은 만든 사람, 예시 서클은 예원) */
@@ -151,8 +187,18 @@ interface Club {
   /** 시연용: 초대한 멤버가 모두 참여하고 남은 책을 고른 것으로 처리 */
   joinAll: (circleId: string) => void;
   setPen: (circleId: string, id: MemberId, color: string) => void;
+  setNick: (circleId: string, id: MemberId, nick: string) => void;
+  editCircle: (circleId: string, e: { name?: string; coverUri?: string; coverArt?: Circle['coverArt'] }) => void;
+  removeCircle: (circleId: string) => void;
+  removed: string[];
+  /** 교환 순서 바꾸기 (교환 시작 전, 새로 만든 서클만) */
+  reorder: (circleId: string, memberIds: MemberId[]) => void;
+  exchanged: ClubData['exchanged'];
+  markExchanged: (circleId: string, round: number) => void;
+  seeExchanged: (circleId: string, me: MemberId) => void;
   setNotice: (circleId: string, notice: Notice) => void;
   setExchange: (circleId: string, ex: Exchange) => void;
+  removeExchange: (circleId: string, round: number) => void;
   resetClub: () => void;
 }
 
@@ -271,6 +317,46 @@ export function ClubProvider({ children }: { children: ReactNode }) {
             pens: { ...d.pens, [circleId]: newPens },
           };
         }),
+      removed: data.removed ?? [],
+      exchanged: data.exchanged ?? {},
+      setNick: (circleId, id, nick) =>
+        update((d) => ({ ...d, nicks: { ...d.nicks, [circleId]: { ...d.nicks?.[circleId], [id]: nick.trim() || undefined } } })),
+      editCircle: (circleId, e) =>
+        update((d) => {
+          // 새로 만든 서클은 저장된 서클 자체를 고친다
+          if (d.customCircles.some((c) => c.id === circleId)) {
+            return { ...d, customCircles: d.customCircles.map((c) => (c.id === circleId ? { ...c, ...e } : c)) };
+          }
+          return { ...d, edits: { ...d.edits, [circleId]: { ...d.edits?.[circleId], ...e } } };
+        }),
+      removeCircle: (circleId) => update((d) => ({ ...d, removed: [...(d.removed ?? []), circleId] })),
+      reorder: (circleId, memberIds) =>
+        update((d) => {
+          const c = d.customCircles.find((x) => x.id === circleId);
+          if (!c) return d;
+          // 각자 고른 책은 그대로, 넘겨받는 순서만 새 자리 순서로
+          const books = d.customBooks.map((b) => {
+            if (!c.bookIds.includes(b.id)) return b;
+            const owner = b.holders[0];
+            const k = memberIds.indexOf(owner);
+            return { ...b, holders: [...memberIds.slice(k), ...memberIds.slice(0, k)] };
+          });
+          const bookIds = [...c.bookIds].sort(
+            (a, b) => memberIds.indexOf(books.find((x) => x.id === a)!.holders[0]) - memberIds.indexOf(books.find((x) => x.id === b)!.holders[0]),
+          );
+          return {
+            ...d,
+            customBooks: books,
+            customCircles: d.customCircles.map((x) => (x.id === circleId ? { ...x, memberIds, bookIds } : x)),
+          };
+        }),
+      markExchanged: (circleId, round) => update((d) => ({ ...d, exchanged: { ...d.exchanged, [circleId]: { round, seen: [] } } })),
+      seeExchanged: (circleId, me) =>
+        update((d) => {
+          const e = d.exchanged?.[circleId];
+          if (!e || e.seen.includes(me)) return d;
+          return { ...d, exchanged: { ...d.exchanged, [circleId]: { ...e, seen: [...e.seen, me] } } };
+        }),
       setPen: (circleId, id, color) => update((d) => ({ ...d, pens: { ...d.pens, [circleId]: { ...d.pens[circleId], [id]: color } } })),
       setNotice: (circleId, notice) => update((d) => ({ ...d, notices: { ...d.notices, [circleId]: notice } })),
       setExchange: (circleId, ex) =>
@@ -278,6 +364,8 @@ export function ClubProvider({ children }: { children: ReactNode }) {
           const list = (d.schedules[circleId] ?? []).filter((x) => x.round !== ex.round);
           return { ...d, schedules: { ...d.schedules, [circleId]: [...list, ex].sort((a, b) => a.round - b.round) } };
         }),
+      removeExchange: (circleId, round) =>
+        update((d) => ({ ...d, schedules: { ...d.schedules, [circleId]: (d.schedules[circleId] ?? []).filter((x) => x.round !== round) } })),
       resetClub: () => update(() => createClubData()),
     }),
     [data, ready, update, version],

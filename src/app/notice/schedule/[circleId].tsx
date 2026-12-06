@@ -7,6 +7,8 @@ import { Paper } from '@/components/Paper';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
 import { dateStr, parseDate, useClub } from '@/data/clubStore';
+import { lastRound } from '@/data/seed';
+import { useCircle } from '@/data/store';
 import { colors, fonts } from '@/theme/tokens';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -16,6 +18,8 @@ export default function ScheduleEdit() {
   const { circleId, round } = useLocalSearchParams<{ circleId: string; round: string }>();
   const r = Number(round) || 2;
   const { schedules, setExchange } = useClub();
+  const circle = useCircle(circleId);
+  const isEnd = !!circle && r > lastRound(circle);
   const cur = (schedules[circleId] ?? []).find((x) => x.round === r);
   const [when, setWhen] = useState(() => {
     if (cur) return parseDate(cur.date, cur.time);
@@ -50,7 +54,7 @@ export default function ScheduleEdit() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
           <Txt style={styles.label}>
-            {`${r}차 교환 날짜와 시간을 선택하세요. `}
+            {isEnd ? '교환독서 종료 날짜와 시간을 선택하세요. ' : `${r}차 교환 날짜와 시간을 선택하세요. `}
             <Txt style={styles.star}>*</Txt>
           </Txt>
           <View style={{ marginTop: 16 }}>
@@ -83,7 +87,7 @@ export default function ScheduleEdit() {
             accessibilityLabel="장소 이름"
           />
           <Txt variant="caption" color={colors.gray} style={{ marginTop: 8, marginLeft: 6 }}>
-            이 날짜가 지나면 책이 자동으로 다음 차례로 넘어가요.
+            {isEnd ? '마지막 모임 날이에요. 이날 책을 원래 주인에게 돌려줘요.' : '이 날짜가 지나면 책이 자동으로 다음 차례로 넘어가요.'}
           </Txt>
         </ScrollView>
       </KeyboardAvoidingView>

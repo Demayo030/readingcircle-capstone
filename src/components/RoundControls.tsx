@@ -3,8 +3,8 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import { isCircleAdmin } from '@/data/clubStore';
 import { circleStatus, useReports } from '@/data/reportStore';
-import { bookHeldBy, lastRound } from '@/data/seed';
-import { useMe, useStore } from '@/data/store';
+import { lastRound } from '@/data/seed';
+import { useMe } from '@/data/store';
 import type { Circle } from '@/data/types';
 import { colors, fonts } from '@/theme/tokens';
 import { confirmAsk } from './notify';
@@ -26,13 +26,12 @@ export function askEndCircle(circle: Circle, endCircle: (id: string) => void) {
 
 /**
  * 서클 화면 아래 버튼 (전원도서설정완료_서클 15:15621의 '교환독서 종료하기' 89:14022와 같은 모양)
- * - 1~3차: '다음 회차로 넘기기' (시연용)
+ * - 1~3차: 버튼 없음 (교환일이 지나면 자동으로 다음 회차, ExchangeWatcher)
  * - 마지막(4차): 방장(관리자)에게만 '교환독서 종료하기' → 리포트 플로우
  * - 종료 후 리포트를 아직 안 썼으면: '리포트 작성하기'
  */
 export function CircleActionButton({ circle, height }: { circle: Circle; height: number }) {
   const me = useMe();
-  const { nextRound } = useStore();
   const { reports, endCircle } = useReports();
   const status = circleStatus(reports, circle.id, me);
   const last = lastRound(circle);
@@ -46,17 +45,9 @@ export function CircleActionButton({ circle, height }: { circle: Circle; height:
     label = '리포트 작성하기';
     onPress = () => router.push(`/report/${circle.id}`);
   } else if (status === 'active' && circle.round < last) {
-    const next = circle.round + 1;
-    const myNextBook = me ? bookHeldBy({ ...circle, round: next }, me) : undefined;
-    label = '다음 회차로 넘기기';
-    onPress = () =>
-      confirmAsk(
-        `교환 ${next}차로 넘길까요?`,
-        `책이 시계방향으로 다음 멤버에게 넘어가요.${myNextBook ? `\n${next}차에 내가 읽을 책: ${myNextBook.title}` : ''}`,
-        '넘기기',
-        () => nextRound(circle.id),
-      );
-  } else if (status === 'active' && isAdmin) {
+    // 회차는 공지사항에서 정한 교환일이 지나면 자동으로 넘어간다 (ExchangeWatcher). 버튼 없음
+    label = null;
+  } else if (status === 'active' && isAdmin && circle.round >= last) {
     label = '교환독서 종료하기';
     color = colors.red;
     onPress = () => askEndCircle(circle, endCircle);

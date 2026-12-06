@@ -8,23 +8,19 @@ import { Avatar } from '@/components/AuthParts';
 import { CompletedSheet } from '@/components/CompletedSheet';
 import { useFrame, useScale } from '@/components/Frame';
 import { Icon } from '@/components/Icon';
-import { showDialog } from '@/components/Dialog';
-import { notify } from '@/components/notify';
 import { Paper } from '@/components/Paper';
 import { ArrivalPopup } from '@/components/ReportView';
 import { TOP_BAR_HEIGHT, TopBar } from '@/components/TopBar';
 import { Tutorial } from '@/components/Tutorial';
 import { Txt } from '@/components/Txt';
 import { circleArt, coverImages } from '@/data/assets';
-import { parseDate, penColor, useClub } from '@/data/clubStore';
+import { penColor } from '@/data/clubStore';
 import { useAuth } from '@/data/authStore';
 import { circleStatus, reportReady, useReports } from '@/data/reportStore';
-import { bookById, memberById } from '@/data/seed';
-import { useCircles, useMe, useStore } from '@/data/store';
+import { bookById } from '@/data/seed';
+import { useCircles, useMe } from '@/data/store';
 import type { Circle } from '@/data/types';
 import { colors, shadow } from '@/theme/tokens';
-
-const memberName = (id: Parameters<typeof memberById>[0]) => memberById(id).name;
 
 /** 홈 (전원도서설정완료_홈, 15:15693) */
 export default function Home() {
@@ -46,13 +42,11 @@ export default function Home() {
   const arrived = circles.find((c) => me && reportReady(reports[c.id], c.memberIds) && !reports[c.id]?.seen?.includes(me));
   const { width } = useFrame();
   // 리포트까지 제출한 서클은 홈에서 빠지고 완료된 교환독서로 간다
-  const visible = circles.filter((c) => circleStatus(reports, c.id, me) !== 'submitted');
+  const visible = circles.filter((c) => !!me && c.memberIds.includes(me) && circleStatus(reports, c.id, me) !== 'submitted');
 
   const coverW = 316 * s;
   const gap = 37 * s;
   const [index, setIndex] = useState(0);
-  const { schedules, joinAll } = useClub();
-  const { nextRound } = useStore();
 
   // 새 서클을 만들고 돌아오면 '새 서클이 생성되었습니다.' (새서클생성완료 104:10363)
   const { created } = useLocalSearchParams<{ created?: string }>();
@@ -60,53 +54,22 @@ export default function Home() {
   useEffect(() => {
     if (!created) return;
     const i = visible.findIndex((c) => c.id === created);
-    const t1 = setTimeout(() => {
+    const t = setTimeout(() => {
       if (i >= 0) setIndex(i);
       setToast('새 서클이 생성되었습니다.');
     }, 0);
-    const t2 = setTimeout(() => setToast(null), 2600);
     router.setParams({ created: undefined });
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-    };
+    return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [created]);
-
-  // 공지사항에서 정한 교환일이 지나면 책이 자동으로 다음 차례로 넘어간다
+  // 토스트는 1초만 보이고 사라진다
   useEffect(() => {
-    const now = Date.now();
-    const moved: string[] = [];
-    for (const c of circles) {
-      const ex = schedules[c.id]?.find((x) => x.round === c.round + 1);
-      if (ex && parseDate(ex.date, ex.time).getTime() <= now) {
-        nextRound(c.id);
-        moved.push(`${c.name} ${ex.round}차`);
-      }
-    }
-    if (moved.length) notify(`교환일이 지났어요\n${moved.join(', ')} 교환이 시작돼 책이 다음 차례로 넘어갔어요.`);
-  }, [circles, schedules, nextRound]);
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 1000);
+    return () => clearTimeout(t);
+  }, [toast]);
 
   const openCircle = (c: Circle) => {
-    // 새로 만든 서클: 초대한 멤버가 아직 참여하지 않았다
-    if (c.pendingIds?.length) {
-      showDialog({
-        title: `${c.name} 참여 대기 중`,
-        message: `${c.pendingIds.map((id) => memberName(id)).join(', ')}님이 초대를 수락하고 책을 고르면 교환독서가 시작돼요.\n서버가 없는 시연 버전이라 아래 버튼으로 모두 참여한 상태로 만들 수 있어요.`,
-        actions: [
-          {
-            label: '시연: 모두 참여시키기',
-            tone: 'primary',
-            onPress: () => {
-              joinAll(c.id);
-              router.push(`/circle/${c.id}`);
-            },
-          },
-          { label: '닫기', tone: 'cancel' },
-        ],
-      });
-      return;
-    }
     router.push(circleStatus(reports, c.id, me) === 'needsReport' ? `/report/${c.id}` : `/circle/${c.id}`);
   };
 
@@ -148,21 +111,34 @@ export default function Home() {
 
         {/* 진행 중인 교환독서가 여러 개면 옆으로 넘긴다 (손을 떼면 가운데에 딱 멈춤) */}
         <View style={{ marginTop: 58 * s }}>
-          <Carousel
-            items={visible}
-            index={Math.min(index, Math.max(0, visible.length - 1))}
-            onIndex={setIndex}
-            width={width}
-            itemWidth={coverW}
-            gap={gap}
-            onPressActive={openCircle}
-            itemLabel={(c) =>
-              `${c.name} 서클 열기${circleStatus(reports, c.id, me) === 'needsReport' ? ', 교환독서가 종료되어 리포트 작성이 필요해요' : ''}`
-            }
-            renderItem={(c) => <CircleCard circle={c} s={s} alert={circleStatus(reports, c.id, me) === 'needsReport'} />}
-          />
+          {visible.length === 0 ? (
+            // 첫접속 홈 (104:9956): 아직 서클이 없을 때
+            <Pressable
+              onPress={() => router.push('/new-circle')}
+              style={[styles.emptyCard, { width: coverW, height: 451 * s }]}
+              accessibilityRole="button"
+              accessibilityLabel="새 서클 만들기"
+            >
+              <Txt variant="small" color={colors.gray} style={{ textAlign: 'center', lineHeight: 20 }}>
+                {'아직 만들어진 교환독서 서클이 없어요.\n새 서클을 만들어 보세요!'}
+              </Txt>
+            </Pressable>
+          ) : (
+            <Carousel
+              items={visible}
+              index={Math.min(index, Math.max(0, visible.length - 1))}
+              onIndex={setIndex}
+              width={width}
+              itemWidth={coverW}
+              gap={gap}
+              onPressActive={openCircle}
+              itemLabel={(c) =>
+                `${c.name} 서클 열기${circleStatus(reports, c.id, me) === 'needsReport' ? ', 교환독서가 종료되어 리포트 작성이 필요해요' : ''}`
+              }
+              renderItem={(c) => <CircleCard circle={c} s={s} alert={circleStatus(reports, c.id, me) === 'needsReport'} />}
+            />
+          )}
         </View>
-
       </ScrollView>
 
       {toast && (
@@ -210,30 +186,20 @@ function CircleCard({ circle, s, alert }: { circle: Circle; s: number; alert: bo
     <View style={[styles.coverWrap, { width: coverW }]}>
       <View style={[shadow.cover, { width: coverW, height: coverH, backgroundColor: '#fff' }]}>
         <Image source={circleArt(circle)} style={{ width: coverW, height: coverH }} resizeMode="cover" />
-        <View
-          style={[
-            styles.miniCard,
-            { left: 197 * s, top: 335 * s, width: 111 * s, height: 94 * s, borderRadius: 8 * s },
-          ]}
-        >
+        <View style={[styles.miniCard, { left: 197 * s, top: 335 * s, width: 111 * s, height: 94 * s, borderRadius: 8 * s }]}>
           {circle.bookIds.map((id, i) => {
             const b = bookById(id)!;
             return (
               <Image
                 key={id}
                 source={coverImages[b.cover]}
-                style={[
-                  styles.miniCover,
-                  { width: mini.w, height: mini.h, left: (9 + (3 - i) * 12) * s, top: 7 * s },
-                ]}
+                style={[styles.miniCover, { width: mini.w, height: mini.h, left: (9 + (3 - i) * 12) * s, top: 7 * s }]}
               />
             );
           })}
         </View>
         {alert && (
-          <View
-            style={[styles.alertDot, { width: dot, height: dot, borderRadius: dot / 2, top: -dot / 3, right: -dot / 3 }]}
-          />
+          <View style={[styles.alertDot, { width: dot, height: dot, borderRadius: dot / 2, top: -dot / 3, right: -dot / 3 }]} />
         )}
       </View>
 
@@ -262,6 +228,17 @@ function CircleCard({ circle, s, alert }: { circle: Circle; s: number; alert: bo
 }
 
 const styles = StyleSheet.create({
+  emptyCard: {
+    alignSelf: 'center',
+    backgroundColor: colors.grayLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    shadowOffset: { width: 4, height: 4 },
+    elevation: 4,
+  },
   toast: {
     position: 'absolute',
     alignSelf: 'center',

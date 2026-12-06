@@ -41,7 +41,10 @@ export default function NoticeScreen() {
   const notice = notices[circle.id];
   const upcoming = (schedules[circle.id] ?? []).filter((x) => x.round > circle.round);
   const nextRound = Math.max(circle.round, ...upcoming.map((x) => x.round)) + 1;
-  const canAdd = nextRound <= lastRound(circle);
+  // 마지막 회차 다음은 '교환독서 종료일'
+  const last = lastRound(circle);
+  const canAdd = nextRound <= last + 1;
+  const label = (round: number) => (round > last ? '종료일' : `${round}차 교환일`);
   const lines = notice?.body.split('\n') ?? [];
 
   return (
@@ -87,7 +90,7 @@ export default function NoticeScreen() {
 
         {upcoming.length === 0 && (
           <Txt variant="body" color={colors.gray} style={{ textAlign: 'center', marginTop: 30 }}>
-            {admin ? '+ 버튼으로 다음 교환일을 정해 주세요.' : '아직 정해진 교환일이 없어요.'}
+            {admin ? '오른쪽 아래 + 버튼으로 교환일을 추가해 주세요.' : '아직 정해진 교환일이 없어요.'}
           </Txt>
         )}
         {upcoming.map((ex, i) => {
@@ -96,7 +99,7 @@ export default function NoticeScreen() {
           return (
             <View key={ex.round} style={[styles.exCard, !first && { backgroundColor: colors.grayMid }]}>
               <View style={[styles.exLeft, !first && { opacity: 0.7 }]}>
-                <Txt style={styles.exRound} color={colors.main}>{`${ex.round}차 교환일`}</Txt>
+                <Txt style={styles.exRound} color={colors.main}>{label(ex.round)}</Txt>
                 <Txt style={styles.exD} color={colors.main}>
                   {n === 0 ? 'D-DAY' : n > 0 ? `D-${n}` : `D+${-n}`}
                 </Txt>
@@ -116,7 +119,7 @@ export default function NoticeScreen() {
                   style={styles.edit}
                   hitSlop={10}
                   accessibilityRole="button"
-                  accessibilityLabel={`${ex.round}차 교환일 수정`}
+                  accessibilityLabel={`${label(ex.round)} 수정`}
                 >
                   <Icon name="edit" size={14} color={colors.ink} />
                 </Pressable>
@@ -134,7 +137,7 @@ export default function NoticeScreen() {
           onPress={() => router.push({ pathname: '/notice/schedule/[circleId]', params: { circleId: circle.id, round: String(nextRound) } })}
           style={[styles.fab, { bottom: insets.bottom + 26 }]}
           accessibilityRole="button"
-          accessibilityLabel={`${nextRound}차 교환일 추가`}
+          accessibilityLabel={`${label(nextRound)} 추가`}
         >
           <Icon name="plus" size={38} color={colors.ink} strokeWidth={1.6} />
         </Pressable>

@@ -1,4 +1,5 @@
-export type MemberId = 'yewon' | 'jisu' | 'hwayeon' | 'minji';
+/** 예시 멤버(yewon·jisu·hwayeon·minji) + 회원가입으로 생긴 멤버(u-…) */
+export type MemberId = string;
 
 export interface Member {
   id: MemberId;

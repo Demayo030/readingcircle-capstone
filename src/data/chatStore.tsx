@@ -67,6 +67,8 @@ interface Chat {
   ready: boolean;
   messagesOf: (circleId: string) => ChatMessage[];
   send: (circleId: string, authorId: MemberId, msg: NewMessage) => void;
+  /** 안내 메시지 (교환 시작·취소 등) */
+  addSystem: (circleId: string, text: string) => void;
   markRead: (circleId: string, me: MemberId) => void;
   unreadCount: (circleId: string, me: MemberId) => number;
   resetChat: () => void;
@@ -116,6 +118,11 @@ export function ChatProvider({ children }: { children: ReactNode }) {
             lastRead: { ...d.lastRead, [circleId]: { ...d.lastRead[circleId], [authorId]: m.ts } },
           };
         }),
+      addSystem: (circleId, text) =>
+        update((d) => ({
+          ...d,
+          messages: [...d.messages, { id: `sys-${Date.now().toString(36)}`, circleId, kind: 'system', text, ts: Date.now() }],
+        })),
       markRead: (circleId, me) =>
         update((d) => {
           const last = data.messages.filter((m) => m.circleId === circleId).reduce((a, m) => Math.max(a, m.ts), 0);
