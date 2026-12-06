@@ -11,9 +11,9 @@ export const DATA_VERSION = 6;
 
 export const members: Member[] = [
   { id: 'yewon', name: '예원', color: '#35438B', isAdmin: true },
-  { id: 'jisu', name: '지수', color: '#D04648' },
+  { id: 'jisu', name: '지수', color: '#BE4B4D' },
   { id: 'hwayeon', name: '화연', color: '#3F3A33' },
-  { id: 'minji', name: '민지', color: '#408850' },
+  { id: 'minji', name: '민지', color: '#4D7F51' },
 ];
 
 export const memberById = (id: MemberId) => members.find((m) => m.id === id)!;

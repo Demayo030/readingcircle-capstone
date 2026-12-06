@@ -1,5 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState, type ReactNode } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,12 +10,13 @@ import { Carousel, CoverCard, MemberCard, Stars, StepHeading, WideButton } from 
 import { ReportTicket } from '@/components/ReportTicket';
 import { TopBar, TopBarAction } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
-import { coverImages, images } from '@/data/assets';
+import { circleArt, coverImages } from '@/data/assets';
+import { takePendingPick } from '@/data/reportPick';
 import { type BookReview, useReports } from '@/data/reportStore';
 import { sampleReports } from '@/data/reportSamples';
 import { bookById, memberById } from '@/data/seed';
 import { useCircle, useMe, useStore } from '@/data/store';
-import type { Book } from '@/data/types';
+import type { Book, Circle } from '@/data/types';
 import { colors, fonts, shadow } from '@/theme/tokens';
 
 type Step = 'intro' | 'best' | 'worst' | 'reviews' | 'review' | 'reader' | 'post' | 'ticket' | 'done';
@@ -40,8 +41,14 @@ export default function ReportScreen() {
   const others = useMemo(() => (circle?.memberIds ?? []).filter((id) => id !== me).map(memberById), [circle, me]);
 
   const [step, setStep] = useState<Step>('intro');
+  // 캐러셀 위치(넘기기)와 선택(체크)은 따로 관리한다. 체크는 누른 항목에만 붙는다.
   const [bestIdx, setBestIdx] = useState(0);
   const [worstIdx, setWorstIdx] = useState(0);
+  const [bestId, setBestId] = useState<string | null>(null);
+  const [worstId, setWorstId] = useState<string | null>(null);
+  const [readerId, setReaderId] = useState<string | null>(null);
+  /** 게시물을 눌렀을 때 아래에 뜨는 '게시물 보러가기 / 선택하기' 팝업의 대상 (6:9453) */
+  const [focusPost, setFocusPost] = useState<string | null>(null);
   const [reviewIdx, setReviewIdx] = useState(0);
   const [reviews, setReviews] = useState<Record<string, BookReview>>({});
   const [editing, setEditing] = useState<BookReview>({ rating: 0, text: '' });
@@ -52,6 +59,17 @@ export default function ReportScreen() {
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
 
+  // 게시물 보기 화면에서 오른쪽 위 체크로 고르고 돌아온 경우
+  useFocusEffect(
+    useCallback(() => {
+      const id = takePendingPick();
+      if (id) {
+        setPicked(id);
+        setFocusPost(null);
+      }
+    }, []),
+  );
+
   if (!circle || !me) {
     return (
       <Paper>
@@ -61,11 +79,11 @@ export default function ReportScreen() {
     );
   }
 
-  const bestBook = books[bestIdx];
-  const worstBook = books[worstIdx];
+  const bestBook = books.find((b) => b.id === bestId);
+  const worstBook = books.find((b) => b.id === worstId);
   const reviewBook = books[reviewIdx];
   const doneCount = books.filter((b) => reviews[b.id]).length;
-  const reader = others[readerIdx];
+  const reader = others.find((m) => m.id === readerId);
   const postBook = books[postBookIdx];
 
   const replyCount = (postId: string) => data.replies.filter((r) => r.postId === postId).length;
@@ -82,19 +100,22 @@ export default function ReportScreen() {
     go(ORDER[i - 1]);
   };
 
-  const chooseReader = (i: number) => {
-    setReaderIdx(i);
-    if (i !== readerIdx) setPicked(null);
+  const chooseReader = (id: string) => {
+    setReaderId((cur) => {
+      if (cur !== id) setPicked(null);
+      return id;
+    });
   };
 
   const submit = () => {
-    if (!pickedPost || !reader) return;
+    if (!pickedPost || !reader || !bestBook || !worstBook) return;
+    // 시연용: 방장이 제출하면 다른 멤버는 예시 리포트로 채워져 바로 독서 리포트가 도착한다
     submitReport(circle.id, me, {
       bestBookId: bestBook.id,
       worstBookId: worstBook.id,
       reviews,
       bestReader: { memberId: reader.id, postId: pickedPost.id, rating, comment: comment.trim() },
-    }, sampleReports(circle.id));
+    }, sampleReports(circle.id, { bookIds: circle.bookIds, posts: data.posts }));
     go('done');
   };
 
@@ -111,7 +132,7 @@ export default function ReportScreen() {
       <Paper>
         {bar(next('다음', true, () => go('best')))}
         <Centered>
-          <MiniCover s={s} />
+          <MiniCover circle={circle} s={s} />
           <Txt style={styles.centerText}>{`축하해요!\n'${circle.name}' 그룹의 교환독서가 종료되었어요.\n간단한 소감을 남기러 가볼까요?`}</Txt>
         </Centered>
       </Paper>
@@ -124,7 +145,7 @@ export default function ReportScreen() {
       <Paper>
         {bar(next('완료', true, () => router.replace('/home')), '리포트 작성', null)}
         <Centered>
-          <MiniCover s={s} />
+          <MiniCover circle={circle} s={s} />
           <Txt style={styles.centerText}>{'리포트 작성이 완료되었어요.\n모든 멤버가 작성을 완료하면\n독서 리포트를 전송해 드릴게요!'}</Txt>
         </Centered>
       </Paper>
@@ -136,7 +157,7 @@ export default function ReportScreen() {
     const best = step === 'best';
     return (
       <Paper>
-        {bar(next('다음', true, () => go(best ? 'worst' : 'reviews')))}
+        {bar(next('다음', best ? !!bestId : !!worstId, () => go(best ? 'worst' : 'reviews')))}
         <ScrollView contentContainerStyle={{ paddingBottom: 24 + insets.bottom }}>
           <StepHeading
             icon={best ? 'thumb-up' : 'thumb-down'}
@@ -152,9 +173,15 @@ export default function ReportScreen() {
               width={width}
               itemWidth={264 * s}
               gap={60 * s}
-              renderItem={(b, active) => <CoverCard book={b} active={active} s={s} />}
+              // 가운데 표지를 누르면 선택(체크), 다시 누르면 해제. 옆으로 넘겨도 체크는 그대로.
+              onPressActive={(b) => (best ? setBestId : setWorstId)((cur) => (cur === b.id ? null : b.id))}
+              itemLabel={(b) => `${b.title}${(best ? bestId : worstId) === b.id ? ', 선택됨' : ', 눌러서 선택'}`}
+              renderItem={(b) => <CoverCard book={b} checked={(best ? bestId : worstId) === b.id} s={s} />}
             />
           </View>
+          <Txt variant="small" color={colors.gray} style={styles.hint}>
+            {(best ? bestId : worstId) ? ' ' : '옆으로 넘겨 보고, 표지를 눌러 선택해주세요.'}
+          </Txt>
         </ScrollView>
       </Paper>
     );
@@ -180,7 +207,7 @@ export default function ReportScreen() {
               width={width}
               itemWidth={264 * s}
               gap={60 * s}
-              renderItem={(b, active) => <CoverCard book={b} active={active && !!reviews[b.id]} s={s} />}
+              renderItem={(b) => <CoverCard book={b} checked={false} s={s} />}
             />
           </View>
           <WideButton
@@ -247,13 +274,18 @@ export default function ReportScreen() {
             <Carousel
               items={others}
               index={readerIdx}
-              onIndex={chooseReader}
+              onIndex={setReaderIdx}
               width={width}
               itemWidth={264 * s}
               gap={30 * s}
-              renderItem={(m, active) => <MemberCard member={m} active={active} s={s} />}
+              onPressActive={(m) => chooseReader(m.id)}
+              itemLabel={(m) => `${m.name}${readerId === m.id ? ', 선택됨' : ', 눌러서 선택'}`}
+              renderItem={(m) => <MemberCard member={m} checked={readerId === m.id} s={s} />}
             />
           </View>
+          <Txt variant="small" color={colors.gray} style={styles.hint}>
+            {readerId ? ' ' : '옆으로 넘겨 보고, 카드를 눌러 선택해주세요.'}
+          </Txt>
         </ScrollView>
       </Paper>
     );
@@ -264,7 +296,7 @@ export default function ReportScreen() {
     return (
       <Paper>
         {bar(next('다음', !!picked, () => go('ticket')))}
-        <ScrollView contentContainerStyle={{ paddingBottom: 32 + insets.bottom }}>
+        <ScrollView contentContainerStyle={{ paddingBottom: 110 + insets.bottom }}>
           <StepHeading icon="award" label="베스트리더 어워드" title={'해당 멤버가 남긴 가장 인상 깊은\n게시물을 선택해주세요.'} />
           <View style={[styles.bookRow, { marginTop: 34 * s, gap: 10 * s }]}>
             {books.map((b, i) => (
@@ -277,7 +309,7 @@ export default function ReportScreen() {
           <View style={{ paddingHorizontal: 16, marginTop: 22 * s, gap: 10 * s }}>
             {readerPosts.length === 0 ? (
               <Txt variant="small" color={colors.gray} style={{ textAlign: 'center', marginTop: 30 }}>
-                {`${reader.name}님이 이 책에 남긴 게시물이 없어요.`}
+                {`${reader?.name ?? ""}님이 이 책에 남긴 게시물이 없어요.`}
               </Txt>
             ) : (
               readerPosts.map((p) => (
@@ -286,14 +318,33 @@ export default function ReportScreen() {
                   post={p}
                   replyCount={replyCount(p.id)}
                   s={s}
-                  selected={p.id === picked}
+                  selected={p.id === focusPost}
                   checked={p.id === picked}
-                  onPress={() => setPicked((cur) => (cur === p.id ? null : p.id))}
+                  onPress={() => setFocusPost((cur) => (cur === p.id ? null : p.id))}
                 />
               ))
             )}
           </View>
         </ScrollView>
+        {/* 게시물을 누르면: 게시물 보러가기 / 선택하기 (리포트작성14, 6:9453) */}
+        {focusPost && (
+          <View style={[styles.pickBar, { paddingBottom: 12 + Math.max(insets.bottom, 8) }]}>
+            <WideButton
+              label="게시물 보러가기"
+              variant="soft"
+              style={{ flex: 1 }}
+              onPress={() => router.push({ pathname: '/post/[postId]', params: { postId: focusPost, pickFor: circle.id } })}
+            />
+            <WideButton
+              label="선택하기"
+              style={{ flex: 1 }}
+              onPress={() => {
+                setPicked(focusPost);
+                setFocusPost(null);
+              }}
+            />
+          </View>
+        )}
       </Paper>
     );
   }
@@ -331,11 +382,11 @@ function Centered({ children }: { children: ReactNode }) {
   return <View style={styles.centered}>{children}</View>;
 }
 
-/** 서클 표지(체크무늬) 작은 카드 */
-function MiniCover({ s }: { s: number }) {
+/** 서클 표지 작은 카드 */
+function MiniCover({ circle, s }: { circle: Circle; s: number }) {
   return (
     <View style={[shadow.cover, { marginBottom: 34 * s }]}>
-      <Image source={images.circleCover} style={{ width: 78 * s, height: 112 * s, borderRadius: 3 }} resizeMode="cover" />
+      <Image source={circleArt(circle)} style={{ width: 78 * s, height: 112 * s, borderRadius: 3 }} resizeMode="cover" />
     </View>
   );
 }
@@ -379,6 +430,20 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   bookRow: { flexDirection: 'row', justifyContent: 'center' },
+  hint: { textAlign: 'center', marginTop: 6 },
+  pickBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    backgroundColor: colors.white2,
+    borderTopWidth: 0.5,
+    borderTopColor: colors.grayMid,
+  },
   thumb: { borderRadius: 4, padding: 2 },
   thumbOn: { backgroundColor: colors.white2, borderWidth: 1.5, borderColor: colors.main },
 });

@@ -38,6 +38,8 @@ export const colors = {
   pageLine: 'rgba(63, 58, 51, 0.13)',
   /** 교환독서 사이클 링 */
   ring: 'rgba(53, 67, 139, 0.18)',
+  /** 빨강 (교환독서 종료하기 등, Figma 스타일 '빨강') */
+  red: '#BE4B4D',
   /** PC에서 폰 프레임 바깥 배경 */
   desktopBg: '#E7E5DF',
 } as const;
@@ -45,9 +47,9 @@ export const colors = {
 /** 펜 색상 팔레트 = 멤버 색상 */
 export const penColors = {
   navy: '#35438B',
-  red: '#D04648',
+  red: '#BE4B4D',
   charcoal: '#3F3A33',
-  green: '#408850',
+  green: '#4D7F51',
 } as const;
 
 export const fonts = {

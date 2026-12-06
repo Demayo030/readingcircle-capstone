@@ -10,10 +10,9 @@ import { Icon } from '@/components/Icon';
 import { notify } from '@/components/notify';
 import { Paper } from '@/components/Paper';
 import { ArrivalPopup } from '@/components/ReportView';
-import { RoundControls } from '@/components/RoundControls';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
-import { coverImages, images } from '@/data/assets';
+import { circleArt, coverImages } from '@/data/assets';
 import { circleStatus, reportReady, useReports } from '@/data/reportStore';
 import { bookById, memberById } from '@/data/seed';
 import { useCircles, useMe, useStore } from '@/data/store';
@@ -24,10 +23,9 @@ import { colors, shadow } from '@/theme/tokens';
 export default function Home() {
   const sw = useScale();
   const insets = useSafeAreaInsets();
-  const { height } = useFrame();
   // 세로가 짧은 폰에서도 표지·멤버 색상·회차 버튼이 하단 시트 위에 다 보이도록 세로 기준으로도 맞춘다
-  // 고정 높이: 상단바 60 + 하단 시트 92 + 회차 버튼 영역 140 + 여유 24
-  const s = Math.min(sw, (height - insets.top - insets.bottom - 60 - 92 - 140 - 24) / 701);
+  // Figma 비율 그대로(폭 기준). 세로가 모자라면 줄이지 않고 스크롤한다.
+  const s = sw;
   const circles = useCircles();
   const [sheetOpen, setSheetOpen] = useState(false);
   const me = useMe();
@@ -93,12 +91,6 @@ export default function Home() {
           />
         </View>
 
-        {/* 지금 가운데 있는 서클의 회차 버튼: 다음 회차로 / (4차, 방장) 교환독서 종료하기 */}
-        {visible[Math.min(index, visible.length - 1)] && (
-          <View style={{ marginTop: 16 * s, alignItems: 'center' }}>
-            <RoundControls circle={visible[Math.min(index, visible.length - 1)]} s={s} />
-          </View>
-        )}
       </ScrollView>
 
       <CompletedSheet open={sheetOpen} onOpenChange={setSheetOpen} />
@@ -126,7 +118,7 @@ function CircleCard({ circle, s, alert }: { circle: Circle; s: number; alert: bo
   return (
     <View style={[styles.coverWrap, { width: coverW }]}>
       <View style={[shadow.cover, { width: coverW, height: coverH, backgroundColor: '#fff' }]}>
-        <Image source={images.circleCover} style={{ width: coverW, height: coverH }} resizeMode="cover" />
+        <Image source={circleArt(circle)} style={{ width: coverW, height: coverH }} resizeMode="cover" />
         <View
           style={[
             styles.miniCard,

@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import { circleStatus, useReports } from '@/data/reportStore';
 import { bookHeldBy, lastRound, memberById } from '@/data/seed';
 import { useMe, useStore } from '@/data/store';
 import type { Circle } from '@/data/types';
-import { colors, radius } from '@/theme/tokens';
+import { colors, fonts } from '@/theme/tokens';
 import { confirmAsk } from './notify';
 import { Txt } from './Txt';
 
@@ -23,93 +23,51 @@ export function askEndCircle(circle: Circle, endCircle: (id: string) => void) {
 }
 
 /**
- * 홈의 서클 표지 아래 회차 버튼
- * - 1~3차: '다음 회차로 넘기기' (시연용, 누구나)
- * - 마지막(4차): 방장(예원)에게만 '교환독서 종료하기' → 리포트 플로우. 다른 멤버에게는 안내 문구
+ * 서클 화면 아래 버튼 (전원도서설정완료_서클 15:15621의 '교환독서 종료하기' 89:14022와 같은 모양)
+ * - 1~3차: '다음 회차로 넘기기' (시연용)
+ * - 마지막(4차): 방장(관리자)에게만 '교환독서 종료하기' → 리포트 플로우
  * - 종료 후 리포트를 아직 안 썼으면: '리포트 작성하기'
  */
-export function RoundControls({ circle, s }: { circle: Circle; s: number }) {
+export function CircleActionButton({ circle, height }: { circle: Circle; height: number }) {
   const me = useMe();
   const { nextRound } = useStore();
   const { reports, endCircle } = useReports();
   const status = circleStatus(reports, circle.id, me);
   const last = lastRound(circle);
   const isAdmin = !!me && !!memberById(me).isAdmin;
-  const width = 316 * s;
+
+  let label: string | null = null;
+  let color: string = colors.main;
+  let onPress = () => {};
 
   if (status === 'needsReport') {
-    return (
-      <Button label="리포트 작성하기" tone="main" width={width} onPress={() => router.push(`/report/${circle.id}`)} />
-    );
-  }
-  if (status !== 'active') return null;
-
-  if (circle.round < last) {
+    label = '리포트 작성하기';
+    onPress = () => router.push(`/report/${circle.id}`);
+  } else if (status === 'active' && circle.round < last) {
     const next = circle.round + 1;
     const myNextBook = me ? bookHeldBy({ ...circle, round: next }, me) : undefined;
-    return (
-      <View style={styles.wrap}>
-        <Txt variant="caption" color={colors.gray}>
-          지금 교환 {circle.round}차 · 마지막은 {last}차
-        </Txt>
-        <Button
-          label={`다음 회차로 넘기기 (${next}차)`}
-          tone="outline"
-          width={width}
-          onPress={() =>
-            confirmAsk(
-              `교환 ${next}차로 넘길까요?`,
-              `책이 시계방향으로 다음 멤버에게 넘어가요.${myNextBook ? `\n${next}차에 내가 읽을 책: ${myNextBook.title}` : ''}`,
-              '넘기기',
-              () => nextRound(circle.id),
-            )
-          }
-        />
-      </View>
-    );
+    label = '다음 회차로 넘기기';
+    onPress = () =>
+      confirmAsk(
+        `교환 ${next}차로 넘길까요?`,
+        `책이 시계방향으로 다음 멤버에게 넘어가요.${myNextBook ? `\n${next}차에 내가 읽을 책: ${myNextBook.title}` : ''}`,
+        '넘기기',
+        () => nextRound(circle.id),
+      );
+  } else if (status === 'active' && isAdmin) {
+    label = '교환독서 종료하기';
+    color = colors.red;
+    onPress = () => askEndCircle(circle, endCircle);
   }
 
-  // 마지막 회차
-  return (
-    <View style={styles.wrap}>
-      <Txt variant="caption" color={colors.gray}>
-        마지막 회차예요 (교환 {circle.round}차)
-      </Txt>
-      {isAdmin ? (
-        <Button label="교환독서 종료하기" tone="danger" width={width} onPress={() => askEndCircle(circle, endCircle)} />
-      ) : (
-        <Txt variant="small" color={colors.ink} style={styles.waiting}>
-          {'방장 예원이 교환독서를 종료하면\n리포트를 작성할 수 있어요.'}
-        </Txt>
-      )}
-    </View>
-  );
-}
-
-function Button({
-  label,
-  tone,
-  width,
-  onPress,
-}: {
-  label: string;
-  tone: 'outline' | 'danger' | 'main';
-  width: number;
-  onPress: () => void;
-}) {
-  const color = tone === 'danger' ? '#C0392B' : tone === 'main' ? colors.white2 : colors.main;
+  if (!label) return null;
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        { width },
-        tone === 'main' && { backgroundColor: colors.main, borderColor: colors.main },
-        pressed && { opacity: 0.8 },
-      ]}
+      style={({ pressed }) => [styles.button, { height }, pressed && { opacity: 0.8 }]}
       accessibilityRole="button"
     >
-      <Txt variant="bodyBold" color={color}>
+      <Txt style={styles.label} color={color}>
         {label}
       </Txt>
     </Pressable>
@@ -117,15 +75,17 @@ function Button({
 }
 
 const styles = StyleSheet.create({
-  wrap: { alignItems: 'center', gap: 8 },
+  // Figma 89:14022: bg #FBFAFA, drop-shadow 0 0 2 rgba(0,0,0,.25), radius 7, Bold 16
   button: {
-    height: 48,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.option + 3,
-    borderWidth: 1,
-    borderColor: colors.grayMid,
+    borderRadius: 7,
     backgroundColor: colors.white2,
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 2,
   },
-  waiting: { textAlign: 'center', lineHeight: 20, opacity: 0.8 },
+  label: { fontFamily: fonts.bold, fontSize: 16 },
 });

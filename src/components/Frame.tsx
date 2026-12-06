@@ -72,7 +72,8 @@ export function useFrame() {
 /** Figma(430 폭) 수치를 현재 화면 폭에 맞게 바꾸는 배율 */
 export function useScale() {
   const { width } = useFrame();
-  return Math.min(width / DESIGN_WIDTH, 1.15);
+  // Figma(430)보다 좁은 폰에서만 같은 비율로 줄이고, 넓어도 키우지 않는다. 세로 길이로는 줄이지 않는다.
+  return Math.min(width / DESIGN_WIDTH, 1);
 }
 
 const styles = StyleSheet.create({

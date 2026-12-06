@@ -7,6 +7,9 @@ export interface Member {
   isAdmin?: boolean;
 }
 
+/** 서클 표지 그림 */
+export type CircleArt = 'check' | 'cake';
+
 export type CoverKey = 'honmono' | '7nyeon' | 'pyeonuijeom' | 'geupryu';
 export type PhotoKey = 'honmono-p120-a' | 'honmono-p120-b' | 'honmono-p120-c';
 
@@ -36,6 +39,8 @@ export interface Circle {
   readingDone?: boolean;
   /** 교환 기간 (완료된 교환독서·리포트에 표시) */
   period?: string;
+  /** 서클 표지 그림 (기본: 체크무늬) */
+  coverArt?: CircleArt;
 }
 
 export type PostType = 'comment' | 'question' | 'vote' | 'link';

@@ -111,7 +111,8 @@ export default function BoardScreen() {
 
   const onCover = page === COVER;
   const isEmpty = page === EMPTY;
-  const panelHeight = onCover ? 0 : (barOpen ? 108 : 52) + insets.bottom;
+  // Figma 하단 패널 120에는 홈 인디케이터(34)가 포함 → 펼침 86 + 안전영역. 접힘은 손잡이 + 쪽수만.
+  const panelHeight = onCover ? 0 : (barOpen ? 86 : 48) + Math.max(insets.bottom, 6);
 
   const openFromCover = () => go(postPages[0] ?? EMPTY);
 

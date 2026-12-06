@@ -9,7 +9,8 @@ import { useFrame } from './Frame';
 import { Icon } from './Icon';
 import { Txt } from './Txt';
 
-const PEEK = 92;
+/** 접혔을 때 보이는 높이. Figma 92에는 홈 인디케이터(34)가 포함돼 있어서, 기기 안전영역을 더한 실제 값은 58 + 안전영역 */
+const PEEK_CONTENT = 58;
 const useNative = Platform.OS !== 'web';
 
 function springTo(value: Animated.Value, toValue: number) {
@@ -26,7 +27,7 @@ export function CompletedSheet({ open, onOpenChange }: { open: boolean; onOpenCh
   const insets = useSafeAreaInsets();
 
   const sheetH = frameH - insets.top - 40;
-  const peek = PEEK + insets.bottom;
+  const peek = PEEK_CONTENT + Math.max(insets.bottom, 8);
   const closedY = Math.max(0, sheetH - peek);
 
   const [y] = useState(() => new Animated.Value(open ? 0 : closedY));

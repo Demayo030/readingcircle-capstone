@@ -8,7 +8,7 @@ import { Carousel } from '@/components/Carousel';
 import { useFrame, useScale } from '@/components/Frame';
 import { Stars } from '@/components/ReportParts';
 import { ReportTicket } from '@/components/ReportTicket';
-import { MemberDots, REPORT_COLORS, ReportFolder, ReportSheet, SheetCard, SmallLink } from '@/components/ReportView';
+import { FOLDER_TOP, MemberDots, REPORT_COLORS, ReportFolder, ReportSheet, SheetCard, SmallLink } from '@/components/ReportView';
 import { EMOTIONS, FaceSticker } from '@/components/Sticker';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
@@ -80,18 +80,18 @@ export default function ReportViewScreen() {
           <Txt style={styles.title} color={colors.white2}>
             {circle.name} 독서 리포트
           </Txt>
-          <Txt variant="small" color={colors.white2}>
+          <Txt style={styles.period} color={colors.white2}>
             {period}
           </Txt>
-          <View style={{ marginTop: 6 }}>
-            <MemberDots circle={circle} size={22} />
+          <View style={{ marginTop: 16 * s }}>
+            <MemberDots circle={circle} size={23} />
           </View>
         </View>
-        <View style={{ marginTop: 44 * s }}>
+        {/* Figma: 멤버 색 아래(≈258) ~ 파일철 그림 시작(312) */}
+        <View style={{ marginTop: (FOLDER_TOP - 258) * s }}>
           <ReportFolder
             best={best}
             worst={worst}
-            books={books}
             s={s}
             onBest={() => setOpen({ kind: 'best' })}
             onWorst={() => setOpen({ kind: 'worst' })}
@@ -251,8 +251,10 @@ export default function ReportViewScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.main },
-  head: { alignItems: 'center', gap: 8, marginTop: 20 },
-  title: { fontFamily: fonts.medium, fontSize: 30 },
+  // Figma 1:15318: 제목 Medium 32 (top 142), 기간 16 (top 195), 멤버 색 23 (top 234.5)
+  head: { alignItems: 'center', marginTop: 39 },
+  title: { fontFamily: fonts.medium, fontSize: 32, lineHeight: 40 },
+  period: { fontFamily: fonts.medium, fontSize: 16, marginTop: 13 },
   hint: { textAlign: 'center', marginTop: 36, opacity: 0.7 },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(20,24,60,0.72)' },
   emoRow: { flexDirection: 'row', gap: 14, marginTop: 6 },

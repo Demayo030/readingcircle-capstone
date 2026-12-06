@@ -59,6 +59,35 @@ const samples: Record<string, Record<MemberId, Sample>> = {
 };
 
 /** 이 서클에서 아직 리포트를 안 쓴 멤버의 예시 리포트 */
-export function sampleReports(circleId: string): Partial<Record<MemberId, Sample>> {
-  return samples[circleId] ?? {};
+export function sampleReports(
+  circleId: string,
+  ctx?: { bookIds: string[]; posts: { id: string; bookId: string; authorId: MemberId }[] },
+): Partial<Record<MemberId, Sample>> {
+  if (samples[circleId]) return samples[circleId];
+  if (!ctx) return {};
+  // 다른 서클(마음밥 등)은 archiving test 예시를 책 순서대로 옮겨 쓴다.
+  // 베스트리더 게시물은 그 서클에 실제로 있는 게시물로 고른다.
+  const base = samples[TEST_CIRCLE_ID];
+  const testBooks = ['t-honmono', 't-pyeonuijeom', 't-7nyeon', 't-geupryu'];
+  const mapBook = (id: string) => {
+    const plain = id.replace(/^t-/, '');
+    return ctx.bookIds.includes(plain) ? plain : ctx.bookIds[testBooks.indexOf(id)] ?? ctx.bookIds[0];
+  };
+  const postsIn = ctx.posts.filter((p) => ctx.bookIds.includes(p.bookId));
+  const out: Partial<Record<MemberId, Sample>> = {};
+  for (const [id, sample] of Object.entries(base) as [MemberId, Sample][]) {
+    const reviews: Sample['reviews'] = {};
+    for (const [b, r] of Object.entries(sample.reviews)) reviews[mapBook(b)] = r;
+    const readerPost =
+      postsIn.find((p) => p.authorId === sample.bestReader.memberId && p.authorId !== id) ??
+      postsIn.find((p) => p.authorId !== id);
+    if (!readerPost) continue;
+    out[id] = {
+      bestBookId: mapBook(sample.bestBookId),
+      worstBookId: mapBook(sample.worstBookId),
+      reviews,
+      bestReader: { ...sample.bestReader, memberId: readerPost.authorId, postId: readerPost.id },
+    };
+  }
+  return out;
 }

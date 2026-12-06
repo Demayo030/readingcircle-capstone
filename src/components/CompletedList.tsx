@@ -56,7 +56,7 @@ export function CompletedList() {
                 accessibilityRole="button"
                 accessibilityState={{ selected: sort === k }}
               >
-                <Txt variant={sort === k ? 'smallBold' : 'small'} color={colors.white2} style={{ opacity: sort === k ? 1 : 0.6 }}>
+                <Txt style={[styles.sort, { fontFamily: sort === k ? fonts.bold : fonts.light, opacity: sort === k ? 1 : 0.7 }]} color={colors.white}>
                   {k === 'recent' ? '최신순' : '생성순'}
                 </Txt>
               </Pressable>
@@ -71,21 +71,22 @@ export function CompletedList() {
         </Txt>
       ) : (
         <>
-          <View style={{ marginTop: 22 * s }}>
+          <View style={{ marginTop: 42 * s }}>
             <Carousel
               items={done}
               index={Math.min(index, done.length - 1)}
               onIndex={setIndex}
               width={width}
-              itemWidth={334 * s}
-              gap={24 * s}
+              itemWidth={335 * s}
+              gap={33 * s}
+              padTop={0}
               itemLabel={(c) => `${c.name} 리포트 ${reportReady(reports[c.id], c.memberIds) ? '확인하기' : '생성중'}`}
               onPressActive={(c) =>
                 reportReady(reports[c.id], c.memberIds)
                   ? router.push(`/report/view/${c.id}`)
                   : notify('모든 멤버가 리포트를 작성하면 독서 리포트가 도착해요.')
               }
-              renderItem={(c) => <Envelope ready={reportReady(reports[c.id], c.memberIds)} s={s} />}
+              renderItem={(c) => <Envelope circle={c} ready={reportReady(reports[c.id], c.memberIds)} s={s} />}
             />
           </View>
           {current && (
@@ -93,17 +94,17 @@ export function CompletedList() {
               <Txt style={styles.name} color={colors.white2}>
                 {current.name}
               </Txt>
-              <Txt variant="small" color={colors.white2}>
+              <Txt style={styles.period} color={colors.white}>
                 {current.period ?? `${current.date}~${reports[current.id]?.endedAt ?? ''}`}
               </Txt>
-              <View style={{ marginTop: 6 }}>
-                <MemberDots circle={current} size={30 * s} />
+              <View style={{ marginTop: 14 * s }}>
+                <MemberDots circle={current} size={34 * s} />
               </View>
               <View style={styles.divider} />
               {current.bookIds.map((id) => {
                 const b = bookById(id)!;
                 return (
-                  <Txt key={id} variant="caption" color={colors.white2} style={{ opacity: 0.9 }}>
+                  <Txt key={id} style={styles.bookLine} color={colors.white}>
                     {b.title} - {b.author}
                   </Txt>
                 );
@@ -117,14 +118,18 @@ export function CompletedList() {
 }
 
 const styles = StyleSheet.create({
-  head: { paddingHorizontal: 16, paddingTop: 18, gap: 12 },
-  title: { fontFamily: fonts.bold, fontSize: 28 },
-  count: { fontFamily: fonts.light, fontSize: 28 },
+  // Figma 1:15196: 제목 Bold/Light 32 (left 32), 정렬 16 (gap 11, 구분선 1×15 #D9D9D9)
+  head: { paddingHorizontal: 32, paddingTop: 30, gap: 16 },
+  title: { fontFamily: fonts.bold, fontSize: 32 },
+  count: { fontFamily: fonts.light, fontSize: 32 },
   sortRow: { flexDirection: 'row', alignItems: 'center' },
   sortItem: { flexDirection: 'row', alignItems: 'center' },
-  bar: { width: 1, height: 12, backgroundColor: colors.white2, opacity: 0.6, marginHorizontal: 9 },
+  sort: { fontSize: 16 },
+  bar: { width: 1, height: 15, backgroundColor: '#D9D9D9', marginHorizontal: 11 },
+  period: { fontFamily: fonts.medium, fontSize: 15 },
+  bookLine: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16 },
   empty: { textAlign: 'center', marginTop: 120, lineHeight: 22, opacity: 0.85 },
-  info: { alignItems: 'center', gap: 6, marginTop: 12 },
-  name: { fontFamily: fonts.bold, fontSize: 24, marginBottom: 2 },
-  divider: { width: 14, height: 1, backgroundColor: colors.white2, opacity: 0.6, marginVertical: 12 },
+  info: { alignItems: 'center', marginTop: 21 },
+  name: { fontFamily: fonts.bold, fontSize: 24, marginBottom: 10 },
+  divider: { width: 17, height: 1, backgroundColor: colors.white, opacity: 0.8, marginTop: 23, marginBottom: 15 },
 });

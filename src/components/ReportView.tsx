@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
-import { coverImages, images } from '@/data/assets';
+import { circleArt, coverImages } from '@/data/assets';
 import { memberById } from '@/data/seed';
 import type { Book, Circle } from '@/data/types';
 import { colors, fonts, shadow } from '@/theme/tokens';
@@ -48,32 +48,56 @@ export function MemberDots({ circle, size = 26, outlineFirst = true }: { circle:
   );
 }
 
-/** 완료된 교환독서의 봉투 카드: 체크무늬 표지가 봉투에 꽂혀 있다 */
-export function Envelope({ ready, s }: { ready: boolean; s: number }) {
-  const W = 334 * s;
+/**
+ * 완료된 교환독서의 봉투 카드 (리포트확인2 1:15196, 봉투 335×250).
+ * 뒷면(회색, 둥근 18) → 꽂힌 서클 표지(291폭, 아래로 갈수록 그림자) → 앞면 V자 주머니(두 삼각형) → 아래 크림색 그라데이션 → 글자
+ */
+export function Envelope({ ready, s, circle }: { ready: boolean; s: number; circle: Pick<Circle, 'coverArt'> }) {
+  const W = 335 * s;
   const coverW = 291 * s;
-  const bodyTop = 170 * s;
-  const bodyH = 228 * s;
+  const coverH = 402 * s;
+  const backTop = 161 * s;
+  const backH = 250 * s;
+  const pocketTop = 175 * s;
+  const H = 411 * s;
+  const ph = H - pocketTop;
   return (
-    <View style={{ width: W, height: bodyTop + bodyH }}>
-      <Image
-        source={images.circleCover}
-        style={{ position: 'absolute', left: (W - coverW) / 2, top: 0, width: coverW, height: bodyTop + bodyH * 0.6 }}
-        resizeMode="cover"
-      />
-      <View style={[styles.envelope, shadow.cover, { top: bodyTop, width: W, height: bodyH }]}>
-        <Svg width={W} height={bodyH} style={StyleSheet.absoluteFill}>
-          <Path
-            d={`M0 6 L${W / 2} ${bodyH * 0.62} L${W} 6`}
-            stroke="rgba(63,58,51,0.12)"
-            strokeWidth={1.5}
-            fill="rgba(255,255,255,0.55)"
-          />
+    <View style={{ width: W, height: H }}>
+      {/* 봉투 뒷면 */}
+      <View style={{ position: 'absolute', left: 0, top: backTop, width: W, height: backH, borderRadius: 18 * s, backgroundColor: '#D9D9D9' }} />
+      {/* 꽂힌 표지 + 아래로 어두워지는 그림자 (1:15247, multiply) */}
+      <View style={{ position: 'absolute', left: 28 * s, top: 0, width: coverW, height: coverH, overflow: 'hidden' }}>
+        <Image source={circleArt(circle)} style={{ width: coverW, height: coverH }} resizeMode="cover" />
+        <Svg width={coverW} height={coverH} style={StyleSheet.absoluteFill}>
+          <Defs>
+            <LinearGradient id="envShade" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0.57" stopColor="#383838" stopOpacity="0" />
+              <Stop offset="1" stopColor="#383838" stopOpacity="0.45" />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width={coverW} height={coverH} fill="url(#envShade)" />
         </Svg>
-        <Txt style={[styles.envelopeText, { fontSize: 24 * s, lineHeight: 30 * s }]} color={ready ? '#4B568F' : '#9CA2C2'}>
-          {ready ? '리포트\n확인하기' : '리포트\n생성중 ...'}
-        </Txt>
       </View>
+      {/* 앞면: 왼쪽·오른쪽 삼각형이 겹쳐 V자 주머니 (1:15254, 1:15255) */}
+      <Svg width={W} height={ph} style={{ position: 'absolute', left: 0, top: pocketTop }}>
+        <Defs>
+          <LinearGradient id="envFade" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#FBFBF2" stopOpacity="0" />
+            <Stop offset="0.38" stopColor="#FBFBF2" stopOpacity="1" />
+          </LinearGradient>
+        </Defs>
+        {/* 접힌 선 그림자 */}
+        <Path d={`M0 ${2 * s} L${291 * s} ${ph + 2 * s} M${W} ${2 * s} L${44 * s} ${ph + 2 * s}`} stroke="rgba(0,0,0,0.10)" strokeWidth={3 * s} />
+        <Path d={`M0 0 L${291 * s} ${ph} L${7 * s} ${ph} Q0 ${ph} 0 ${ph - 7 * s} Z`} fill="#F6F5EC" />
+        <Path d={`M${W} 0 L${44 * s} ${ph} L${W - 7 * s} ${ph} Q${W} ${ph} ${W} ${ph - 7 * s} Z`} fill="#FBFBF2" />
+        <Rect x="0" y={150 * s} width={W} height={ph - 150 * s} fill="url(#envFade)" />
+      </Svg>
+      <Txt
+        style={{ position: 'absolute', right: 14 * s, top: 332 * s, fontFamily: fonts.bold, fontSize: 24 * s, lineHeight: 31 * s, textAlign: 'right' }}
+        color={ready ? colors.main : '#9AA0C4'}
+      >
+        {ready ? '리포트\n확인하기' : '리포트\n생성중 ...'}
+      </Txt>
     </View>
   );
 }
@@ -86,7 +110,7 @@ export function ArrivalPopup({ circle, onConfirm, onClose }: { circle: Circle; o
         <Pressable onPress={onClose} hitSlop={12} style={styles.popupClose} accessibilityRole="button" accessibilityLabel="닫기">
           <Icon name="close" size={22} color={colors.black} />
         </Pressable>
-        <MiniEnvelope />
+        <MiniEnvelope circle={circle} />
         <Txt style={styles.popupText}>{`'${circle.name}' 독서 리포트가 도착했어요!\n확인하러 가볼까요?`}</Txt>
         <Pressable onPress={onConfirm} style={styles.popupButton} accessibilityRole="button">
           <Txt variant="bodyBold">확인하기</Txt>
@@ -96,10 +120,10 @@ export function ArrivalPopup({ circle, onConfirm, onClose }: { circle: Circle; o
   );
 }
 
-function MiniEnvelope() {
+function MiniEnvelope({ circle }: { circle: Pick<Circle, 'coverArt'> }) {
   return (
     <View style={{ width: 92, height: 100, alignItems: 'center' }}>
-      <Image source={images.circleCover} style={{ position: 'absolute', top: 0, width: 60, height: 70 }} resizeMode="cover" />
+      <Image source={circleArt(circle)} style={{ position: 'absolute', top: 0, width: 60, height: 70 }} resizeMode="cover" />
       <View style={{ position: 'absolute', bottom: 0, width: 92, height: 56, borderRadius: 4, backgroundColor: colors.main, overflow: 'hidden' }}>
         <Svg width={92} height={56}>
           <Path d="M0 2 L46 34 L92 2" stroke="rgba(0,0,0,0.25)" strokeWidth={1.5} fill="none" />
@@ -109,14 +133,26 @@ function MiniEnvelope() {
   );
 }
 
+const reportArt = {
+  folder: require('../../assets/images/report/folder.png'),
+  paperGreen: require('../../assets/images/report/paper-green.png'),
+  bookReport: require('../../assets/images/report/book-report.png'),
+  ribbonBest: require('../../assets/images/report/ribbon-best.png'),
+  ribbonWorst: require('../../assets/images/report/ribbon-worst.png'),
+  ticket: require('../../assets/images/report/ticket-best-reader.png'),
+};
+
+/** 파일철 그림이 시작하는 Figma y 좌표 (이 값을 0으로 놓는다) */
+export const FOLDER_TOP = 312;
+export const FOLDER_HEIGHT = 300;
+
 /**
- * 파일철 (리포트확인3, 1:15318): 베스트북 · 북리포트 · 워스트북 · 베스트리더를 펼쳐 놓았다.
- * 각 요소를 누르면 해당 리포트가 열린다.
+ * 파일철 (리포트확인3, 1:15318): 분홍 파일철 위에 베스트북 · 북리포트 · 워스트북 · 베스트리더 티켓.
+ * 위치·크기·회전은 Figma 프레임 좌표 그대로(폭 비율만 적용). 각 요소를 누르면 해당 리포트가 열린다.
  */
 export function ReportFolder({
   best,
   worst,
-  books,
   s,
   onBest,
   onWorst,
@@ -125,90 +161,67 @@ export function ReportFolder({
 }: {
   best: Book;
   worst: Book;
-  books: Book[];
   s: number;
   onBest: () => void;
   onWorst: () => void;
   onBookReport: () => void;
   onBestReader: () => void;
 }) {
-  const W = 398 * s;
-  const H = 330 * s;
-  const at = (l: number, t: number, w: number, h: number, rot: number) => ({
+  /** 회전된 요소: Figma 바깥 상자의 중심에 원래 크기(w, h)로 놓고 rot만큼 돌린다 */
+  const rotated = (bx: number, by: number, bw: number, bh: number, w: number, h: number, rot: number) => ({
     position: 'absolute' as const,
-    left: l * s,
-    top: t * s,
+    left: (bx + bw / 2 - w / 2) * s,
+    top: (by + bh / 2 - h / 2 - FOLDER_TOP) * s,
     width: w * s,
     height: h * s,
     transform: [{ rotate: `${rot}deg` }],
   });
+  /** 그림자 여백이 포함된 내보낸 그림: Figma 상자 중심에 그림 크기(w, h)로 */
+  const centered = (bx: number, by: number, bw: number, bh: number, w: number, h: number) => ({
+    position: 'absolute' as const,
+    left: (bx + bw / 2 - w / 2) * s,
+    top: (by + bh / 2 - h / 2 - FOLDER_TOP) * s,
+    width: w * s,
+    height: h * s,
+  });
+
   return (
-    <View style={{ width: W, height: H, alignSelf: 'center' }}>
-      {/* 파일철 */}
-      <View style={[styles.folder, { left: 0, top: 30 * s, width: W, height: 270 * s, borderRadius: 14 * s }]} />
-      <View style={[styles.folderTab, { left: -8 * s, top: 110 * s, width: 20 * s, height: 70 * s }]} />
-      <View style={[styles.folderTab, { right: -8 * s, top: 110 * s, width: 20 * s, height: 70 * s }]} />
-      <View style={[at(26, 52, 346, 232, -2), { backgroundColor: REPORT_COLORS.mint, borderRadius: 4 }]} />
-
-      {/* 북리포트 */}
-      <Pressable onPress={onBookReport} style={[at(186, 8, 182, 196, 7), styles.paper]} accessibilityRole="button" accessibilityLabel="북리포트 보기">
-        <Txt style={[styles.serif, { fontSize: 15 * s }]} color={colors.ink}>
-          BOOK REPORT
-        </Txt>
-        <View style={{ height: 1, backgroundColor: colors.ink, opacity: 0.4, marginVertical: 5 * s }} />
-        <View style={{ flex: 1 }}>
-          {books.slice(0, 3).map((b, i) => (
-            <Image
-              key={b.id}
-              source={coverImages[b.cover]}
-              style={{
-                position: 'absolute',
-                left: (8 + i * 40) * s,
-                top: (4 + (i % 2) * 34) * s,
-                width: 78 * s,
-                height: 96 * s,
-                borderRadius: 2,
-                transform: [{ rotate: `${i % 2 ? 6 : -5}deg` }],
-              }}
-              resizeMode="cover"
-            />
-          ))}
+    <View style={{ width: 430 * s, height: FOLDER_HEIGHT * s, alignSelf: 'center' }}>
+      {/* 분홍 파일철 (1:15655, 397.7×247.8 @16,349 / 그림자 여백 포함 414×264) */}
+      <Image source={reportArt.folder} style={centered(16, 349.25, 397.7, 247.8, 414, 264)} resizeMode="stretch" />
+      {/* 흰 종이 (6:10308, 347×213, -2.92°) */}
+      <View style={[rotated(34.81, 357.31, 357.39, 230.38, 347, 213, -2.92), styles.paperWhite]} />
+      {/* 연두 종이 (6:10482) */}
+      <Image source={reportArt.paperGreen} style={centered(51, 364, 194.57, 238.13, 203, 247)} resizeMode="stretch" />
+      {/* 북리포트 묶음 (6:10393) */}
+      <Pressable onPress={onBookReport} style={centered(152.24, 315.83, 284.73, 282.63, 282, 286)} accessibilityRole="button" accessibilityLabel="북리포트 보기">
+        <Image source={reportArt.bookReport} style={{ width: '100%', height: '100%' }} resizeMode="stretch" />
+      </Pressable>
+      {/* 베스트북 표지 (6:10291, 102.6×150.9, 23.54°) */}
+      <Pressable onPress={onBest} style={rotated(33, 332, 154.29, 179.28, 102.57, 150.86, 23.54)} accessibilityRole="button" accessibilityLabel={`베스트북 ${best.title} 보기`}>
+        <View style={[styles.folderCover, { shadowOpacity: 0.37, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } }]}>
+          <Image source={coverImages[best.cover]} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
         </View>
       </Pressable>
-
-      {/* 베스트북 */}
-      <Pressable onPress={onBest} style={at(18, 20, 128, 176, -9)} accessibilityRole="button" accessibilityLabel={`베스트북 ${best.title} 보기`}>
-        <Image source={coverImages[best.cover]} style={[{ width: '100%', height: '100%', borderRadius: 3 }, shadow.cover]} resizeMode="cover" />
-      </Pressable>
-      <Ribbon label="BEST" color={REPORT_COLORS.best} style={at(6, 148, 70, 22, -6)} onPress={onBest} />
-
-      {/* 워스트북 */}
-      <Pressable onPress={onWorst} style={at(256, 130, 116, 150, 11)} accessibilityRole="button" accessibilityLabel={`워스트북 ${worst.title} 보기`}>
-        <Image source={coverImages[worst.cover]} style={[{ width: '100%', height: '100%', borderRadius: 3 }, shadow.cover]} resizeMode="cover" />
-      </Pressable>
-      <Ribbon label="WORST" color={REPORT_COLORS.worst} style={at(250, 268, 82, 22, 0)} onPress={onWorst} />
-
-      {/* 베스트리더 티켓 */}
-      <Pressable onPress={onBestReader} style={[at(44, 200, 150, 88, -11), styles.ticket]} accessibilityRole="button" accessibilityLabel="베스트리더 보기">
-        <Txt style={[styles.serif, { fontSize: 15 * s, lineHeight: 18 * s }]} color={colors.white2}>
-          {'Best\nReader'}
-        </Txt>
-        <View style={{ width: 46 * s, height: 56 * s, alignItems: 'center', justifyContent: 'flex-end' }}>
-          <View style={{ width: 22 * s, height: 22 * s, borderRadius: 11 * s, backgroundColor: '#8E8A84' }} />
-          <View style={{ width: 40 * s, height: 22 * s, borderTopLeftRadius: 20 * s, borderTopRightRadius: 20 * s, backgroundColor: '#8E8A84', marginTop: 3 * s }} />
+      {/* 워스트북 표지 (6:10305, -16.43°) */}
+      <Pressable onPress={onWorst} style={rotated(254, 434, 141.06, 173.71, 102.57, 150.86, -16.43)} accessibilityRole="button" accessibilityLabel={`워스트북 ${worst.title} 보기`}>
+        <View style={[styles.folderCover, { shadowOpacity: 0.52, shadowRadius: 6, shadowOffset: { width: 0, height: 1 } }]}>
+          <Image source={coverImages[worst.cover]} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
         </View>
+      </Pressable>
+      {/* WORST 리본 (6:10333, 76.3×20.4 / 3x 그림 253×86) */}
+      <Pressable onPress={onWorst} style={centered(254.67, 567, 76.29, 20.44, 253 / 3, 86 / 3)} accessibilityElementsHidden>
+        <Image source={reportArt.ribbonWorst} style={{ width: '100%', height: '100%' }} resizeMode="stretch" />
+      </Pressable>
+      {/* BEST 리본 (6:10334, 54.6×25.7 / 3x 그림 188×101) */}
+      <Pressable onPress={onBest} style={centered(25, 393, 54.61, 25.67, 188 / 3, 101 / 3)} accessibilityElementsHidden>
+        <Image source={reportArt.ribbonBest} style={{ width: '100%', height: '100%' }} resizeMode="stretch" />
+      </Pressable>
+      {/* 베스트리더 티켓 (6:10382, 136.1×92.9 / 3x 그림 437×307) */}
+      <Pressable onPress={onBestReader} style={centered(56, 504, 136.08, 92.95, 437 / 3, 307 / 3)} accessibilityRole="button" accessibilityLabel="베스트리더 보기">
+        <Image source={reportArt.ticket} style={{ width: '100%', height: '100%' }} resizeMode="stretch" />
       </Pressable>
     </View>
-  );
-}
-
-function Ribbon({ label, color, style, onPress }: { label: string; color: string; style: object; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} style={[style, { backgroundColor: color, alignItems: 'center', justifyContent: 'center' }]} accessibilityElementsHidden>
-      <Txt style={styles.ribbonText} color={colors.white2}>
-        {label}
-      </Txt>
-    </Pressable>
   );
 }
 
@@ -278,6 +291,23 @@ export function SmallLink({ label, onPress }: { label: string; onPress: () => vo
 }
 
 const styles = StyleSheet.create({
+  paperWhite: {
+    backgroundColor: '#FBFAFA',
+    shadowColor: '#000',
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 2,
+  },
+  folderCover: {
+    width: '100%',
+    height: '100%',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    backgroundColor: '#fff',
+    shadowColor: '#000',
+    elevation: 4,
+  },
   envelope: {
     position: 'absolute',
     left: 0,

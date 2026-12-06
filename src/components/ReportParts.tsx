@@ -94,8 +94,8 @@ export function Stars({
   );
 }
 
-/** 표지 카드 + 선택 체크 (책 바탕 1:7337) */
-export function CoverCard({ book, active, s }: { book: Book; active: boolean; s: number }) {
+/** 표지 카드 + 선택 체크 (책 바탕 1:7337). 체크는 고른 책에만 붙고, 넘기는 위치와는 상관없다. */
+export function CoverCard({ book, checked, s }: { book: Book; checked: boolean; s: number }) {
   const w = 264 * s;
   const h = 437 * s;
   const r = 34 * s;
@@ -109,13 +109,13 @@ export function CoverCard({ book, active, s }: { book: Book; active: boolean; s:
           accessibilityLabel={book.title}
         />
       </View>
-      {active && <CheckDot style={{ right: -18 * s, top: -7 * s }} />}
+      {checked && <CheckDot style={{ right: -18 * s, top: -7 * s }} />}
     </View>
   );
 }
 
 /** 멤버 카드 (베스트리더 어워드 1:7356) */
-export function MemberCard({ member, active, s }: { member: Member; active: boolean; s: number }) {
+export function MemberCard({ member, checked, s }: { member: Member; checked: boolean; s: number }) {
   const w = 264 * s;
   const h = 362 * s;
   return (
@@ -127,7 +127,7 @@ export function MemberCard({ member, active, s }: { member: Member; active: bool
           {member.name}
         </Txt>
       </View>
-      {active && <CheckDot style={{ right: -14 * s, top: -9 * s }} />}
+      {checked && <CheckDot style={{ right: -14 * s, top: -9 * s }} />}
     </View>
   );
 }

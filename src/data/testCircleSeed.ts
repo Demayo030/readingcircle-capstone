@@ -22,6 +22,7 @@ export const testCircle: Circle = {
   period: '2026.09.30~2026.10.29',
   round: 4,
   readingDone: true,
+  coverArt: 'cake',
   memberIds: ['yewon', 'jisu', 'hwayeon', 'minji'],
   bookIds: testBooks.map((b) => b.id),
 };
