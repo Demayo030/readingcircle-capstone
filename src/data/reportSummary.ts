@@ -6,7 +6,8 @@ import type { Emotion, MemberId, Post, Reply } from './types';
 const entries = (state: CircleReportState) =>
   Object.entries(state.byMember).filter((e): e is [MemberId, MemberReport] => !!e[1]);
 
-const round1 = (n: number) => Math.round(n * 10) / 10;
+/** 별점은 0.5 단위 */
+const roundHalf = (n: number) => Math.round(n * 2) / 2;
 
 export function bookReviews(state: CircleReportState, bookId: string) {
   return entries(state)
@@ -17,7 +18,7 @@ export function bookReviews(state: CircleReportState, bookId: string) {
 export function averageRating(state: CircleReportState, bookId: string) {
   const list = bookReviews(state, bookId);
   if (!list.length) return 0;
-  return round1(list.reduce((a, r) => a + r.rating, 0) / list.length);
+  return roundHalf(list.reduce((a, r) => a + r.rating, 0) / list.length);
 }
 
 /** 대표 한 줄 평: 별점이 가장 높은 총평 */

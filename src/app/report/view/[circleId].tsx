@@ -240,7 +240,7 @@ export default function ReportViewScreen() {
           if (!post || !book) return null;
           return (
             <View key={t.from} style={{ transform: [{ scale: 0.92 }] }}>
-              <ReportTicket to={t.memberId} from={t.from} book={book} post={post} rating={t.rating} comment={t.comment} s={s * 1.1} notchColor={REPORT_COLORS.cream} />
+              <ReportTicket to={t.memberId} from={t.from} book={book} post={post} rating={t.rating} comment={t.comment} s={s} notchColor={REPORT_COLORS.cream} />
             </View>
           );
         })}

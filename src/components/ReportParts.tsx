@@ -1,4 +1,4 @@
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { coverImages } from '@/data/assets';
@@ -53,7 +53,10 @@ export function StepHeading({ icon, label, title }: { icon: ReportIconName; labe
 }
 
 // ── 별점 ──
-/** 0.5 단위 별점. onChange가 있으면 별의 왼쪽/오른쪽 절반을 눌러 고른다. */
+/**
+ * 0.5 단위 별점. onChange가 있으면 별 위를 누르거나 좌우로 끌어서 고른다
+ * (별의 왼쪽 절반 = .5, 오른쪽 절반 = 1).
+ */
 export function Stars({
   value,
   onChange,
@@ -69,22 +72,40 @@ export function Stars({
   color?: string;
   emptyColor?: string;
 }) {
+  const pick = (x: number) => {
+    if (!onChange) return;
+    const unit = size + gap;
+    const i = Math.max(0, Math.min(4, Math.floor(x / unit)));
+    const within = (x - i * unit) / size;
+    const v = Math.max(0.5, Math.min(5, i + (within <= 0.5 ? 0.5 : 1)));
+    if (v !== value) onChange(v);
+  };
   return (
-    <View style={{ flexDirection: 'row', gap }} accessibilityRole={onChange ? 'adjustable' : undefined} accessibilityValue={{ now: value, min: 0, max: 5 }}>
+    <View
+      style={[{ flexDirection: 'row', gap }, onChange && Platform.OS === 'web' && ({ cursor: 'pointer', touchAction: 'none' } as object)]}
+      accessibilityRole={onChange ? 'adjustable' : undefined}
+      accessibilityLabel={onChange ? `별점 ${value || 0}점` : undefined}
+      accessibilityValue={{ now: value, min: 0, max: 5 }}
+      accessibilityActions={onChange ? [{ name: 'increment' }, { name: 'decrement' }] : undefined}
+      onAccessibilityAction={(e) => {
+        if (!onChange) return;
+        if (e.nativeEvent.actionName === 'increment') onChange(Math.min(5, (value || 0) + 0.5));
+        if (e.nativeEvent.actionName === 'decrement') onChange(Math.max(0.5, (value || 0.5) - 0.5));
+      }}
+      onStartShouldSetResponder={() => !!onChange}
+      onMoveShouldSetResponder={() => !!onChange}
+      onResponderTerminationRequest={() => false}
+      onResponderGrant={(e) => pick(e.nativeEvent.locationX)}
+      onResponderMove={(e) => pick(e.nativeEvent.locationX)}
+    >
       {[0, 1, 2, 3, 4].map((i) => {
         const fill = Math.max(0, Math.min(1, value - i));
         return (
-          <View key={i} style={{ width: size, height: size }}>
+          <View key={i} style={{ width: size, height: size }} pointerEvents="none">
             <ReportIcon name="star" size={size} color={emptyColor} />
             {fill > 0 && (
               <View style={[StyleSheet.absoluteFill, { width: size * fill, overflow: 'hidden' }]}>
                 <ReportIcon name="star" size={size} color={color} />
-              </View>
-            )}
-            {onChange && (
-              <View style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>
-                <Pressable style={{ flex: 1 }} onPress={() => onChange(i + 0.5)} accessibilityLabel={`${i + 0.5}점`} />
-                <Pressable style={{ flex: 1 }} onPress={() => onChange(i + 1)} accessibilityLabel={`${i + 1}점`} />
               </View>
             )}
           </View>

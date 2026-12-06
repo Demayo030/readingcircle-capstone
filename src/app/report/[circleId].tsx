@@ -41,19 +41,20 @@ export default function ReportScreen() {
   const others = useMemo(() => (circle?.memberIds ?? []).filter((id) => id !== me).map(memberById), [circle, me]);
 
   const [step, setStep] = useState<Step>('intro');
-  // 캐러셀 위치(넘기기)와 선택(체크)은 따로 관리한다. 체크는 누른 항목에만 붙는다.
+  // 가운데에 보이는 항목이 곧 선택(체크). 넘기기만 해도 고를 수 있다.
   const [bestIdx, setBestIdx] = useState(0);
   const [worstIdx, setWorstIdx] = useState(0);
-  const [bestId, setBestId] = useState<string | null>(null);
-  const [worstId, setWorstId] = useState<string | null>(null);
-  const [readerId, setReaderId] = useState<string | null>(null);
-  /** 게시물을 눌렀을 때 아래에 뜨는 '게시물 보러가기 / 선택하기' 팝업의 대상 (6:9453) */
+  /** 게시물을 눌렀을 때 아래에 뜨는 '게시물 보러가기' 팝업의 대상 (6:9453) */
   const [focusPost, setFocusPost] = useState<string | null>(null);
   const [reviewIdx, setReviewIdx] = useState(0);
   const [reviews, setReviews] = useState<Record<string, BookReview>>({});
   const [editing, setEditing] = useState<BookReview>({ rating: 0, text: '' });
   const [readerIdx, setReaderIdx] = useState(0);
-  const [postBookIdx, setPostBookIdx] = useState(0);
+  const firstBookWithPosts = (memberId?: string) => {
+    const i = books.findIndex((bk) => data.posts.some((p) => p.authorId === memberId && p.bookId === bk.id));
+    return i < 0 ? 0 : i;
+  };
+  const [postBookIdx, setPostBookIdx] = useState(() => firstBookWithPosts(others[0]?.id));
   const [postTab, setPostTab] = useState<ArchiveTab>('all');
   const [picked, setPicked] = useState<string | null>(null);
   const [rating, setRating] = useState(0);
@@ -79,11 +80,11 @@ export default function ReportScreen() {
     );
   }
 
-  const bestBook = books.find((b) => b.id === bestId);
-  const worstBook = books.find((b) => b.id === worstId);
+  const bestBook = books[bestIdx];
+  const worstBook = books[worstIdx];
   const reviewBook = books[reviewIdx];
   const doneCount = books.filter((b) => reviews[b.id]).length;
-  const reader = others.find((m) => m.id === readerId);
+  const reader = others[readerIdx];
   const postBook = books[postBookIdx];
 
   const replyCount = (postId: string) => data.replies.filter((r) => r.postId === postId).length;
@@ -100,11 +101,12 @@ export default function ReportScreen() {
     go(ORDER[i - 1]);
   };
 
-  const chooseReader = (id: string) => {
-    setReaderId((cur) => {
-      if (cur !== id) setPicked(null);
-      return id;
-    });
+  const chooseReader = (i: number) => {
+    if (i === readerIdx) return;
+    setPicked(null);
+    setReaderIdx(i);
+    // 그 멤버가 글을 남긴 첫 책을 먼저 보여준다
+    setPostBookIdx(firstBookWithPosts(others[i]?.id));
   };
 
   const submit = () => {
@@ -157,7 +159,7 @@ export default function ReportScreen() {
     const best = step === 'best';
     return (
       <Paper>
-        {bar(next('다음', best ? !!bestId : !!worstId, () => go(best ? 'worst' : 'reviews')))}
+        {bar(next('다음', true, () => go(best ? 'worst' : 'reviews')))}
         <ScrollView contentContainerStyle={{ paddingBottom: 24 + insets.bottom }}>
           <StepHeading
             icon={best ? 'thumb-up' : 'thumb-down'}
@@ -173,15 +175,10 @@ export default function ReportScreen() {
               width={width}
               itemWidth={264 * s}
               gap={60 * s}
-              // 가운데 표지를 누르면 선택(체크), 다시 누르면 해제. 옆으로 넘겨도 체크는 그대로.
-              onPressActive={(b) => (best ? setBestId : setWorstId)((cur) => (cur === b.id ? null : b.id))}
-              itemLabel={(b) => `${b.title}${(best ? bestId : worstId) === b.id ? ', 선택됨' : ', 눌러서 선택'}`}
-              renderItem={(b) => <CoverCard book={b} checked={(best ? bestId : worstId) === b.id} s={s} />}
+              itemLabel={(b) => b.title}
+              renderItem={(b, active) => <CoverCard book={b} checked={active} s={s} />}
             />
           </View>
-          <Txt variant="small" color={colors.gray} style={styles.hint}>
-            {(best ? bestId : worstId) ? ' ' : '옆으로 넘겨 보고, 표지를 눌러 선택해주세요.'}
-          </Txt>
         </ScrollView>
       </Paper>
     );
@@ -274,18 +271,14 @@ export default function ReportScreen() {
             <Carousel
               items={others}
               index={readerIdx}
-              onIndex={setReaderIdx}
+              onIndex={chooseReader}
               width={width}
               itemWidth={264 * s}
               gap={30 * s}
-              onPressActive={(m) => chooseReader(m.id)}
-              itemLabel={(m) => `${m.name}${readerId === m.id ? ', 선택됨' : ', 눌러서 선택'}`}
-              renderItem={(m) => <MemberCard member={m} checked={readerId === m.id} s={s} />}
+              itemLabel={(m) => m.name}
+              renderItem={(m, active) => <MemberCard member={m} checked={active} s={s} />}
             />
           </View>
-          <Txt variant="small" color={colors.gray} style={styles.hint}>
-            {readerId ? ' ' : '옆으로 넘겨 보고, 카드를 눌러 선택해주세요.'}
-          </Txt>
         </ScrollView>
       </Paper>
     );
@@ -326,22 +319,13 @@ export default function ReportScreen() {
             )}
           </View>
         </ScrollView>
-        {/* 게시물을 누르면: 게시물 보러가기 / 선택하기 (리포트작성14, 6:9453) */}
+        {/* 게시물을 누르면 '게시물 보러가기'. 게시물 화면 오른쪽 위 체크를 누르면 선택된 채로 돌아온다 (리포트작성14~16) */}
         {focusPost && (
           <View style={[styles.pickBar, { paddingBottom: 12 + Math.max(insets.bottom, 8) }]}>
             <WideButton
               label="게시물 보러가기"
-              variant="soft"
               style={{ flex: 1 }}
               onPress={() => router.push({ pathname: '/post/[postId]', params: { postId: focusPost, pickFor: circle.id } })}
-            />
-            <WideButton
-              label="선택하기"
-              style={{ flex: 1 }}
-              onPress={() => {
-                setPicked(focusPost);
-                setFocusPost(null);
-              }}
             />
           </View>
         )}
@@ -430,7 +414,6 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   bookRow: { flexDirection: 'row', justifyContent: 'center' },
-  hint: { textAlign: 'center', marginTop: 6 },
   pickBar: {
     position: 'absolute',
     left: 0,

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Image, Platform, StyleSheet, TextInput, View } from 'react-native';
 
 import { imageSource } from '@/data/assets';
@@ -36,15 +37,16 @@ export function ReportTicket({
   /** 톱니 구멍 색 = 티켓 뒤 배경색 */
   notchColor?: string;
 }) {
-  const W = 264 * s;
-  const H = 496 * s;
-  const notch = 14 * s;
+  // 글자가 잘리지 않도록 Figma(약 312폭)보다 크게, 높이는 내용에 맞춘다
+  const W = 340 * s;
+  const [H, setH] = useState(540 * s);
+  const notch = 16 * s;
   const notchCount = Math.floor(H / (notch * 1.9));
   const photos = [post.image, post.commentImage].filter(Boolean);
   const inner = colors.white2;
 
   return (
-    <View style={{ width: W, height: H, alignSelf: 'center' }}>
+    <View style={{ width: W, minHeight: H, alignSelf: 'center' }}>
       <View style={[StyleSheet.absoluteFill, { backgroundColor: memberById(to).color, borderRadius: 6 }]} />
       {/* 양옆 톱니 */}
       {Array.from({ length: notchCount }, (_, i) => {
@@ -57,7 +59,10 @@ export function ReportTicket({
         ));
       })}
 
-      <View style={{ paddingHorizontal: 17 * s, paddingTop: 22 * s }}>
+      <View
+        style={{ paddingHorizontal: 22 * s, paddingTop: 26 * s, paddingBottom: 24 * s }}
+        onLayout={(e) => setH(Math.max(e.nativeEvent.layout.height, 300 * s))}
+      >
         <Txt style={styles.to} color={inner}>
           to. <Txt style={styles.toName} color={inner}>{memberById(to).name}</Txt>
         </Txt>
@@ -77,13 +82,13 @@ export function ReportTicket({
           </View>
 
           {/* Title / Content */}
-          <View style={[styles.cell, styles.border, { flexDirection: 'row', gap: 8, minHeight: 92 * s }]}>
+          <View style={[styles.cell, styles.border, { flexDirection: 'row', gap: 10 }]}>
             <View style={{ flex: 1, gap: 6 }}>
               <View style={styles.kv}>
                 <Txt style={[styles.small, styles.key]} color={inner}>
                   Title
                 </Txt>
-                <Txt style={[styles.small, { flex: 1 }]} color={inner} numberOfLines={1}>
+                <Txt style={[styles.small, { flex: 1 }]} color={inner} numberOfLines={2}>
                   {post.title}
                 </Txt>
               </View>
@@ -91,14 +96,14 @@ export function ReportTicket({
                 <Txt style={[styles.small, styles.key]} color={inner}>
                   Content
                 </Txt>
-                <Txt style={[styles.small, { flex: 1 }]} color={inner} numberOfLines={2}>
+                <Txt style={[styles.small, { flex: 1 }]} color={inner} numberOfLines={4}>
                   {post.body}
                 </Txt>
               </View>
             </View>
             {photos[0] && (
               <View style={{ alignSelf: 'flex-end' }}>
-                <Image source={imageSource(photos[0])} style={{ width: 28 * s, height: 28 * s, borderRadius: 2 }} />
+                <Image source={imageSource(photos[0])} style={{ width: 40 * s, height: 40 * s, borderRadius: 3 }} />
                 {photos.length > 1 && (
                   <View style={styles.more}>
                     <Txt style={styles.tiny} color={inner}>
@@ -115,21 +120,21 @@ export function ReportTicket({
             <Txt style={styles.small} color={inner}>
               Rating
             </Txt>
-            <Stars value={rating} onChange={onRating} size={22 * s} gap={2} color={inner} emptyColor="rgba(251,250,250,0.3)" />
+            <Stars value={rating} onChange={onRating} size={30 * s} gap={4 * s} color={inner} emptyColor="rgba(251,250,250,0.3)" />
             <Txt style={[styles.small, { marginLeft: 'auto' }]} color={inner}>
               ({rating || '-'}/5)
             </Txt>
           </View>
 
           {/* Comment */}
-          <View style={[styles.cell, styles.border, { minHeight: 110 * s }]}>
+          <View style={[styles.cell, styles.border, { minHeight: 130 * s }]}>
             <Txt style={styles.small} color={inner}>
               Comment
             </Txt>
             {onComment ? (
             <TextInput
               value={comment}
-              onChangeText={(t) => onComment(t.slice(0, 80))}
+              onChangeText={(t) => onComment(t.slice(0, 100))}
               placeholder="게시물에 대한 의견을 남겨주세요. *"
               placeholderTextColor="rgba(251,250,250,0.55)"
               multiline
@@ -153,16 +158,16 @@ export function ReportTicket({
 
 const styles = StyleSheet.create({
   notch: { position: 'absolute', backgroundColor: colors.paper },
-  to: { fontFamily: fonts.medium, fontSize: 14 },
-  toName: { fontFamily: fonts.bold, fontSize: 14 },
+  to: { fontFamily: fonts.medium, fontSize: 16 },
+  toName: { fontFamily: fonts.bold, fontSize: 16 },
   box: { borderWidth: 1, borderColor: 'rgba(251,250,250,0.8)' },
-  cell: { paddingHorizontal: 8, paddingVertical: 8 },
+  cell: { paddingHorizontal: 12, paddingVertical: 11 },
   border: { borderTopWidth: 1, borderTopColor: 'rgba(251,250,250,0.8)' },
-  small: { fontFamily: fonts.medium, fontSize: 11 },
-  tiny: { fontFamily: fonts.medium, fontSize: 9 },
-  key: { width: 44 },
+  small: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 19 },
+  tiny: { fontFamily: fonts.medium, fontSize: 11 },
+  key: { width: 58 },
   kv: { flexDirection: 'row' },
-  bookTitle: { fontFamily: fonts.bold, fontSize: 22, marginTop: 4 },
+  bookTitle: { fontFamily: fonts.bold, fontSize: 26, marginTop: 4 },
   more: {
     position: 'absolute',
     right: -4,
@@ -171,5 +176,5 @@ const styles = StyleSheet.create({
     borderRadius: 3,
     backgroundColor: 'rgba(0,0,0,0.55)',
   },
-  input: { fontFamily: fonts.medium, fontSize: 12, color: colors.white2, marginTop: 6, minHeight: 60, textAlignVertical: 'top', padding: 0 },
+  input: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: colors.white2, marginTop: 8, minHeight: 80, textAlignVertical: 'top', padding: 0 },
 });

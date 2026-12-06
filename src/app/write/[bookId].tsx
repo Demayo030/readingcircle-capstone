@@ -1,6 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
@@ -11,6 +11,7 @@ import {
   TextInput,
   View,
   type LayoutChangeEvent,
+  type ScrollViewInstance,
   type TextInputProps,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,7 +24,7 @@ import { Paper } from '@/components/Paper';
 import { EMOTIONS, FaceSticker } from '@/components/Sticker';
 import { TopBar, TopBarAction } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
-import { imageSource, photoImages, samplePhotoKeys } from '@/data/assets';
+import { imageSource } from '@/data/assets';
 import { linkLabel, normalizeUrl } from '@/data/links';
 import { bookById, memberById } from '@/data/seed';
 import { useMe, useStore } from '@/data/store';
@@ -63,6 +64,9 @@ export default function WriteScreen() {
   const [emotion, setEmotion] = useState<Emotion | null>(null);
   const [options, setOptions] = useState(['', '']);
   const [linkUrl, setLinkUrl] = useState('');
+  const [bodyHeight, setBodyHeight] = useState(160);
+  const [bodyFocused, setBodyFocused] = useState(false);
+  const formScroll = useRef<ScrollViewInstance>(null);
   // 기본은 수평(0°). 배치 화면에서 꼭짓점을 돌려 각도를 바꾼다.
   const [placement, setPlacement] = useState<StickerPlacement>({ x: 0.5, y: 0.5, rotate: 0 });
   const [area, setArea] = useState({ w: 0, h: 0 });
@@ -226,7 +230,15 @@ export default function WriteScreen() {
 
       {step === 'form' && (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            ref={formScroll}
+            contentContainerStyle={styles.form}
+            keyboardShouldPersistTaps="handled"
+            // 본문을 쓰는 중에 글이 길어지면 위 항목(페이지·제목·사진)이 자연스럽게 위로 밀려 올라가도록 끝으로 스크롤
+            onContentSizeChange={() => {
+              if (bodyFocused) formScroll.current?.scrollToEnd({ animated: true });
+            }}
+          >
             <View style={styles.pageRow}>
               {page !== '' && (
                 <Txt variant="body" style={styles.pagePrefix}>
@@ -273,16 +285,6 @@ export default function WriteScreen() {
                     {imageRequired && <Txt style={styles.uploadText} color="#E0393E">{' *'}</Txt>}
                   </Txt>
                 </Pressable>
-                <View style={styles.samples}>
-                  <Txt variant="caption" color={colors.gray}>
-                    예시 사진
-                  </Txt>
-                  {samplePhotoKeys.map((k) => (
-                    <Pressable key={k} onPress={() => setImage({ kind: 'asset', key: k })} accessibilityLabel="예시 사진 선택">
-                      <Image source={photoImages[k]} style={styles.sampleThumb} />
-                    </Pressable>
-                  ))}
-                </View>
               </>
             )}
 
@@ -315,7 +317,15 @@ export default function WriteScreen() {
               onChangeText={setBody}
               placeholder="멤버들과 이야기를 나눠보세요."
               multiline
-              style={styles.bodyInput}
+              scrollEnabled={false}
+              onFocus={() => setBodyFocused(true)}
+              onBlur={() => setBodyFocused(false)}
+              onContentSizeChange={(e) => {
+                // 글 높이만큼 늘린다. 같은 값이면 다시 그리지 않아 무한 갱신을 막는다
+                const next = Math.max(160, Math.ceil(e.nativeEvent.contentSize.height));
+                setBodyHeight((h) => (Math.abs(h - next) < 2 ? h : next));
+              }}
+              style={[styles.bodyInput, { height: bodyHeight }]}
               required={body === ''}
             />
           </ScrollView>
@@ -427,16 +437,33 @@ export default function WriteScreen() {
   );
 }
 
-/** 필수 입력칸: 비어 있을 때 placeholder 뒤에 빨간 * 표시 */
-function Field({ required, style, ...props }: TextInputProps & { required?: boolean }) {
+/**
+ * 필수 입력칸: 비어 있을 때 placeholder 뒤에 빨간 *.
+ * 아직 안 쓴 칸은 회색, 지금 쓰고 있는 칸(포커스)과 다 쓴 칸은 검정.
+ */
+function Field({ required, style, onFocus, onBlur, ...props }: TextInputProps & { required?: boolean }) {
+  const [focused, setFocused] = useState(false);
+  const flat = StyleSheet.flatten(style);
   return (
     <View style={styles.fieldWrap}>
-      <TextInput {...props} placeholder="" style={[style, noOutline]} />
+      <TextInput
+        {...props}
+        placeholder=""
+        style={[style, noOutline]}
+        onFocus={(e) => {
+          setFocused(true);
+          onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          onBlur?.(e);
+        }}
+      />
       {props.value === '' && (
         <View style={styles.placeholder} pointerEvents="none">
-          <Txt style={[StyleSheet.flatten(style), styles.placeholderText]} color={colors.gray}>
+          <Txt style={[{ ...flat, height: undefined }, styles.placeholderText, { color: focused ? colors.black : colors.gray }]}>
             {props.placeholder}
-            {required && <Txt style={StyleSheet.flatten(style)} color="#E0393E">{' *'}</Txt>}
+            {required && <Txt style={[{ ...flat, height: undefined }, { color: '#E0393E' }]}>{' *'}</Txt>}
           </Txt>
         </View>
       )}
@@ -472,8 +499,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   uploadText: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 15, textAlign: 'center' },
-  samples: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
-  sampleThumb: { width: 72, height: 28, borderRadius: 4 },
   preview: { width: '100%', borderRadius: radius.photo },
   removeImage: {
     position: 'absolute',

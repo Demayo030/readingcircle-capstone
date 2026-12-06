@@ -1,5 +1,6 @@
 import { archivePosts, archiveReplies } from './archiveSeed';
 import { makeTestCircleData, testBooks, testCircle } from './testCircleSeed';
+import { otherBookPosts, otherBookReplies } from './otherBooksSeed';
 import type { AppData, Book, Circle, Member, MemberId, Post, Reply } from './types';
 
 /**
@@ -7,7 +8,7 @@ import type { AppData, Book, Circle, Member, MemberId, Post, Reply } from './typ
  * Figma 게시판 플로우 1·2의 문구를 그대로 사용했다.
  */
 
-export const DATA_VERSION = 6;
+export const DATA_VERSION = 7;
 
 export const members: Member[] = [
   { id: 'yewon', name: '예원', color: '#35438B', isAdmin: true },
@@ -197,11 +198,12 @@ const replies: Reply[] = [
 
 export function createSeedData(): AppData {
   const test = makeTestCircleData([...posts, ...archivePosts], [...replies, ...archiveReplies]);
+  const allPosts = [...posts, ...archivePosts, ...otherBookPosts, ...test.posts];
   return {
     version: DATA_VERSION,
     currentUserId: null,
-    posts: [...posts, ...archivePosts, ...test.posts].map((p) => ({ ...p, options: p.options?.map((o) => ({ ...o, voterIds: [...o.voterIds] })) })),
-    replies: [...replies, ...archiveReplies, ...test.replies],
+    posts: allPosts.map((p) => ({ ...p, options: p.options?.map((o) => ({ ...o, voterIds: [...o.voterIds] })) })),
+    replies: [...replies, ...archiveReplies, ...otherBookReplies, ...test.replies],
     pageByBook: {},
     roundByCircle: {},
   };
