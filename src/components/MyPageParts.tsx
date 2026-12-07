@@ -1,3 +1,4 @@
+import { images } from '@/data/assets';
 import { fillImage } from '@/components/Paper';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
@@ -6,7 +7,7 @@ import { useAuth, type GroupPush } from '@/data/authStore';
 import { memberById } from '@/data/seed';
 import type { MemberId } from '@/data/types';
 import { colors, fonts } from '@/theme/tokens';
-import { CloseRow } from './Dialog';
+import { CloseRow, DismissLayer } from './Dialog';
 import { Icon } from './Icon';
 import { choosePhoto } from './pickPhoto';
 import { Txt } from './Txt';
@@ -16,7 +17,7 @@ export const PUSH_ITEMS: { key: keyof GroupPush; label: string }[] = [
   { key: 'pushChat', label: '채팅 알림' },
   { key: 'pushPost', label: '새 댓글 알림' },
   { key: 'pushReply', label: '내 댓글에 달린 답글 알림' },
-  { key: 'pushExchange', label: '교환일 알림' },
+  { key: 'pushExchange', label: '교환 완료 알림' },
 ];
 
 /** 알림 설정(2:6414)의 토글: 55×27, 꺼짐 회색 / 켜짐 연두 */
@@ -65,6 +66,7 @@ export function ProfilePopup({ me, onClose }: { me: MemberId; onClose: () => voi
 
   return (
     <View style={styles.dim}>
+      <DismissLayer onPress={onClose} />
       <View style={styles.card}>
         <View style={styles.row}>
           <Pressable
@@ -72,15 +74,15 @@ export function ProfilePopup({ me, onClose }: { me: MemberId; onClose: () => voi
               choosePhoto({
                 title: '프로필 사진 등록',
                 onPick: setPhoto,
-                onDelete: photo ? () => setPhoto(undefined) : undefined,
+                extra: [{ label: '기본 이미지로 설정', onPress: () => setPhoto(undefined) }],
               })
             }
             accessibilityRole="button"
             accessibilityLabel="프로필 사진 바꾸기"
             style={[styles.avatar, { backgroundColor: m.color }]}
           >
-            {photo ? <Image source={{ uri: photo }} style={fillImage} /> : null}
-            <View style={photo ? styles.camOnPhoto : undefined}>
+            <Image source={photo ? { uri: photo } : images.defaultAvatar} style={fillImage} />
+            <View style={styles.camOnPhoto}>
               <Icon name="image" size={28} color={colors.white} strokeWidth={2} />
             </View>
           </Pressable>

@@ -4,7 +4,7 @@ import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, St
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/AuthParts';
-import { CloseRow } from '@/components/Dialog';
+import { CloseRow, DismissLayer } from '@/components/Dialog';
 import { Icon } from '@/components/Icon';
 import { Paper } from '@/components/Paper';
 import { pickPhoto } from '@/components/pickPhoto';
@@ -442,6 +442,7 @@ function Sheet({ visible, onClose, children }: { visible: boolean; onClose: () =
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.dim}>
+        <DismissLayer onPress={onClose} />
         <View style={[styles.sheet, { paddingBottom: insets.bottom + 12 }]}>
           {children}
           <CloseRow onPress={onClose} />

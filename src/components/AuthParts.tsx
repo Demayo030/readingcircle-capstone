@@ -1,4 +1,5 @@
 import type { ComponentRef, ReactNode, Ref } from 'react';
+import { images } from '@/data/assets';
 import { fillImage } from '@/components/Paper';
 import { Image, Pressable, StyleSheet, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
 
@@ -108,7 +109,10 @@ export function Avatar({
   border = 3,
   color,
   children,
+  withDefault = false,
 }: {
+  /** 사진이 없을 때 기본 프로필 사진을 보여줄지 (홈·마이페이지 등 내 프로필 자리) */
+  withDefault?: boolean;
   id: MemberId;
   size: number;
   ring?: boolean;
@@ -135,7 +139,11 @@ export function Avatar({
         justifyContent: 'center',
       }}
     >
-      {photo ? <Image source={{ uri: photo }} style={fillImage} /> : null}
+      {photo ? (
+        <Image source={{ uri: photo }} style={fillImage} />
+      ) : withDefault ? (
+        <Image source={images.defaultAvatar} style={fillImage} />
+      ) : null}
       {children}
     </View>
   );

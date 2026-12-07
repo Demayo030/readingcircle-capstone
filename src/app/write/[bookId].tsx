@@ -501,7 +501,8 @@ const styles = StyleSheet.create({
   placeholder: { position: 'absolute', left: 0, right: 0, top: 0 },
   placeholderText: { borderWidth: 0 },
   pageRow: { flexDirection: 'row', alignItems: 'center' },
-  pagePrefix: { marginRight: 4 },
+  // 'P.'와 페이지 숫자를 같은 글자 크기로
+  pagePrefix: { marginRight: 4, fontFamily: fonts.medium, fontSize: 14, color: '#000' },
   pageInput: { fontFamily: fonts.medium, fontSize: 14, color: '#000', paddingVertical: 8, minWidth: 260 },
   hr: { height: 0.8, backgroundColor: colors.grayMid, marginTop: 8, marginBottom: 22 },
   titleInput: { fontFamily: fonts.bold, fontSize: 18, color: '#000', paddingVertical: 6, minWidth: 300 },

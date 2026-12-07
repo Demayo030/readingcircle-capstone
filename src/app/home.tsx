@@ -58,7 +58,7 @@ export default function Home() {
     (c) => !!me && c.memberIds.includes(me) && !c.pendingIds?.includes(me) && circleStatus(reports, c.id, me) !== 'submitted',
   );
   // 초대받았지만 아직 참여하지 않은 서클: 홈에 처음 들어올 때 초대 팝업 (서클참여하기_팝업 15:12330)
-  const { inviteSeen, seeInvite } = useClub();
+  const { inviteSeen, seeInvite, exchanged } = useClub();
   const { invite: inviteParam } = useLocalSearchParams<{ invite?: string }>();
   const invites = circles.filter((c) => !!me && c.pendingIds?.includes(me));
   const [closedInvite, setClosedInvite] = useState<string | null>(null);
@@ -143,7 +143,7 @@ export default function Home() {
             </Pressable>
             <Pressable onPress={() => router.push('/mypage')} accessibilityLabel="마이페이지">
               {me ? (
-                <Avatar id={me} size={43 * s} ring={false} color={colors.grayAvatar} />
+                <Avatar id={me} size={43 * s} ring={false} color={colors.grayAvatar} withDefault />
               ) : (
                 <View style={[styles.profile, { width: 43 * s, height: 43 * s, borderRadius: 22 * s }]} />
               )}
@@ -183,7 +183,10 @@ export default function Home() {
                   s={s}
                   // 리포트를 써야 하거나 안 읽은 채팅이 있으면 빨간 점
                   alert={
-                    circleStatus(reports, c.id, me) === 'needsReport' || (!!me && !reports[c.id] && unreadCount(c.id, me) > 0)
+                    circleStatus(reports, c.id, me) === 'needsReport' ||
+                    (!!me &&
+                      !reports[c.id] &&
+                      (unreadCount(c.id, me) > 0 || (!!exchanged[c.id] && !exchanged[c.id].seen.includes(me))))
                   }
                 />
               )}

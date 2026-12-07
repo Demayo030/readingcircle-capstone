@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FieldHint, PrimaryButton, UnderlineInput } from '@/components/AuthParts';
 import { useScale } from '@/components/Frame';
 import { Icon } from '@/components/Icon';
+import { images } from '@/data/assets';
 import { Paper, fillImage } from '@/components/Paper';
 import { choosePhoto } from '@/components/pickPhoto';
 import { TopBar } from '@/components/TopBar';
@@ -61,7 +62,7 @@ export default function Signup() {
               choosePhoto({
                 title: '프로필 사진 등록',
                 onPick: setPhoto,
-                onDelete: photo ? () => setPhoto(undefined) : undefined,
+                extra: [{ label: '기본 이미지로 설정', onPress: () => setPhoto(undefined) }],
               })
             }
             style={styles.photoWrap}
@@ -69,7 +70,7 @@ export default function Signup() {
             accessibilityLabel="프로필 사진 고르기"
           >
             <View style={[styles.photo, { width: 96 * s, height: 96 * s, borderRadius: 48 * s }]}>
-              {photo ? <Image source={{ uri: photo }} style={fillImage} /> : null}
+              <Image source={photo ? { uri: photo } : images.defaultAvatar} style={fillImage} />
             </View>
             <View style={styles.camera}>
               <Icon name="image" size={18} color={colors.ink} strokeWidth={2} />

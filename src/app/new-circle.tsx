@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/AuthParts';
@@ -212,15 +212,21 @@ export default function NewCircle() {
                   </Txt>
                 )}
               </Pressable>
-              <TextInput
-                value={name}
-                onChangeText={setName}
-                placeholder="서클 이름을 입력해주세요."
-                placeholderTextColor={colors.gray}
-                maxLength={12}
-                style={[styles.name, name ? { fontFamily: fonts.bold, color: colors.black } : null]}
-                accessibilityLabel="서클 이름"
-              />
+              <View>
+                <TextInput
+                  value={name}
+                  onChangeText={setName}
+                  maxLength={12}
+                  style={[styles.name, name ? { fontFamily: fonts.bold, color: colors.black } : null]}
+                  accessibilityLabel="서클 이름 (필수)"
+                />
+                {/* 필수 입력: 안내 문구 끝에 빨간 * */}
+                {!name && (
+                  <Text pointerEvents="none" style={[styles.name, { position: 'absolute', left: 0, right: 0, top: 0 }]}>
+                    서클 이름을 입력해주세요.<Text style={{ color: colors.required }}> *</Text>
+                  </Text>
+                )}
+              </View>
             </>
           )}
 

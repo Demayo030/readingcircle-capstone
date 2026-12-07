@@ -15,7 +15,7 @@ import { Txt } from '@/components/Txt';
 import { circleArt, bookCover } from '@/data/assets';
 import { inkOn, isCircleAdmin, nameIn, penColor, useClub } from '@/data/clubStore';
 import { useReports } from '@/data/reportStore';
-import { bookHeldBy, circles, hasRead, lastRound, memberById } from '@/data/seed';
+import { bookHeldBy, books, circles, hasRead, lastRound, memberById } from '@/data/seed';
 import { useChat } from '@/data/chatStore';
 import { useCircle, useMe, useStore } from '@/data/store';
 import type { Book } from '@/data/types';
@@ -43,14 +43,52 @@ export default function CircleScreen() {
   const s = useScale();
   const me = useMe();
   const insets = useSafeAreaInsets();
-  const { removeCircle, joinAll } = useClub();
+  const { removeCircle, joinAll, exchanged, seeExchanged, removeExchange } = useClub();
   const admin = isCircleAdmin(circle, me);
   const { reports } = useReports();
   const { setRound } = useStore();
   const { addSystem, unreadCount } = useChat();
   // 마지막 교환까지 끝났는데 아직 종료하지 않은 서클(독서팟)에 들어오면 '교환 완료' 팝업 (89:14100)
   const archived = !!reports[circle.id];
+  // 내가 고른 책 (직접 만든 서클의 책만 바꿀 수 있다)
+  const myBook = books.find((b) => circle.bookIds.includes(b.id) && b.holders[0] === me && b.id.startsWith('nb-'));
   const waitingEnd = !!circle.readingDone && !archived;
+  // 아직 확인하지 않은 교환 완료가 있으면 (마지막 교환이 아닐 때) 들어오는 순간 팝업 + 확인 처리
+  const unseenRound = me && exchanged[circle.id] && !exchanged[circle.id].seen.includes(me) ? exchanged[circle.id].round : 0;
+  useEffect(() => {
+    if (!unseenRound || !me) return;
+    seeExchanged(circle.id, me);
+    if (waitingEnd) return; // 마지막 교환이면 아래 '교환 완료' 팝업이 대신 뜬다
+    const round = unseenRound;
+    const t = setTimeout(
+      () =>
+        showDialog({
+          title: `${round}차 교환이 완료되었어요!`,
+          message: admin
+            ? "책이 다음 차례로 넘어갔어요.\n교환을 못 했다면 '교환 취소하기'로 이전 회차로 되돌려 주세요."
+            : '책이 다음 차례로 넘어갔어요.',
+          actions: admin
+            ? [
+                {
+                  label: '교환 취소하기',
+                  onPress: () => {
+                    setRound(circle.id, round - 1);
+                    removeExchange(circle.id, round);
+                    addSystem(
+                      circle.id,
+                      `관리자가 ${round}차 교환을 취소했어요. 교환일을 다시 정할 때까지 ${round - 1}차로 읽어요.`,
+                    );
+                  },
+                },
+              ]
+            : [],
+        }),
+      300,
+    );
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [circle.id, unseenRound]);
+
   useEffect(() => {
     if (!waitingEnd) return;
     const t = setTimeout(
@@ -186,6 +224,15 @@ export default function CircleScreen() {
                           ? [{ label: '서클 이름 / 커버 설정', onPress: () => router.push(`/circle/edit/${circle.id}`) }]
                           : []),
                         { label: '닉네임 / 펜 설정', onPress: () => router.push(`/circle/pen/${circle.id}`) },
+                        // 1차 교환 전까지는 내가 고른 책을 바꿀 수 있다 (도서별 게시판 ≡ 메뉴에도 있음)
+                        ...(myBook && circle.round <= 1
+                          ? [
+                              {
+                                label: '도서 변경하기',
+                                onPress: () => router.push({ pathname: '/book/change/[bookId]', params: { bookId: myBook.id } }),
+                              },
+                            ]
+                          : []),
                         ...(admin ? [{ label: '교환 순서 설정', onPress: () => router.push(`/circle/order/${circle.id}`) }] : []),
                         { label: '서클 정보 보기', onPress: () => router.push(`/circle/info/${circle.id}`) },
                         ...(admin

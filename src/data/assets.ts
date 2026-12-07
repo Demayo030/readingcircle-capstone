@@ -1,12 +1,11 @@
 import type { ImageSourcePropType } from 'react-native';
 
+import { coverIndex } from './colorCover';
 import type { Circle, CircleArt, CoverKey, ImageRef, PhotoKey } from './types';
 
-/** 표지가 없는 책: 제목으로 정해지는 무늬 표지 (같은 책은 항상 같은 표지) */
+/** 직접 등록하지 않은 책: 제목으로 정해지는 단색 표지 (같은 책은 항상 같은 색) */
 export function genericCover(seed: string): CoverKey {
-  let h = 0;
-  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return `generic${(h % 8) + 1}` as CoverKey;
+  return `generic${coverIndex(seed) + 1}` as CoverKey;
 }
 
 export const coverImages: Record<CoverKey, ImageSourcePropType> = {
@@ -45,6 +44,8 @@ export const images = {
   circleCover: require('../../assets/images/circle-cover-check.jpg'),
   paper: require('../../assets/images/paper-texture.jpg'),
   page: require('../../assets/images/page-texture.jpg'),
+  /** 프로필 사진을 정하기 전 기본 사진 (Reading Circle R 아이콘) */
+  defaultAvatar: require('../../assets/images/default-avatar.png'),
 };
 
 const circleArts: Record<CircleArt, ImageSourcePropType> = {

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ArchiveCard } from '@/components/ArchiveParts';
 import { Carousel } from '@/components/Carousel';
+import { DismissLayer } from '@/components/Dialog';
 import { useFrame, useScale } from '@/components/Frame';
 import { Stars } from '@/components/ReportParts';
 import { ReportTicket } from '@/components/ReportTicket';
@@ -106,6 +107,7 @@ export default function ReportViewScreen() {
 
       {open && (
         <View style={styles.overlay}>
+          <DismissLayer onPress={() => setOpen(null)} />
           <ScrollView contentContainerStyle={{ paddingTop: 90 * s, paddingBottom: 40 + insets.bottom }}>
             {open.kind === 'best' || open.kind === 'worst' ? (
               <AwardSheet
@@ -225,7 +227,7 @@ export default function ReportViewScreen() {
         {top && (
           <SheetCard>
             <Txt variant="smallBold" style={{ textAlign: 'center' }}>
-              가장 많은 댓글을 받았어요.
+              가장 많은 답글을 받았어요.
             </Txt>
             <ArchiveCard
               post={top.post}

@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { books, circleOfBook, circles, memberById } from './seed';
+import { TEST_CIRCLE_ID } from './testCircleSeed';
 import type { Book, Circle, CoverKey, MemberId } from './types';
 
 /**
@@ -15,7 +16,7 @@ import type { Book, Circle, CoverKey, MemberId } from './types';
  * 새로 만든 서클·도서를 그 배열에 넣어 두어 seed.ts를 고치지 않고도 찾을 수 있게 한다.
  */
 const STORAGE_KEY = 'reading-circle/club';
-const CLUB_VERSION = 1;
+const CLUB_VERSION = 2;
 
 /** 새서클만들기_펜색깔설정 (104:10262)의 14색. 예시 멤버 4색을 포함한다. */
 export const PEN_PALETTE = [
@@ -100,7 +101,8 @@ interface ClubData {
   /** 알림창에서 이미 확인한 알림 (멤버별 알림 키) */
   notiSeen?: Record<MemberId, string[]>;
   /** 교환일이 지나 자동으로 넘어간 회차 → 확인 팝업을 본 멤버 */
-  exchanged: Record<string, { round: number; seen: MemberId[] }>;
+  /** 서클별 가장 최근 교환 완료: 회차, 확인한 멤버, 완료 시각 (표지 빨간 점·알림창·입장 팝업) */
+  exchanged: Record<string, { round: number; seen: MemberId[]; at?: number }>;
   notices: Record<string, Notice>;
   schedules: Record<string, Exchange[]>;
 }
@@ -128,7 +130,7 @@ const createClubData = (): ClubData => ({
   removed: [],
   holders: {},
   inviteSeen: {},
-  exchanged: {},
+  exchanged: seedExchanged(),
   // 예시: Figma 공지사항 화면(2:7147)
   notices: {
     maeumbap: {
@@ -298,6 +300,14 @@ interface Club {
   resetClub: () => void;
 }
 
+/** 예시: 독서팟은 어제 저녁 마지막(3차) 교환이 끝난 상태 — 아직 아무도 확인하지 않았다 */
+function seedExchanged(): ClubData['exchanged'] {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  d.setHours(20, 0, 0, 0);
+  return { [TEST_CIRCLE_ID]: { round: 3, seen: [], at: d.getTime() } };
+}
+
 const ClubContext = createContext<Club | null>(null);
 
 export function ClubProvider({ children }: { children: ReactNode }) {
@@ -313,7 +323,10 @@ export function ClubProvider({ children }: { children: ReactNode }) {
     AsyncStorage.getItem(STORAGE_KEY)
       .then((raw) => {
         if (!raw) return;
-        const saved = JSON.parse(raw) as ClubData;
+        let saved = JSON.parse(raw) as ClubData;
+        // 1 → 2: 독서팟의 '3차 교환 완료'(어제)를 예시로 넣는다. 직접 만든 서클 등은 그대로 둔다
+        if (saved.version === 1)
+          saved = { ...saved, version: CLUB_VERSION, exchanged: { ...seedExchanged(), ...saved.exchanged } };
         if (saved.version === CLUB_VERSION) {
           register(saved);
           setData(saved);
@@ -505,7 +518,7 @@ export function ClubProvider({ children }: { children: ReactNode }) {
         return true;
       },
       markExchanged: (circleId, round) =>
-        update((d) => ({ ...d, exchanged: { ...d.exchanged, [circleId]: { round, seen: [] } } })),
+        update((d) => ({ ...d, exchanged: { ...d.exchanged, [circleId]: { round, seen: [], at: Date.now() } } })),
       seeExchanged: (circleId, me) =>
         update((d) => {
           const e = d.exchanged?.[circleId];

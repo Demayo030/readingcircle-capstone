@@ -55,7 +55,7 @@ export default function MyPage() {
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
         <View style={styles.card}>
           <View style={styles.head}>
-            <Avatar id={me} size={79} ring={false} color={colors.grayAvatar} />
+            <Avatar id={me} size={79} ring={false} color={colors.grayAvatar} withDefault />
             <View style={{ flex: 1, gap: 6 }}>
               <Txt variant="title" color={colors.ink}>
                 {m.name}

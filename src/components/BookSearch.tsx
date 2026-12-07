@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { bookCover, genericCover } from '@/data/assets';
+import { makeColorCover } from '@/data/colorCover';
 import { BOOK_CATALOG, sameBook, type BookPick } from '@/data/clubStore';
 import { searchBooks } from '@/data/kakao';
 import { colors, fonts } from '@/theme/tokens';
@@ -48,9 +49,9 @@ export function BookSearch({
               author: b.author,
               publisher: b.publisher,
               year: b.year,
-              // 카카오에 표지가 없으면 무늬 표지 + 제목
-              cover: b.thumbnail ? ('blank' as const) : genericCover(b.isbn || b.title),
-              coverUrl: b.thumbnail || undefined,
+              // 직접 등록하지 않은 책은 랜덤 색 표지 (같은 책은 같은 색). 웹은 제목을 적은 표지 그림까지 만든다
+              cover: genericCover(b.isbn || b.title),
+              coverUrl: makeColorCover(b.title, b.author, b.isbn || b.title),
             }))
           : null,
       });

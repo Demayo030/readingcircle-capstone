@@ -50,29 +50,29 @@ export function DialogItem({
 }
 
 /**
- * 화면 위에 카드를 띄우는 바탕.
- * 팝업 닫는 방법은 앱 전체에서 '맨 아래 닫기'로 통일했으므로 바깥을 눌러도 닫히지 않는다.
+ * 팝업 바깥(어두운 부분)을 누르면 닫히게 하는 바닥 층. 팝업 바탕의 첫 자식으로 둔다.
+ * 카드 안을 누른 터치는 카드의 부모로만 올라가므로 이 층(형제)에는 닿지 않는다.
  */
-export function DialogBackdrop({ children }: { onDismiss?: () => void; children: ReactNode; label?: string }) {
-  return <View style={styles.backdrop}>{children}</View>;
+export function DismissLayer({ onPress, label = '팝업 닫기' }: { onPress: () => void; label?: string }) {
+  return <Pressable style={StyleSheet.absoluteFill} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} />;
 }
 
-/** 모든 팝업 맨 아래에 놓는 '닫기' (가운데 정렬, 회색) */
-export function CloseRow({ onPress, label = '닫기', light }: { onPress: () => void; label?: string; light?: boolean }) {
-  const s = useScale();
+/** 화면 위에 카드를 띄우는 바탕. 앱 전체에서 팝업은 바깥을 누르면 닫힌다 (닫기 버튼 없음) */
+export function DialogBackdrop({ onDismiss, children, label }: { onDismiss?: () => void; children: ReactNode; label?: string }) {
   return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={8}
-      style={({ pressed }) => [{ height: 44 * s, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.5 }]}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-    >
-      <Txt style={{ fontFamily: fonts.medium, fontSize: 15 }} color={light ? colors.white2 : colors.gray}>
-        {label}
-      </Txt>
-    </Pressable>
+    <View style={styles.backdrop}>
+      {onDismiss && <DismissLayer onPress={onDismiss} label={label} />}
+      {children}
+    </View>
   );
+}
+
+/**
+ * 예전 '맨 아래 닫기' 자리. 이제 팝업은 바깥을 눌러 닫으므로 버튼 대신 아래 여백만 남긴다.
+ */
+export function CloseRow(_: { onPress: () => void; label?: string; light?: boolean }) {
+  const s = useScale();
+  return <View style={{ height: 14 * s }} />;
 }
 
 // ── 어디서든 띄울 수 있는 안내/확인 팝업 ──
@@ -120,8 +120,12 @@ export function DialogHost() {
   );
   if (!d) return null;
   const cancel = d.actions.find((a) => a.tone === 'cancel');
+  const dismiss = () => {
+    close();
+    cancel?.onPress?.();
+  };
   return (
-    <DialogBackdrop>
+    <DialogBackdrop onDismiss={dismiss}>
       <DialogCard title={d.title} message={d.message}>
         {d.actions
           .filter((a) => a.tone !== 'cancel')

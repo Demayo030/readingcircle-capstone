@@ -1,7 +1,7 @@
 import { useAuth } from './authStore';
 import { useChat } from './chatStore';
 import { useClub } from './clubStore';
-import { circleOfBook } from './seed';
+import { circleOfBook, lastRound } from './seed';
 import { useReports } from './reportStore';
 import { useCircles, useStore } from './store';
 import type { PostType } from './types';
@@ -64,9 +64,9 @@ const cutoff = () => {
  */
 export function useNotiList() {
   const { data } = useStore();
-  const { notiSeen } = useClub();
+  const { notiSeen, exchanged } = useClub();
   const { data: auth, groupPush } = useAuth();
-  const { messagesOf, unreadCount, lastFromOthers } = useChat();
+  const { unreadCount, lastFromOthers } = useChat();
   const circles = useCircles();
   const { reports } = useReports();
   const me = data.currentUserId;
@@ -126,17 +126,18 @@ export function useNotiList() {
           ts: m.ts,
         });
       }
-      for (const m of messagesOf(c.id)) {
-        if (m.kind !== 'system' || m.ts <= recentFrom || !m.text.includes('교환')) continue;
+      // 교환 완료 (독서팟처럼 회차가 넘어간 서클)
+      const ex = exchanged[c.id];
+      if (ex?.at && ex.at > recentFrom) {
         list.push({
-          key: `x-${m.id}`,
+          key: `x-${c.id}-${ex.round}-${ex.at}`,
           kind: 'exchange',
           circleId: c.id,
           postId: '',
-          title: '교환 알림이 도착했어요.',
-          preview: m.text,
-          date: dateOf(m.ts),
-          ts: m.ts,
+          title: `‘${c.name}’ ${ex.round}차 교환이 완료되었어요.`,
+          preview: ex.round >= lastRound(c) ? '마지막 교환까지 모두 끝났어요.' : '책이 다음 차례로 넘어갔어요.',
+          date: dateOf(ex.at),
+          ts: ex.at,
         });
       }
     }
@@ -157,7 +158,10 @@ export function useNotiList() {
   const seen = new Set(me ? (notiSeen[me] ?? []) : []);
   const old = cutoff();
   const isNew = (n: Noti) =>
-    !seen.has(n.key) && (n.ts > 0 || dayKey(n.date) >= old) && (n.kind !== 'chat' || unreadCount(n.circleId, me!) > 0);
+    !seen.has(n.key) &&
+    (n.ts > 0 || dayKey(n.date) >= old) &&
+    (n.kind !== 'chat' || unreadCount(n.circleId, me!) > 0) &&
+    (n.kind !== 'exchange' || !exchanged[n.circleId]?.seen.includes(me!));
   const unseen = [
     ...shown.filter(isNew).map((n) => n.key),
     ...invites.filter((c) => !seen.has(`i-${c.id}`)).map((c) => `i-${c.id}`),

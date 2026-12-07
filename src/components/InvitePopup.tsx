@@ -6,7 +6,7 @@ import { nameIn } from '@/data/clubStore';
 import type { Circle } from '@/data/types';
 import { colors, fonts } from '@/theme/tokens';
 import { useScale } from './Frame';
-import { CloseRow } from './Dialog';
+import { CloseRow, DismissLayer } from './Dialog';
 import { Txt } from './Txt';
 
 /**
@@ -18,6 +18,7 @@ export function InvitePopup({ circle, onClose }: { circle: Circle; onClose: () =
   const host = circle.adminId ? nameIn(circle.adminId, circle.id) : '';
   return (
     <View style={styles.backdrop}>
+      <DismissLayer onPress={onClose} />
       <View style={[styles.card, { width: 398 * s }]}>
         {/* 봉투 */}
         <View style={[styles.envelope, { width: 136 * s, height: 112 * s, marginTop: 22 * s }]}>

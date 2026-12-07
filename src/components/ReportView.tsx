@@ -7,7 +7,7 @@ import { memberById } from '@/data/seed';
 import type { Book, Circle } from '@/data/types';
 import { colors, fonts, shadow } from '@/theme/tokens';
 import { useScale } from './Frame';
-import { CloseRow } from './Dialog';
+import { CloseRow, DismissLayer } from './Dialog';
 import { Icon } from './Icon';
 import { Txt } from './Txt';
 
@@ -143,7 +143,8 @@ export function ArrivalPopup({ circle, onConfirm, onClose }: { circle: Circle; o
   const s = useScale();
   return (
     <View style={styles.dim}>
-      <View style={[styles.popup, { width: 398 * s, height: 340 * s }]}>
+      <DismissLayer onPress={onClose} />
+      <View style={[styles.popup, { width: 398 * s, height: 300 * s }]}>
         <View style={{ position: 'absolute', top: 39 * s, left: 0, right: 0, alignItems: 'center' }}>
           <MiniEnvelope circle={circle} s={s} />
         </View>
@@ -161,9 +162,6 @@ export function ArrivalPopup({ circle, onConfirm, onClose }: { circle: Circle; o
         >
           <Txt style={{ fontFamily: fonts.bold, fontSize: 16 }}>확인하기</Txt>
         </Pressable>
-        <View style={{ position: 'absolute', top: 284 * s, left: 0, right: 0 }}>
-          <CloseRow onPress={onClose} />
-        </View>
       </View>
     </View>
   );
@@ -378,7 +376,6 @@ export function ReportSheet({
       </View>
       <View style={[styles.sheetBody, { backgroundColor: color }]}>
         <View style={[styles.cream, { marginTop: book ? 120 * s : 0, paddingTop: book ? 70 * s : 14 }]}>{children}</View>
-        {/* 팝업 닫기는 앱 전체에서 맨 아래 '닫기'로 통일 */}
         <CloseRow onPress={onClose} light />
         {book && (
           <Image

@@ -15,7 +15,7 @@ export interface Rect {
 
 /**
  * 첫접속 튜토리얼 (104:9925): 화면을 어둡게 덮고 + 버튼만 흰 원으로 강조, 말풍선으로 안내.
- * 신규 가입자가 놓치지 않도록 말풍선을 크게, 닫기는 다른 팝업처럼 아래 '닫기' 버튼으로.
+ * 신규 가입자가 놓치지 않도록 말풍선을 크게, 다른 팝업처럼 화면(바깥)을 누르면 닫힌다.
  */
 export function Tutorial({ target, s, onClose }: { target: Rect | null; s: number; onClose: () => void }) {
   const { width } = useFrame();
@@ -25,7 +25,12 @@ export function Tutorial({ target, s, onClose }: { target: Rect | null; s: numbe
   const cy = target.y + target.h / 2;
   const bubbleW = 250 * s;
   return (
-    <View style={[StyleSheet.absoluteFill, styles.layer]}>
+    <Pressable
+      style={[StyleSheet.absoluteFill, styles.layer]}
+      onPress={onClose}
+      accessibilityRole="button"
+      accessibilityLabel="안내 닫기"
+    >
       <View style={[StyleSheet.absoluteFill, styles.dim]} />
       <View style={[styles.spot, { width: d, height: d, borderRadius: d / 2, left: cx - d / 2, top: cy - d / 2 }]}>
         <Icon name="plus" size={38 * s} color={colors.black} strokeWidth={2.2} />
@@ -50,18 +55,11 @@ export function Tutorial({ target, s, onClose }: { target: Rect | null; s: numbe
         <Txt style={{ fontFamily: fonts.medium, fontSize: 13, lineHeight: 19, marginTop: 8 }} color={colors.gray}>
           {'서클을 만들고 친구를 초대하면\n교환독서가 시작돼요.'}
         </Txt>
-      </View>
-      <Pressable
-        onPress={onClose}
-        style={({ pressed }) => [styles.close, pressed && { opacity: 0.7 }]}
-        accessibilityRole="button"
-        accessibilityLabel="안내 닫기"
-      >
-        <Txt style={{ fontFamily: fonts.bold, fontSize: 16 }} color={colors.black}>
-          닫기
+        <Txt style={{ fontFamily: fonts.medium, fontSize: 12, marginTop: 10 }} color={colors.grayMid}>
+          화면을 누르면 닫혀요
         </Txt>
-      </Pressable>
-    </View>
+      </View>
+    </Pressable>
   );
 }
 

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useScale } from '@/components/Frame';
 import { Icon } from '@/components/Icon';
@@ -67,15 +67,26 @@ export default function CircleEdit() {
             <Icon name="camera" size={30} color={colors.gray} />
           </View>
         </Pressable>
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          maxLength={12}
-          placeholder="서클 이름을 입력해주세요."
-          placeholderTextColor={colors.gray}
-          style={styles.name}
-          accessibilityLabel="서클 이름"
-        />
+        <View>
+          <TextInput
+            value={name}
+            onChangeText={setName}
+            maxLength={12}
+            style={styles.name}
+            accessibilityLabel="서클 이름 (필수)"
+          />
+          {!name && (
+            <Text
+              pointerEvents="none"
+              style={[
+                styles.name,
+                { position: 'absolute', left: 0, right: 0, top: 0, fontFamily: fonts.medium, color: colors.gray },
+              ]}
+            >
+              서클 이름을 입력해주세요.<Text style={{ color: colors.required }}> *</Text>
+            </Text>
+          )}
+        </View>
       </View>
     </Paper>
   );
