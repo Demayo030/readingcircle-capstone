@@ -67,12 +67,22 @@ export function DialogBackdrop({ onDismiss, children, label }: { onDismiss?: () 
   );
 }
 
-/**
- * 예전 '맨 아래 닫기' 자리. 이제 팝업은 바깥을 눌러 닫으므로 버튼 대신 아래 여백만 남긴다.
- */
-export function CloseRow(_: { onPress: () => void; label?: string; light?: boolean }) {
+/** 팝업 맨 아래 '닫기' (가운데 정렬, 회색). 바깥(어두운 부분)을 눌러도 닫힌다 */
+export function CloseRow({ onPress, label = '닫기', light }: { onPress: () => void; label?: string; light?: boolean }) {
   const s = useScale();
-  return <View style={{ height: 14 * s }} />;
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={8}
+      style={({ pressed }) => [{ height: 44 * s, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.5 }]}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <Txt style={{ fontFamily: fonts.medium, fontSize: 15 }} color={light ? colors.white2 : colors.gray}>
+        {label}
+      </Txt>
+    </Pressable>
+  );
 }
 
 // ── 어디서든 띄울 수 있는 안내/확인 팝업 ──

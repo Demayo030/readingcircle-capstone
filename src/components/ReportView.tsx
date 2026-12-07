@@ -144,7 +144,7 @@ export function ArrivalPopup({ circle, onConfirm, onClose }: { circle: Circle; o
   return (
     <View style={styles.dim}>
       <DismissLayer onPress={onClose} />
-      <View style={[styles.popup, { width: 398 * s, height: 300 * s }]}>
+      <View style={[styles.popup, { width: 398 * s, height: 340 * s }]}>
         <View style={{ position: 'absolute', top: 39 * s, left: 0, right: 0, alignItems: 'center' }}>
           <MiniEnvelope circle={circle} s={s} />
         </View>
@@ -162,6 +162,9 @@ export function ArrivalPopup({ circle, onConfirm, onClose }: { circle: Circle; o
         >
           <Txt style={{ fontFamily: fonts.bold, fontSize: 16 }}>확인하기</Txt>
         </Pressable>
+        <View style={{ position: 'absolute', top: 284 * s, left: 0, right: 0 }}>
+          <CloseRow onPress={onClose} />
+        </View>
       </View>
     </View>
   );
@@ -380,7 +383,8 @@ export function ReportSheet({
       </View>
       <View style={[styles.sheetBody, { backgroundColor: color }]}>
         <View style={[styles.cream, { marginTop: book ? 120 * s : 0, paddingTop: book ? 70 * s : 14 }]}>{children}</View>
-        <CloseRow onPress={onClose} light />
+        {/* 리포트 카드는 오른쪽 위 X로만 닫는다 (아래 '닫기' 없음) */}
+        <View style={{ height: 14 * s }} />
         {book && (
           <Image
             source={bookCover(book)}

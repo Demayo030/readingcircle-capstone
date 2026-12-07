@@ -201,6 +201,8 @@ export default function ChatRoom() {
             placeholderTextColor={colors.gray}
             style={styles.input}
             multiline
+            // 웹 textarea 기본 2줄 높이 대신 1줄로 시작
+            numberOfLines={1}
             onKeyPress={(e) => {
               // 웹: Enter 전송, Shift+Enter 줄바꿈
               const ne = e.nativeEvent as unknown as { key: string; shiftKey?: boolean };
@@ -549,25 +551,27 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white2,
     ...shadow.panel,
   },
-  iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  iconBtn: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
   input: {
     flex: 1,
-    minHeight: 44,
-    maxHeight: 120,
-    borderRadius: radius.input,
+    // 한 줄 높이로 얇게 (여러 줄이면 늘어난다)
+    minHeight: 38,
+    maxHeight: 110,
+    borderRadius: 19,
     backgroundColor: colors.grayLight,
-    paddingHorizontal: 18,
-    paddingTop: 12,
-    paddingBottom: 12,
+    paddingHorizontal: 16,
+    paddingTop: 9,
+    paddingBottom: 9,
     fontFamily: fonts.medium,
     fontSize: 15,
+    lineHeight: 20,
     color: colors.ink,
     outlineStyle: 'none',
   } as object,
   sendBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     backgroundColor: colors.main,
     alignItems: 'center',
     justifyContent: 'center',
