@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ArchiveCard, TypeTabs, type ArchiveTab } from '@/components/ArchiveParts';
@@ -262,14 +262,21 @@ export default function ReportScreen() {
                 gap={9 * s}
               />
             </View>
-            <TxtInput
-              value={editing.text}
-              onChangeText={(t) => setEditing((e) => ({ ...e, text: t.slice(0, 100) }))}
-              placeholder="총평을 작성해주세요. *"
-              placeholderTextColor={colors.gray}
-              multiline
-              style={[styles.reviewInput, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
-            />
+            <View>
+              <TxtInput
+                value={editing.text}
+                onChangeText={(t) => setEditing((e) => ({ ...e, text: t.slice(0, 100) }))}
+                multiline
+                accessibilityLabel="총평"
+                style={[styles.reviewInput, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
+              />
+              {/* 안내 문구의 *만 빨간색으로 (placeholder는 한 가지 색만 돼서 직접 그린다) */}
+              {!editing.text && (
+                <Txt pointerEvents="none" style={[styles.reviewInput, styles.hintOver]} color={colors.gray}>
+                  총평을 작성해주세요.<Text style={{ color: colors.required }}> *</Text>
+                </Txt>
+              )}
+            </View>
             <Txt variant="small" color={colors.gray} style={{ alignSelf: 'flex-end' }}>
               {editing.text.length}/100
             </Txt>
@@ -418,6 +425,7 @@ function BookThumb({ book, active, s, onPress }: { book: Book; active: boolean; 
 }
 
 const styles = StyleSheet.create({
+  hintOver: { position: 'absolute', left: 0, top: 0, right: 0, borderColor: 'transparent', backgroundColor: 'transparent' },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 60, paddingHorizontal: 16 },
   centerText: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 27, textAlign: 'center', color: colors.black },
   reviewWrap: { paddingHorizontal: 16, paddingTop: 30, gap: 22 },
@@ -431,7 +439,7 @@ const styles = StyleSheet.create({
     borderColor: colors.grayMid,
     backgroundColor: 'rgba(255,255,255,0.4)',
   },
-  required: { position: 'absolute', top: 10, right: 14, color: '#E5484D', fontFamily: fonts.bold },
+  required: { position: 'absolute', top: 10, right: 14, color: colors.required, fontFamily: fonts.medium },
   reviewInput: {
     minHeight: 150,
     fontFamily: fonts.medium,

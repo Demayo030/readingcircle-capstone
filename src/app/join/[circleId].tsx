@@ -30,7 +30,7 @@ export default function JoinCircle() {
   // 이미 참여한 멤버의 색 (이름을 그 색 위에 보여준다)
   const joined = circle?.memberIds.filter((id) => id !== me && !circle.pendingIds?.includes(id)) ?? [];
   const labels = Object.fromEntries(joined.map((id) => [penColor(id, circle!.id).toUpperCase(), nameIn(id, circle!.id)]));
-  const [pen, setPen] = useState<string | null>(() => PEN_PALETTE.find((c) => !labels[c.toUpperCase()]) ?? null);
+  const [pen, setPen] = useState<string | null>(null); // 처음엔 아무 색도 선택되지 않은 상태
 
   if (!circle || !me) return null;
   if (!circle.pendingIds?.includes(me)) {

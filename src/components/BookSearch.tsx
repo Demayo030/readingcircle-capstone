@@ -2,7 +2,7 @@ import { fillImage } from '@/components/Paper';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { bookCover } from '@/data/assets';
+import { bookCover, genericCover } from '@/data/assets';
 import { BOOK_CATALOG, sameBook, type BookPick } from '@/data/clubStore';
 import { searchBooks } from '@/data/kakao';
 import { colors, fonts } from '@/theme/tokens';
@@ -48,7 +48,8 @@ export function BookSearch({
               author: b.author,
               publisher: b.publisher,
               year: b.year,
-              cover: 'blank' as const,
+              // 카카오에 표지가 없으면 무늬 표지 + 제목
+              cover: b.thumbnail ? ('blank' as const) : genericCover(b.isbn || b.title),
               coverUrl: b.thumbnail || undefined,
             }))
           : null,
@@ -117,8 +118,8 @@ function Row({ b, on, onPress }: { b: BookPick; on: boolean; onPress: () => void
     >
       <View style={styles.cover}>
         <Image source={bookCover(b)} style={fillImage} resizeMode="cover" />
-        {!b.coverUrl && b.cover === 'blank' && (
-          <Txt style={styles.coverTitle} numberOfLines={3}>
+        {!b.coverUrl && (b.cover === 'blank' || b.cover.startsWith('generic')) && (
+          <Txt style={[styles.coverTitle, b.cover !== 'blank' && styles.coverTitleOn]} numberOfLines={3}>
             {b.title}
           </Txt>
         )}
@@ -163,6 +164,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.grayMid,
   },
   cover: { width: 44, height: 64, overflow: 'hidden', backgroundColor: '#E9E4DA', justifyContent: 'center' },
+  coverTitleOn: { color: colors.white, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 },
   coverTitle: { fontFamily: fonts.bold, fontSize: 8, color: colors.ink, paddingHorizontal: 5 },
   radio: {
     width: 26,

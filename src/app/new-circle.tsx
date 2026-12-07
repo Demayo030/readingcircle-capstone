@@ -42,7 +42,7 @@ export default function NewCircle() {
   const [picked, setPicked] = useState<MemberId[]>([]);
   const [cover, setCover] = useState<{ uri?: string; art?: CircleArt } | null>(null);
   const [name, setName] = useState('');
-  const [pen, setPen] = useState<string | null>(me ? memberById(me).color : null);
+  const [pen, setPen] = useState<string | null>(null); // 처음엔 아무 색도 선택되지 않은 상태
   const [book, setBook] = useState<BookPick | null>(null);
 
   if (!me) return null;

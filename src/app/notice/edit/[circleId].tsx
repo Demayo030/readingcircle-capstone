@@ -73,7 +73,7 @@ export default function NoticeEdit() {
 const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center' },
   title: { flex: 1, fontFamily: fonts.bold, fontSize: 20, color: colors.ink, paddingVertical: 4, outlineStyle: 'none' } as object,
-  star: { position: 'absolute', left: 222, fontFamily: fonts.medium, fontSize: 20, color: '#BE4B4D' },
+  star: { position: 'absolute', left: 222, fontFamily: fonts.medium, fontSize: 20, color: colors.required },
   box: {
     marginTop: 16,
     height: 221,

@@ -298,7 +298,7 @@ export default function WriteScreen() {
                   <Txt style={styles.uploadText} color={colors.gray}>
                     {'책 속 문장이나 멤버들의 댓글을\n업로드해주세요.'}
                     {imageRequired && (
-                      <Txt style={styles.uploadText} color="#E0393E">
+                      <Txt style={styles.uploadText} color={colors.required}>
                         {' *'}
                       </Txt>
                     )}
@@ -487,7 +487,7 @@ function Field({ required, style, onFocus, onBlur, ...props }: TextInputProps & 
         <View style={styles.placeholder} pointerEvents="none">
           <Txt style={[{ ...flat, height: undefined }, styles.placeholderText, { color: focused ? colors.black : colors.gray }]}>
             {props.placeholder}
-            {required && <Txt style={[{ ...flat, height: undefined }, { color: '#E0393E' }]}>{' *'}</Txt>}
+            {required && <Txt style={[{ ...flat, height: undefined }, { color: colors.required }]}>{' *'}</Txt>}
           </Txt>
         </View>
       )}

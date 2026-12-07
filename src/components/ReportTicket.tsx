@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, Platform, StyleSheet, View } from 'react-native';
+import { Image, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { imageSource } from '@/data/assets';
 import { memberById } from '@/data/seed';
@@ -145,14 +145,20 @@ export function ReportTicket({
               Comment
             </Txt>
             {onComment ? (
-              <TxtInput
-                value={comment}
-                onChangeText={(t) => onComment(t.slice(0, 100))}
-                placeholder="댓글에 대한 의견을 남겨주세요. *"
-                placeholderTextColor="rgba(251,250,250,0.55)"
-                multiline
-                style={[styles.input, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
-              />
+              <View>
+                <TxtInput
+                  value={comment}
+                  onChangeText={(t) => onComment(t.slice(0, 100))}
+                  multiline
+                  accessibilityLabel="댓글에 대한 의견"
+                  style={[styles.input, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
+                />
+                {!comment && (
+                  <Txt pointerEvents="none" style={[styles.input, styles.hintOver]} color="rgba(251,250,250,0.55)">
+                    댓글에 대한 의견을 남겨주세요.<Text style={{ color: colors.required }}> *</Text>
+                  </Txt>
+                )}
+              </View>
             ) : (
               <Txt style={styles.input} color={inner}>
                 {comment}
@@ -173,6 +179,7 @@ export function ReportTicket({
 }
 
 const styles = StyleSheet.create({
+  hintOver: { position: 'absolute', left: 0, top: 0, right: 0 },
   notch: { position: 'absolute', backgroundColor: colors.paper },
   to: { fontFamily: fonts.medium, fontSize: 16 },
   toName: { fontFamily: fonts.bold, fontSize: 16 },

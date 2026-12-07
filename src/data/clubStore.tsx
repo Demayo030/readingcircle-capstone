@@ -273,6 +273,8 @@ interface Club {
   createCircle: (me: MemberId, input: NewCircleInput) => string;
   /** 초대받은 멤버가 펜 색·책을 정하고 참여 */
   joinMember: (circleId: string, id: MemberId, color: string, pick: BookPick) => void;
+  /** 1차 교환 전, 내가 고른 책을 다른 책으로 바꾼다 (게시판 글은 그대로 남는다) */
+  changeBook: (bookId: string, pick: BookPick) => void;
   inviteSeen: ClubData['inviteSeen'];
   seeInvite: (circleId: string, id: MemberId) => void;
   notiSeen: Record<MemberId, string[]>;
@@ -425,6 +427,22 @@ export function ClubProvider({ children }: { children: ReactNode }) {
           const cur = d.inviteSeen?.[circleId] ?? [];
           return cur.includes(id) ? d : { ...d, inviteSeen: { ...d.inviteSeen, [circleId]: [...cur, id] } };
         }),
+      changeBook: (bookId, pick) =>
+        update((d) => ({
+          ...d,
+          customBooks: d.customBooks.map((b) => {
+            if (b.id !== bookId) return b;
+            const { coverUrl: _old, ...rest } = b;
+            void _old;
+            return {
+              ...rest,
+              title: pick.title,
+              author: pick.author,
+              cover: pick.cover,
+              ...(pick.coverUrl ? { coverUrl: pick.coverUrl } : {}),
+            };
+          }),
+        })),
       joinMember: (circleId, id, color, pick) =>
         update((d) => {
           const c = d.customCircles.find((x) => x.id === circleId);

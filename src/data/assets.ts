@@ -2,6 +2,13 @@ import type { ImageSourcePropType } from 'react-native';
 
 import type { Circle, CircleArt, CoverKey, ImageRef, PhotoKey } from './types';
 
+/** 표지가 없는 책: 제목으로 정해지는 무늬 표지 (같은 책은 항상 같은 표지) */
+export function genericCover(seed: string): CoverKey {
+  let h = 0;
+  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return `generic${(h % 8) + 1}` as CoverKey;
+}
+
 export const coverImages: Record<CoverKey, ImageSourcePropType> = {
   honmono: require('../../assets/images/covers/honmono.jpg'),
   '7nyeon': require('../../assets/images/covers/7nyeon.jpg'),
@@ -12,6 +19,14 @@ export const coverImages: Record<CoverKey, ImageSourcePropType> = {
   hyunam: require('../../assets/images/covers/hyunam.jpg'),
   farewell: require('../../assets/images/covers/farewell.jpg'),
   blank: require('../../assets/images/covers/blank.jpg'),
+  generic1: require('../../assets/images/covers/generic1.jpg'),
+  generic2: require('../../assets/images/covers/generic2.jpg'),
+  generic3: require('../../assets/images/covers/generic3.jpg'),
+  generic4: require('../../assets/images/covers/generic4.jpg'),
+  generic5: require('../../assets/images/covers/generic5.jpg'),
+  generic6: require('../../assets/images/covers/generic6.jpg'),
+  generic7: require('../../assets/images/covers/generic7.jpg'),
+  generic8: require('../../assets/images/covers/generic8.jpg'),
 };
 
 /** 책 표지: 카카오 검색으로 고른 책은 표지 주소, 아니면 앱에 들어 있는 표지 */

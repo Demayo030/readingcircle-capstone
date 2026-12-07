@@ -13,7 +13,17 @@ export type CircleArt = 'check' | 'cake' | 'dots';
 
 /** 뒤의 넷은 완료된 교환독서(책갈피)용으로 직접 만든 표지 */
 export type CoverKey =
-  'honmono' | '7nyeon' | 'pyeonuijeom' | 'geupryu' | 'almond' | 'dallergut' | 'hyunam' | 'farewell' | 'blank';
+  | 'honmono'
+  | '7nyeon'
+  | 'pyeonuijeom'
+  | 'geupryu'
+  | 'almond'
+  | 'dallergut'
+  | 'hyunam'
+  | 'farewell'
+  | 'blank'
+  /** 검색 결과에 표지가 없을 때 쓰는 무늬 표지 */
+  | `generic${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8}`;
 export type PhotoKey = 'honmono-p120-a' | 'honmono-p120-b' | 'honmono-p120-c';
 
 /** 저장 가능한 이미지 참조: 앱에 포함된 예시 사진 또는 기기에서 고른 사진 */

@@ -151,7 +151,7 @@ export default function NoticeScreen() {
             accessibilityRole="button"
           >
             <Txt variant="body" color={colors.gray}>
-              {`+ ${label(nextRound)}을 정해 주세요`}
+              {nextRound > last ? '+ 교환독서 종료일 추가하기' : `+ ${nextRound}차 교환일 추가하기`}
             </Txt>
           </Pressable>
         )}

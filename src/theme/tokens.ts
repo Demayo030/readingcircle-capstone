@@ -40,6 +40,8 @@ export const colors = {
   ring: 'rgba(53, 67, 139, 0.18)',
   /** 빨강 (교환독서 종료하기 등, Figma 스타일 '빨강') */
   red: '#BE4B4D',
+  /** 필수 입력 표시(*) — 앱 전체 같은 빨강 */
+  required: '#E5484D',
   /** PC에서 폰 프레임 바깥 배경 */
   desktopBg: '#E7E5DF',
 } as const;

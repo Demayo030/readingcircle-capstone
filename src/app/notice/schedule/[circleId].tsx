@@ -168,8 +168,9 @@ export default function ScheduleEdit() {
 }
 
 const styles = StyleSheet.create({
-  label: { fontFamily: fonts.bold, fontSize: 20, color: colors.gray },
-  star: { fontFamily: fonts.medium, fontSize: 20, color: '#BE4B4D' },
+  // 입력칸처럼 보이지 않도록 진한 검정 안내 문구
+  label: { fontFamily: fonts.bold, fontSize: 18, color: colors.black },
+  star: { fontFamily: fonts.medium, fontSize: 20, color: colors.required },
   searchBox: {
     marginTop: 22,
     height: 60,

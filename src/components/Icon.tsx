@@ -29,6 +29,7 @@ const filled: Record<string, string> = {
 
 const stroked: Record<string, string> = {
   plus: 'M12 3v18M3 12h18',
+  menu: 'M4 6.5h16M4 12h16M4 17.5h16',
   send: 'M21.5 2.5 10.5 13.5M21.5 2.5l-7 19-4-8-8-4z',
   'chat-outline': 'M4 19.5l1.2-3.6A8 8 0 1 1 8.4 19z',
   calendar: 'M4 6.5h16v13.5H4zM4 10.5h16M8.5 3.5v5M15.5 3.5v5',

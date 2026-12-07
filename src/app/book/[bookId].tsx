@@ -3,9 +3,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { showDialog } from '@/components/Dialog';
 import { BookPage } from '@/components/BookPage';
 import { useScale } from '@/components/Frame';
 import { Icon, type IconName } from '@/components/Icon';
+import { notify } from '@/components/notify';
 import { PageSlider } from '@/components/PageSlider';
 import { Paper } from '@/components/Paper';
 import { TopBar } from '@/components/TopBar';
@@ -116,6 +118,25 @@ export default function BoardScreen() {
 
   const openFromCover = () => go(postPages[0] ?? EMPTY);
 
+  // 1차 교환 전에는 내가 고른 책을 바꿀 수 있다
+  const canChange = !!me && circle.round <= 1 && book.holders[0] === me && book.id.startsWith('nb-');
+  const openBoardMenu = () =>
+    showDialog({
+      title: '게시판 메뉴',
+      actions: [
+        {
+          label: '도서 변경하기',
+          onPress: () =>
+            canChange
+              ? router.push({ pathname: '/book/change/[bookId]', params: { bookId } })
+              : notify(
+                  book.holders[0] !== me ? '내가 고른 도서만 바꿀 수 있어요.' : '1차 교환이 시작된 뒤에는 도서를 바꿀 수 없어요.',
+                ),
+        },
+        { label: '댓글 모아보기', onPress: () => router.push({ pathname: '/archive/[bookId]', params: { bookId } }) },
+      ],
+    });
+
   const openWriter = (type: PostType) => {
     setMenuOpen(false);
     router.push({ pathname: '/write/[bookId]', params: { bookId, type, page: page > 0 ? String(page) : '' } });
@@ -123,7 +144,15 @@ export default function BoardScreen() {
 
   return (
     <View style={styles.screen}>
-      <TopBar tone="main" title={book.title} />
+      <TopBar
+        tone="main"
+        title={book.title}
+        right={
+          <Pressable onPress={openBoardMenu} hitSlop={10} accessibilityRole="button" accessibilityLabel="게시판 메뉴">
+            <Icon name="menu" size={26} color={colors.white2} strokeWidth={2} />
+          </Pressable>
+        }
+      />
       <View style={styles.filterRow}>
         <Pressable
           onPress={() => router.push({ pathname: '/archive/[bookId]', params: { bookId } })}
