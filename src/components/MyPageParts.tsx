@@ -40,7 +40,7 @@ export function Toggle({
       accessibilityLabel={label}
       accessibilityState={{ checked: on, disabled }}
       hitSlop={8}
-      style={[styles.track, { backgroundColor: on ? '#78E67C' : colors.grayAvatar }, disabled && { opacity: 0.5 }]}
+      style={[styles.track, { backgroundColor: on ? colors.main : colors.grayAvatar }, disabled && { opacity: 0.5 }]}
     >
       <View style={[styles.knob, on ? { right: 3 } : { left: 3 }]} />
     </Pressable>
@@ -83,7 +83,7 @@ export function ProfilePopup({ me, onClose }: { me: MemberId; onClose: () => voi
           >
             <Image source={photo ? { uri: photo } : images.defaultAvatar} style={fillImage} />
             <View style={styles.camOnPhoto}>
-              <Icon name="image" size={28} color={colors.white} strokeWidth={2} />
+              <Icon name="image" size={15} color={colors.white} strokeWidth={2} />
             </View>
           </Pressable>
           <View style={styles.inputBox}>
@@ -156,7 +156,17 @@ const styles = StyleSheet.create({
   x: { position: 'absolute', top: 16, right: 20 },
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 28, gap: 22 },
   avatar: { width: 79, height: 79, borderRadius: 40, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  camOnPhoto: { backgroundColor: 'rgba(0,0,0,0.3)', borderRadius: 20, padding: 4 },
+  // 사진 아래쪽 띠에 작은 사진 아이콘 (사진을 가리지 않게)
+  camOnPhoto: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.35)',
+  },
   inputBox: {
     flex: 1,
     height: 40,

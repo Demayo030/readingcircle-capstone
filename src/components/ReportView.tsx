@@ -373,6 +373,10 @@ export function ReportSheet({
             </Txt>
           )}
         </View>
+        {/* 리포트 카드 오른쪽 위 X로 닫기 (바깥을 눌러도 닫힌다) */}
+        <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="리포트 닫기">
+          <Icon name="close" size={24} color={colors.white2} />
+        </Pressable>
       </View>
       <View style={[styles.sheetBody, { backgroundColor: color }]}>
         <View style={[styles.cream, { marginTop: book ? 120 * s : 0, paddingTop: book ? 70 * s : 14 }]}>{children}</View>

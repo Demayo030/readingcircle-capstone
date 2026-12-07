@@ -5,6 +5,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Avatar } from '@/components/AuthParts';
 import { ProfilePopup } from '@/components/MyPageParts';
+import { Icon } from '@/components/Icon';
 import { Paper } from '@/components/Paper';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
@@ -54,7 +55,13 @@ export default function MyPage() {
       <TopBar title="마이페이지" />
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
         <View style={styles.card}>
-          <View style={styles.head}>
+          {/* 프로필 영역을 누르면 사진·이름 설정 (따로 '프로필 설정' 줄 없음) */}
+          <Pressable
+            onPress={() => setEditing(true)}
+            style={({ pressed }) => [styles.head, pressed && { opacity: 0.7 }]}
+            accessibilityRole="button"
+            accessibilityLabel="프로필 사진·이름 설정"
+          >
             <Avatar id={me} size={79} ring={false} color={colors.grayAvatar} withDefault />
             <View style={{ flex: 1, gap: 6 }}>
               <Txt variant="title" color={colors.ink}>
@@ -72,9 +79,8 @@ export default function MyPage() {
                 </Txt>
               )}
             </View>
-          </View>
-          <View style={styles.line} />
-          <Row label="프로필 설정" onPress={() => setEditing(true)} />
+            <Icon name="edit" size={18} color={colors.gray} />
+          </Pressable>
           <View style={styles.line} />
           <Row label="알림 설정" onPress={() => router.push('/settings')} />
           <View style={styles.line} />
