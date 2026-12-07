@@ -68,13 +68,27 @@ export function DialogBackdrop({ onDismiss, children, label }: { onDismiss?: () 
 }
 
 /** 팝업 맨 아래 '닫기' (가운데 정렬, 회색). 바깥(어두운 부분)을 눌러도 닫힌다 */
-export function CloseRow({ onPress, label = '닫기', light }: { onPress: () => void; label?: string; light?: boolean }) {
+export function CloseRow({
+  onPress,
+  label = '닫기',
+  light,
+  left,
+}: {
+  onPress: () => void;
+  label?: string;
+  light?: boolean;
+  /** 메뉴 항목처럼 왼쪽 정렬 (항목이 왼쪽 정렬인 팝업) */
+  left?: boolean;
+}) {
   const s = useScale();
   return (
     <Pressable
       onPress={onPress}
       hitSlop={8}
-      style={({ pressed }) => [{ height: 44 * s, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.5 }]}
+      style={({ pressed }) => [
+        { height: 44 * s, alignItems: left ? 'flex-start' : 'center', justifyContent: 'center' },
+        pressed && { opacity: 0.5 },
+      ]}
       accessibilityRole="button"
       accessibilityLabel={label}
     >
@@ -152,6 +166,7 @@ export function DialogHost() {
             />
           ))}
         <CloseRow
+          left
           onPress={() => {
             close();
             cancel?.onPress?.();

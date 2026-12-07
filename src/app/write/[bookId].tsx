@@ -383,7 +383,7 @@ export default function WriteScreen() {
           <DialogCard title="이미지 등록">
             <DialogItem label="앨범에서 사진 선택" onPress={() => pickFromSheet('library')} />
             <DialogItem label="사진 촬영" onPress={() => pickFromSheet('camera')} />
-            <CloseRow onPress={() => setSheetFor(null)} />
+            <CloseRow left onPress={() => setSheetFor(null)} />
           </DialogCard>
         </DialogBackdrop>
       )}
