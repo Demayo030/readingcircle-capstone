@@ -7,7 +7,7 @@ import { Avatar } from '@/components/AuthParts';
 import { PenPalette } from '@/components/ClubParts';
 import { useScale } from '@/components/Frame';
 import { Icon } from '@/components/Icon';
-import { Paper } from '@/components/Paper';
+import { Paper, fillImage } from '@/components/Paper';
 import { choosePhoto } from '@/components/pickPhoto';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
@@ -187,6 +187,7 @@ export default function NewCircle() {
                   choosePhoto({
                     title: '서클 표지 이미지 등록',
                     aspect: [316, 451],
+                    edit: true,
                     onPick: (uri) => setCover({ uri }),
                     extra: [
                       { label: '랜덤 이미지 적용', onPress: () => setCover({ art: Math.random() < 0.5 ? 'check' : 'cake' }) },
@@ -198,9 +199,7 @@ export default function NewCircle() {
                 accessibilityRole="button"
                 accessibilityLabel="서클 표지 설정"
               >
-                {cover ? (
-                  <Image source={circleArt({ coverUri: cover.uri, coverArt: cover.art })} style={StyleSheet.absoluteFill} />
-                ) : null}
+                {cover ? <Image source={circleArt({ coverUri: cover.uri, coverArt: cover.art })} style={fillImage} /> : null}
                 <View style={[styles.camera, cover && { backgroundColor: 'rgba(251,250,250,0.6)' }]}>
                   <Icon name="camera" size={30} color={colors.gray} />
                 </View>

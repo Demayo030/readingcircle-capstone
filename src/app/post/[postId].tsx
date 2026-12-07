@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 
 import { Icon } from '@/components/Icon';
-import { Paper } from '@/components/Paper';
+import { Paper, fillImage } from '@/components/Paper';
 import {
   AvatarBlock,
   Flash,
@@ -116,7 +116,7 @@ export default function PostScreen() {
             )}
             {post.type === 'link' && post.link && youtubeId(post.link.url) && <LinkCard post={post} />}
             {post.type === 'vote' && <VoteCard post={post} me={me} onVote={(o) => vote(post.id, o)} />}
-            <Txt variant="small" style={{ lineHeight: 21 }}>
+            <Txt variant="small" style={{ fontSize: 16, lineHeight: 24 }}>
               {post.body}
             </Txt>
             {post.type === 'link' && post.link && (
@@ -164,7 +164,7 @@ function LinkCard({ post }: { post: Post }) {
       {id && (
         <Image
           source={{ uri: `https://img.youtube.com/vi/${id}/hqdefault.jpg` }}
-          style={[StyleSheet.absoluteFill, { opacity: 0.55 }]}
+          style={[fillImage, { opacity: 0.55 }]}
           resizeMode="cover"
         />
       )}

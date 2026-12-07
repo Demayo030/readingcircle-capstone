@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { DialogHost } from '@/components/Dialog';
+import { PhotoEditorHost } from '@/components/PhotoEditor';
 import { ExchangeWatcher } from '@/components/ExchangeWatcher';
 import { AppFrame } from '@/components/Frame';
 import { AuthProvider, useAuth } from '@/data/authStore';
@@ -39,6 +40,7 @@ export default function RootLayout() {
                   <Gate />
                   <ExchangeWatcher />
                   <DialogHost />
+                  <PhotoEditorHost />
                 </AppFrame>
               </ChatProvider>
             </AuthProvider>

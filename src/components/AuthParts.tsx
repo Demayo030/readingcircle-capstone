@@ -1,4 +1,5 @@
 import type { ComponentRef, ReactNode, Ref } from 'react';
+import { fillImage } from '@/components/Paper';
 import { Image, Pressable, StyleSheet, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
 
 import { useAuth } from '@/data/authStore';
@@ -25,12 +26,7 @@ export function UnderlineInput({
         autoCapitalize="none"
         autoCorrect={false}
         {...rest}
-        style={[
-          styles.underline,
-          { fontSize: 20 * s, height: 50 * s },
-          error && { borderBottomColor: colors.point },
-          style,
-        ]}
+        style={[styles.underline, { fontSize: 20 * s, height: 50 * s }, error && { borderBottomColor: colors.point }, style]}
       />
     );
   }
@@ -139,7 +135,7 @@ export function Avatar({
         justifyContent: 'center',
       }}
     >
-      {photo ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} /> : null}
+      {photo ? <Image source={{ uri: photo }} style={fillImage} /> : null}
       {children}
     </View>
   );

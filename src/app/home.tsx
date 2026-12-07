@@ -17,6 +17,7 @@ import { Txt } from '@/components/Txt';
 import { circleArt, bookCover } from '@/data/assets';
 import { penColor, useClub } from '@/data/clubStore';
 import { useAuth } from '@/data/authStore';
+import { useChat } from '@/data/chatStore';
 import { circleStatus, reportReady, useReports } from '@/data/reportStore';
 import { bookById } from '@/data/seed';
 import { useNotiList } from '@/data/notiList';
@@ -35,6 +36,7 @@ export default function Home() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const me = useMe();
   const { signOut, data: auth, dismissTutorial } = useAuth();
+  const { unreadCount } = useChat();
   // 튜토리얼에서 + 버튼 위치를 강조하기 위한 레이아웃 값
   const [rowY, setRowY] = useState(0);
   const [icons, setIcons] = useState({ x: 0, y: 0 });
@@ -175,7 +177,16 @@ export default function Home() {
               itemLabel={(c) =>
                 `${c.name} 서클 열기${circleStatus(reports, c.id, me) === 'needsReport' ? ', 교환독서가 종료되어 리포트 작성이 필요해요' : ''}`
               }
-              renderItem={(c) => <CircleCard circle={c} s={s} alert={circleStatus(reports, c.id, me) === 'needsReport'} />}
+              renderItem={(c) => (
+                <CircleCard
+                  circle={c}
+                  s={s}
+                  // 리포트를 써야 하거나 안 읽은 채팅이 있으면 빨간 점
+                  alert={
+                    circleStatus(reports, c.id, me) === 'needsReport' || (!!me && !reports[c.id] && unreadCount(c.id, me) > 0)
+                  }
+                />
+              )}
             />
           )}
         </View>

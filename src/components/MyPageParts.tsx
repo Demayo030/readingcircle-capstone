@@ -1,3 +1,4 @@
+import { fillImage } from '@/components/Paper';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
@@ -78,7 +79,7 @@ export function ProfilePopup({ me, onClose }: { me: MemberId; onClose: () => voi
             accessibilityLabel="프로필 사진 바꾸기"
             style={[styles.avatar, { backgroundColor: m.color }]}
           >
-            {photo ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} /> : null}
+            {photo ? <Image source={{ uri: photo }} style={fillImage} /> : null}
             <View style={photo ? styles.camOnPhoto : undefined}>
               <Icon name="image" size={28} color={colors.white} strokeWidth={2} />
             </View>

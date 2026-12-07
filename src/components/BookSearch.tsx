@@ -1,3 +1,4 @@
+import { fillImage } from '@/components/Paper';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
@@ -115,7 +116,7 @@ function Row({ b, on, onPress }: { b: BookPick; on: boolean; onPress: () => void
       accessibilityLabel={`${b.title} ${b.author}`}
     >
       <View style={styles.cover}>
-        <Image source={bookCover(b)} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        <Image source={bookCover(b)} style={fillImage} resizeMode="cover" />
         {!b.coverUrl && b.cover === 'blank' && (
           <Txt style={styles.coverTitle} numberOfLines={3}>
             {b.title}

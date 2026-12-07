@@ -1,4 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
+
+import { editPhoto } from '@/components/PhotoEditor';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import {
@@ -109,8 +111,10 @@ export default function WriteScreen() {
   const pick = async (source: 'library' | 'camera'): Promise<ImageRef | undefined> => {
     const options: ImagePicker.ImagePickerOptions = {
       mediaTypes: ['images'],
-      allowsEditing: Platform.OS !== 'web',
+      // 앱 기본 편집 대신 우리 편집기(자르기·회전·그리기)를 쓴다
+      allowsEditing: false,
       quality: 0.6,
+      base64: Platform.OS === 'web',
     };
     if (source === 'camera' && Platform.OS !== 'web') {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
@@ -122,7 +126,10 @@ export default function WriteScreen() {
     const res =
       source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
     if (res.canceled || !res.assets[0]) return undefined;
-    return { kind: 'uri', uri: res.assets[0].uri };
+    const a = res.assets[0];
+    const raw = Platform.OS === 'web' && a.base64 ? `data:${a.mimeType ?? 'image/jpeg'};base64,${a.base64}` : a.uri;
+    const edited = await editPhoto(raw);
+    return edited ? { kind: 'uri', uri: edited } : undefined;
   };
 
   // 본문 이미지(책 속 문장, 필수)와 댓글 이미지(선택) 모두 같은 '이미지 등록' 팝업 → 앨범 / 촬영
@@ -544,8 +551,8 @@ const styles = StyleSheet.create({
   bodyInput: {
     marginTop: 22,
     fontFamily: fonts.medium,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: 16,
+    lineHeight: 24,
     color: '#000',
     minHeight: 160,
     textAlignVertical: 'top',

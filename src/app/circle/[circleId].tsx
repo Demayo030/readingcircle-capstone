@@ -47,7 +47,7 @@ export default function CircleScreen() {
   const admin = isCircleAdmin(circle, me);
   const { reports } = useReports();
   const { setRound } = useStore();
-  const { addSystem } = useChat();
+  const { addSystem, unreadCount } = useChat();
   // 마지막 교환까지 끝났는데 아직 종료하지 않은 서클(독서팟)에 들어오면 '교환 완료' 팝업 (89:14100)
   const archived = !!reports[circle.id];
   const waitingEnd = !!circle.readingDone && !archived;
@@ -163,6 +163,7 @@ export default function CircleScreen() {
             {!archived && (
               <Pressable onPress={() => router.push(`/chat/${circle.id}`)} hitSlop={6} accessibilityLabel="채팅방">
                 <Icon shadow name="chat-outline" size={27} color={colors.white2} strokeWidth={2} />
+                {!!me && unreadCount(circle.id, me) > 0 && <View style={styles.chatDot} />}
               </Pressable>
             )}
             {!archived && (
@@ -379,6 +380,8 @@ export default function CircleScreen() {
 }
 
 const styles = StyleSheet.create({
+  // 안 읽은 채팅 빨간 점
+  chatDot: { position: 'absolute', top: -1, right: -2, width: 9, height: 9, borderRadius: 5, backgroundColor: '#E5484D' },
   toast: {
     position: 'absolute',
     alignSelf: 'center',

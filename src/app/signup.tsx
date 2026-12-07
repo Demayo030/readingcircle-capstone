@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FieldHint, PrimaryButton, UnderlineInput } from '@/components/AuthParts';
 import { useScale } from '@/components/Frame';
 import { Icon } from '@/components/Icon';
-import { Paper } from '@/components/Paper';
+import { Paper, fillImage } from '@/components/Paper';
 import { choosePhoto } from '@/components/pickPhoto';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
@@ -69,7 +69,7 @@ export default function Signup() {
             accessibilityLabel="프로필 사진 고르기"
           >
             <View style={[styles.photo, { width: 96 * s, height: 96 * s, borderRadius: 48 * s }]}>
-              {photo ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} /> : null}
+              {photo ? <Image source={{ uri: photo }} style={fillImage} /> : null}
             </View>
             <View style={styles.camera}>
               <Icon name="image" size={18} color={colors.ink} strokeWidth={2} />

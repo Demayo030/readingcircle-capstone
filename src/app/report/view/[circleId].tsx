@@ -124,8 +124,8 @@ export default function ReportViewScreen() {
                 onIndex={(i) => setOpen({ kind: 'book', index: i })}
                 width={width}
                 // 양옆에 이웃 책 리포트가 보이도록 폭을 줄인다 (넘길 수 있다는 힌트)
-                itemWidth={340 * s}
-                gap={12 * s}
+                itemWidth={386 * s}
+                gap={8 * s}
                 padTop={0}
                 renderItem={(b) => (
                   <BookReportSheet book={b} state={state} circleId={circle.id} s={s} onClose={() => setOpen(null)} />
@@ -206,7 +206,7 @@ export default function ReportViewScreen() {
     const emo = emotionSummary(data.posts, book.id);
     const top = mostRepliedPost(data.posts, data.replies, book.id);
     return (
-      <ReportSheet color={REPORT_COLORS.book} book={book} onClose={onClose} s={s} width={340 * s}>
+      <ReportSheet color={REPORT_COLORS.book} book={book} onClose={onClose} s={s} width={386 * s}>
         <RatingCard book={book} color={colors.main} />
         <SheetCard style={{ alignItems: 'center' }}>
           <Txt variant="smallBold" style={{ textAlign: 'center' }}>

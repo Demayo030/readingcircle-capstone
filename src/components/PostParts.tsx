@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.grayLight,
     paddingHorizontal: 15,
     fontFamily: fonts.medium,
-    fontSize: 14,
+    fontSize: 15,
     color: colors.black,
   },
   voteCard: {

@@ -435,8 +435,8 @@ const styles = StyleSheet.create({
   reviewInput: {
     minHeight: 150,
     fontFamily: fonts.medium,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: 16,
+    lineHeight: 24,
     color: colors.black,
     textAlignVertical: 'top',
     padding: 0,

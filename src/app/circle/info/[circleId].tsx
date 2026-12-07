@@ -5,7 +5,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Avatar } from '@/components/AuthParts';
 import { Icon } from '@/components/Icon';
 import { confirmAsk } from '@/components/notify';
-import { Paper } from '@/components/Paper';
+import { Paper, fillImage } from '@/components/Paper';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
 import { circleArt, bookCover } from '@/data/assets';
@@ -35,7 +35,7 @@ export default function CircleInfo() {
       <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 95 - 60, paddingBottom: 40 }}>
         {/* 타이틀 그룹: 표지 띠 + 이름 + 생성일 · 교환 상태 */}
         <View style={styles.banner}>
-          <Image source={circleArt(circle)} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          <Image source={circleArt(circle)} style={fillImage} resizeMode="cover" />
           <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} preserveAspectRatio="none">
             <Defs>
               <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">

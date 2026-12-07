@@ -9,7 +9,7 @@ import type { MemberId } from './types';
  * 예시 멤버들이 미리 보낸 대화 + 내가 보낸 메시지 + 앱 활동(새 댓글) 카드로 실제 대화처럼 보이게 한다.
  */
 const STORAGE_KEY = 'reading-circle/chat';
-const CHAT_VERSION = 3;
+const CHAT_VERSION = 4;
 
 export type ChatMessage =
   | { id: string; circleId: string; kind: 'system'; text: string; ts: number }
@@ -74,7 +74,24 @@ function seedMessages(): ChatMessage[] {
     t('hwayeon', '2026.10.05', '21:40', '아직 80쪽이야 스포 금지!!'),
     t('yewon', '2026.10.05', '22:02', '7년의 밤 생각보다 무섭다… 밤에는 못 읽겠어'),
     t('minji', '2026.10.05', '22:10', '4차 교환 때 다 같이 만나서 바꾸자'),
+    // 시연용 '방금 도착한' 채팅 (어제 밤 기준) — 알림창·서클 표지·채팅 아이콘에 빨간 점이 뜬다
+    { ...t('jisu', '2026.10.05', '22:10', '다음 교환 콘하스에서 8시 맞지?'), ts: recent(1, 21, 10) },
+    { ...t('minji', '2026.10.05', '22:10', '응응 8시! 늦지 말기~'), ts: recent(1, 21, 14) },
   ];
+}
+
+/** n일 전 h:m 시각 */
+function recent(daysAgo: number, h: number, m: number) {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  d.setHours(h, m, 0, 0);
+  return d.getTime();
+}
+
+/** 예시 대화 중 위 2개(최근 채팅)만 안 읽은 상태로 시작 */
+function seedLastRead(): ChatData['lastRead'] {
+  const old = new Date(2026, 9, 5, 22, 10).getTime();
+  return { maeumbap: { yewon: old, jisu: recent(1, 21, 10), hwayeon: old, minji: recent(1, 21, 14) } };
 }
 
 interface ChatData {
@@ -84,7 +101,7 @@ interface ChatData {
   lastRead: Record<string, Record<string, number>>;
 }
 
-const createChatData = (): ChatData => ({ version: CHAT_VERSION, messages: seedMessages(), lastRead: {} });
+const createChatData = (): ChatData => ({ version: CHAT_VERSION, messages: seedMessages(), lastRead: seedLastRead() });
 
 interface Chat {
   ready: boolean;
@@ -94,6 +111,8 @@ interface Chat {
   addSystem: (circleId: string, text: string) => void;
   markRead: (circleId: string, me: MemberId) => void;
   unreadCount: (circleId: string, me: MemberId) => number;
+  /** 서클의 마지막 메시지 (다른 사람이 보낸 것 중) */
+  lastFromOthers: (circleId: string, me: MemberId) => ChatMessage | undefined;
   resetChat: () => void;
 }
 
@@ -161,6 +180,10 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         const seen = data.lastRead[circleId]?.[me] ?? 0;
         return data.messages.filter((m) => m.circleId === circleId && m.ts > seen && (m.kind === 'system' || m.authorId !== me))
           .length;
+      },
+      lastFromOthers: (circleId, me) => {
+        const list = data.messages.filter((m) => m.circleId === circleId && m.kind !== 'system' && m.authorId !== me);
+        return list.reduce<ChatMessage | undefined>((a, m) => (!a || m.ts > a.ts ? m : a), undefined);
       },
       resetChat: () => setData(createChatData()),
     }),

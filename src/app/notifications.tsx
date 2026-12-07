@@ -1,11 +1,15 @@
 import { router } from 'expo-router';
 import { Fragment, useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
+
+import { Icon } from '@/components/Icon';
+import { PullRefresh } from '@/components/PullRefresh';
 
 import { Paper } from '@/components/Paper';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
-import { circleArt, images } from '@/data/assets';
+import { circleArt } from '@/data/assets';
+import { circles } from '@/data/seed';
 import { today } from '@/data/store';
 import { useNotiList, type Noti } from '@/data/notiList';
 import { nameIn, useClub } from '@/data/clubStore';
@@ -34,15 +38,28 @@ export default function Notifications() {
   const { me, list, invites, unseen } = useNotiList();
   const { seeNoti } = useClub();
   // 열었을 때 확인하지 않았던 알림만 파란 하이라이트. 여는 순간 모두 확인 처리(빨간 점 사라짐)
-  const [fresh] = useState(() => new Set(unseen));
+  // 아래로 당겼다 놓으면(새로고침) 하이라이트도 원래 배경으로 돌아간다
+  const [fresh, setFresh] = useState(() => new Set(unseen));
   useEffect(() => {
     if (me && unseen.length) seeNoti(me, unseen);
   }, [me, unseen, seeNoti]);
 
   return (
     <Paper>
-      <TopBar title="도착한 알림" />
-      <ScrollView contentContainerStyle={{ paddingTop: 12, paddingBottom: 40 }}>
+      <TopBar
+        title="도착한 알림"
+        right={
+          <Pressable
+            onPress={() => router.push('/settings')}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="알림 설정"
+          >
+            <Icon name="settings" size={24} color={colors.ink} />
+          </Pressable>
+        }
+      />
+      <PullRefresh onRefresh={() => setFresh(new Set())} contentContainerStyle={{ paddingTop: 12, paddingBottom: 40 }}>
         {invites.length > 0 && (
           <Txt variant="body" color={colors.gray} style={styles.group}>
             초대
@@ -83,12 +100,17 @@ export default function Notifications() {
               )}
               <Pressable
                 onPress={() =>
-                  router.push({ pathname: '/post/[postId]', params: { postId: n.postId, focus: n.replyId ?? 'post' } })
+                  n.kind === 'chat'
+                    ? router.push(`/chat/${n.circleId}`)
+                    : n.kind === 'exchange'
+                      ? router.push(`/circle/${n.circleId}`)
+                      : router.push({ pathname: '/post/[postId]', params: { postId: n.postId, focus: n.replyId ?? 'post' } })
                 }
                 style={({ pressed }) => [styles.item, fresh.has(n.key) && styles.latest, pressed && { opacity: 0.7 }]}
                 accessibilityRole="button"
               >
-                <Image source={images.circleCover} style={styles.thumb} />
+                {/* 어느 서클 알림인지 서클 표지로 */}
+                <Image source={circleArt(circles.find((c) => c.id === n.circleId) ?? {})} style={styles.thumb} />
                 <View style={{ flex: 1, gap: 4 }}>
                   <View style={styles.titleRow}>
                     <Txt variant="body" color={colors.black} numberOfLines={1} style={{ flex: 1 }}>
@@ -107,7 +129,7 @@ export default function Notifications() {
             </Fragment>
           );
         })}
-      </ScrollView>
+      </PullRefresh>
     </Paper>
   );
 }
