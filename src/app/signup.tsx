@@ -71,9 +71,10 @@ export default function Signup() {
           >
             <View style={[styles.photo, { width: 96 * s, height: 96 * s, borderRadius: 48 * s }]}>
               <Image source={photo ? { uri: photo } : images.defaultAvatar} style={fillImage} />
-            </View>
-            <View style={styles.camera}>
-              <Icon name="image" size={18} color={colors.ink} strokeWidth={2} />
+              {/* 서클 표지 설정과 같은 모양: 가운데 반투명 흰 원 + 회색 카메라 */}
+              <View style={styles.camera}>
+                <Icon name="camera" size={22} color={colors.gray} />
+              </View>
             </View>
           </Pressable>
           <Txt variant="small" color={colors.gray} style={{ textAlign: 'center', marginTop: 8 }}>
@@ -170,21 +171,13 @@ export default function Signup() {
 
 const styles = StyleSheet.create({
   photoWrap: { alignSelf: 'center' },
-  photo: { backgroundColor: colors.grayAvatar, overflow: 'hidden' },
+  photo: { backgroundColor: colors.grayAvatar, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   camera: {
-    position: 'absolute',
-    right: -2,
-    bottom: -2,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: colors.white2,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(251,250,250,0.85)',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 2,
   },
 });

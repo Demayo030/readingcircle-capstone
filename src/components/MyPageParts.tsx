@@ -82,8 +82,9 @@ export function ProfilePopup({ me, onClose }: { me: MemberId; onClose: () => voi
             style={[styles.avatar, { backgroundColor: m.color }]}
           >
             <Image source={photo ? { uri: photo } : images.defaultAvatar} style={fillImage} />
+            {/* 서클 표지 설정과 같은 모양: 가운데 반투명 흰 원 + 회색 카메라 */}
             <View style={styles.camOnPhoto}>
-              <Icon name="image" size={15} color={colors.white} strokeWidth={2} />
+              <Icon name="camera" size={20} color={colors.gray} />
             </View>
           </Pressable>
           <View style={styles.inputBox}>
@@ -156,16 +157,13 @@ const styles = StyleSheet.create({
   x: { position: 'absolute', top: 16, right: 20 },
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 28, gap: 22 },
   avatar: { width: 79, height: 79, borderRadius: 40, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  // 사진 아래쪽 띠에 작은 사진 아이콘 (사진을 가리지 않게)
   camOnPhoto: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: 22,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(0,0,0,0.35)',
+    backgroundColor: 'rgba(251,250,250,0.85)',
   },
   inputBox: {
     flex: 1,
