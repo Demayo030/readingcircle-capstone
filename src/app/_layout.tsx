@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { DialogHost } from '@/components/Dialog';
 import { PhotoEditorHost } from '@/components/PhotoEditor';
+import { ToastHost } from '@/components/Toast';
 import { ExchangeWatcher } from '@/components/ExchangeWatcher';
 import { AppFrame } from '@/components/Frame';
 import { AuthProvider, useAuth } from '@/data/authStore';
@@ -41,6 +42,7 @@ export default function RootLayout() {
                   <ExchangeWatcher />
                   <DialogHost />
                   <PhotoEditorHost />
+                  <ToastHost />
                 </AppFrame>
               </ChatProvider>
             </AuthProvider>

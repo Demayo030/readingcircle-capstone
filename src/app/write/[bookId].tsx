@@ -1,6 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 
 import { editPhoto } from '@/components/PhotoEditor';
+import { showToast } from '@/components/Toast';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import {
@@ -176,6 +177,7 @@ export default function WriteScreen() {
         sticker: placement,
       });
       router.back();
+      showToast('댓글 작성이 완료되었습니다.');
     }
   };
 

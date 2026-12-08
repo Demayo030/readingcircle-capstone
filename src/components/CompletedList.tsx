@@ -75,7 +75,7 @@ export function CompletedList() {
 
       {done.length === 0 ? (
         <Txt variant="small" color={colors.white2} style={styles.empty}>
-          {'아직 완료된 교환독서가 없어요.\n교환독서가 끝나고 리포트를 작성하면 여기에 모여요.'}
+          교환독서를 완료하면 리포트가 생성됩니다.
         </Txt>
       ) : (
         <>

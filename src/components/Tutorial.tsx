@@ -15,9 +15,20 @@ export interface Rect {
 
 /**
  * 첫접속 튜토리얼 (104:9925): 화면을 어둡게 덮고 + 버튼만 흰 원으로 강조, 말풍선으로 안내.
- * 신규 가입자가 놓치지 않도록 말풍선을 크게, 닫기는 다른 팝업처럼 아래 '닫기' 버튼으로.
+ * 신규 가입자가 놓치지 않도록 말풍선을 크게. '닫기' 버튼이나 바깥을 누르면 닫히고, + 를 누르면 바로 새 서클 만들기로.
  */
-export function Tutorial({ target, s, onClose }: { target: Rect | null; s: number; onClose: () => void }) {
+export function Tutorial({
+  target,
+  s,
+  onClose,
+  onPlus,
+}: {
+  target: Rect | null;
+  s: number;
+  onClose: () => void;
+  /** 강조된 + 버튼을 바로 눌러 새 서클 만들기로 */
+  onPlus: () => void;
+}) {
   const { width } = useFrame();
   if (!target) return null;
   const d = 60 * s;
@@ -26,10 +37,21 @@ export function Tutorial({ target, s, onClose }: { target: Rect | null; s: numbe
   const bubbleW = 250 * s;
   return (
     <View style={[StyleSheet.absoluteFill, styles.layer]}>
-      <View style={[StyleSheet.absoluteFill, styles.dim]} />
-      <View style={[styles.spot, { width: d, height: d, borderRadius: d / 2, left: cx - d / 2, top: cy - d / 2 }]}>
+      {/* 어두운 바깥을 눌러도 닫힌다 */}
+      <Pressable
+        style={[StyleSheet.absoluteFill, styles.dim]}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel="안내 닫기"
+      />
+      <Pressable
+        onPress={onPlus}
+        style={[styles.spot, { width: d, height: d, borderRadius: d / 2, left: cx - d / 2, top: cy - d / 2 }]}
+        accessibilityRole="button"
+        accessibilityLabel="새 서클 만들기"
+      >
         <Icon name="plus" size={38 * s} color={colors.black} strokeWidth={2.2} />
-      </View>
+      </Pressable>
       <View style={[styles.tail, { left: cx - 8, top: cy + d / 2 + 10 }]} />
       <View
         style={[

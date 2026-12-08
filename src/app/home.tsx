@@ -228,6 +228,10 @@ export default function Home() {
         <Tutorial
           s={s}
           onClose={dismissTutorial}
+          onPlus={() => {
+            dismissTutorial();
+            router.push('/new-circle');
+          }}
           target={{
             x: icons.x + plus.x,
             y: insets.top + TOP_BAR_HEIGHT + rowY + icons.y + plus.y,
@@ -246,6 +250,9 @@ function CircleCard({ circle, s, alert }: { circle: Circle; s: number; alert: bo
   const coverH = 438 * s;
   const mini = { w: 57 * s, h: 80 * s };
   const dot = 18 * s;
+  const me = useMe();
+  // 멤버 원은 내 것이 맨 앞(왼쪽)에, 다른 원보다 위로 오게
+  const order = me && circle.memberIds.includes(me) ? [me, ...circle.memberIds.filter((x) => x !== me)] : circle.memberIds;
   return (
     <View style={[styles.coverWrap, { width: coverW }]}>
       <View style={[shadow.cover, { width: coverW, height: coverH, backgroundColor: '#fff' }]}>
@@ -279,10 +286,11 @@ function CircleCard({ circle, s, alert }: { circle: Circle; s: number; alert: bo
         {circle.date}
       </Txt>
       <View style={[styles.dots, { marginTop: 12 * s }]}>
-        {circle.memberIds.map((id, i) => (
+        {order.map((id, i) => (
           <View
             key={id}
             style={{
+              zIndex: order.length - i,
               width: 34 * s,
               height: 34 * s,
               borderRadius: 17 * s,
