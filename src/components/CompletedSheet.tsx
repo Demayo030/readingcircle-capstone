@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Animated, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useReports } from '@/data/reportStore';
+import { useMe } from '@/data/store';
 import { useLatest } from '@/hooks/useLatest';
 import { colors, radius } from '@/theme/tokens';
 import { CompletedList } from './CompletedList';
@@ -24,6 +26,10 @@ function springTo(value: Animated.Value, toValue: number) {
  */
 export function CompletedSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { height: frameH } = useFrame();
+  const me = useMe();
+  const { reports } = useReports();
+  // 완료된 교환독서(내 리포트)가 하나도 없으면 하단 문구를 안내로 바꾼다
+  const hasDone = !!me && Object.values(reports).some((r) => r?.byMember[me]);
   const insets = useSafeAreaInsets();
 
   const sheetH = frameH - insets.top - 40;
@@ -94,7 +100,7 @@ export function CompletedSheet({ open, onOpenChange }: { open: boolean; onOpenCh
         </View>
         <Animated.View style={{ opacity: hintOpacity }}>
           <Txt variant="caption" color={colors.white} style={styles.hint}>
-            {'스와이프하여\n완료된 교환독서 확인'}
+            {hasDone ? '스와이프하여\n완료된 교환독서 확인' : '교환독서를 완료하면\n리포트가 생성됩니다'}
           </Txt>
         </Animated.View>
       </Pressable>
