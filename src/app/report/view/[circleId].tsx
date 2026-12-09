@@ -96,10 +96,10 @@ export default function ReportViewScreen() {
           파일철의 표지 · 북리포트 · 티켓을 눌러 리포트를 확인해 보세요.
         </Txt>
 
-        {/* 이 서클에서 읽은 책: 표지를 누르면 도서별 게시판(읽기 전용) */}
+        {/* 북아카이브 — 이 서클에서 읽은 책: 표지를 누르면 도서별 게시판(읽기 전용) */}
         <View style={[styles.shelf, { marginTop: 44 * s, paddingHorizontal: 16 * s }]}>
           <Txt variant="bodyBold" color={colors.white2}>
-            함께 읽은 책
+            북아카이브
           </Txt>
           <Txt variant="caption" color={colors.white2} style={{ opacity: 0.7, marginTop: 4 }}>
             표지를 누르면 그 책의 게시판에서 남긴 댓글을 다시 볼 수 있어요.
