@@ -4,7 +4,7 @@ import { ActivityIndicator, Image, Pressable, StyleSheet, TextInput, View } from
 
 import { bookCover, genericCover } from '@/data/assets';
 import { makeColorCover } from '@/data/colorCover';
-import { BOOK_CATALOG, sameBook, type BookPick } from '@/data/clubStore';
+import { sameBook, type BookPick } from '@/data/clubStore';
 import { searchBooks } from '@/data/kakao';
 import { colors, fonts } from '@/theme/tokens';
 import { Icon } from './Icon';
@@ -63,10 +63,10 @@ export function BookSearch({
     };
   }, [q]);
 
-  const local = BOOK_CATALOG.filter((b) => !q || b.title.includes(q) || b.author.includes(q));
-  const fromKakao = q.length >= 2 && remote?.q === q && remote.list !== null;
-  const offline = q.length >= 2 && remote?.q === q && remote.list === null;
-  const list = (fromKakao ? remote!.list! : local).filter((b) => !exclude.some((e) => sameBook(e, b)));
+  // 카카오 도서 검색 결과만 보여준다 (앱에 미리 넣어 둔 예시 책 목록은 쓰지 않는다)
+  const searched = q.length >= 2 && remote?.q === q;
+  const failed = searched && remote!.list === null;
+  const list = searched && remote!.list ? remote!.list.filter((b) => !exclude.some((e) => sameBook(e, b))) : [];
 
   return (
     <View>
@@ -92,18 +92,20 @@ export function BookSearch({
         const on = value?.key === b.key;
         return <Row key={b.key} b={b} on={on} onPress={() => onChange(on ? null : b)} />;
       })}
-      {list.length === 0 && !loading && (
+      {!loading && (q.length < 2 || (searched && list.length === 0)) && (
         <Txt variant="body" color={colors.gray} style={{ textAlign: 'center', marginTop: 30 }}>
-          검색 결과가 없어요.
+          {q.length < 2
+            ? '책 제목이나 지은이를 두 글자 이상 입력해주세요.'
+            : failed
+              ? '도서 검색에 연결하지 못했어요.\n인터넷 연결을 확인하고 다시 검색해주세요.'
+              : '검색 결과가 없어요.'}
         </Txt>
       )}
-      <Txt variant="caption" color={colors.gray} style={{ marginTop: 16 }}>
-        {offline
-          ? '지금은 도서 검색에 연결할 수 없어 앱에 들어 있는 책에서 찾았어요.'
-          : fromKakao
-            ? '카카오 도서 검색 결과예요. 다시 누르면 선택이 취소돼요.'
-            : '두 글자 이상 입력하면 카카오 도서 검색으로 찾아요. 다시 누르면 선택이 취소돼요.'}
-      </Txt>
+      {list.length > 0 && (
+        <Txt variant="caption" color={colors.gray} style={{ marginTop: 16 }}>
+          카카오 도서 검색 결과예요. 다시 누르면 선택이 취소돼요.
+        </Txt>
+      )}
     </View>
   );
 }

@@ -57,7 +57,8 @@ export default function NewCircle() {
       return { id: m.id, name: m.name, loginId: acc?.loginId ?? m.id };
     });
   const q = query.trim().toLowerCase();
-  const results = q ? people.filter((p) => p.loginId.toLowerCase().includes(q) || p.name.includes(query.trim())) : people;
+  // 미리 보여주는 친구 목록 없이, 아이디로 검색한 사람만 보여준다
+  const results = q ? people.filter((p) => p.loginId.toLowerCase().includes(q)) : [];
 
   const valid =
     step === 'members'
@@ -167,7 +168,7 @@ export default function NewCircle() {
                 })}
                 {results.length === 0 && (
                   <Txt variant="body" color={colors.gray} style={{ textAlign: 'center', marginTop: 30 }}>
-                    해당 아이디의 사용자가 없어요.
+                    {q ? `‘${query.trim()}’ 아이디를 찾지 못했어요.` : '초대할 친구의 아이디를 검색해주세요.'}
                   </Txt>
                 )}
               </View>
