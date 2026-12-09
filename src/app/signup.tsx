@@ -171,7 +171,7 @@ export default function Signup() {
 
 const styles = StyleSheet.create({
   photoWrap: { alignSelf: 'center' },
-  photo: { backgroundColor: colors.grayAvatar, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  photo: { backgroundColor: colors.grayMid, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   camera: {
     width: 44,
     height: 44,

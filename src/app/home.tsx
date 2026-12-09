@@ -143,7 +143,7 @@ export default function Home() {
             </Pressable>
             <Pressable onPress={() => router.push('/mypage')} accessibilityLabel="마이페이지">
               {me ? (
-                <Avatar id={me} size={43 * s} ring={false} color={colors.grayAvatar} withDefault />
+                <Avatar id={me} size={43 * s} ring={false} color={colors.grayMid} withDefault />
               ) : (
                 <View style={[styles.profile, { width: 43 * s, height: 43 * s, borderRadius: 22 * s }]} />
               )}
@@ -197,7 +197,7 @@ export default function Home() {
 
       {toast && (
         <View style={[styles.toast, { bottom: insets.bottom + 120 }]} pointerEvents="none">
-          <Txt variant="small" color={colors.white}>
+          <Txt variant="small" color={colors.white2}>
             {toast}
           </Txt>
         </View>
@@ -294,7 +294,7 @@ function CircleCard({ circle, s, alert }: { circle: Circle; s: number; alert: bo
               width: 34 * s,
               height: 34 * s,
               borderRadius: 17 * s,
-              backgroundColor: circle.pendingIds?.includes(id) ? colors.grayAvatar : penColor(id, circle.id),
+              backgroundColor: circle.pendingIds?.includes(id) ? colors.grayMid : penColor(id, circle.id),
               marginLeft: i === 0 ? 0 : -10.3 * s,
             }}
           />
@@ -327,10 +327,10 @@ const styles = StyleSheet.create({
   },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
   headIcons: { flexDirection: 'row', alignItems: 'center', gap: 18 },
-  profile: { backgroundColor: colors.grayAvatar },
-  badge: { position: 'absolute', backgroundColor: colors.red, borderWidth: 1.5, borderColor: colors.white2 },
+  profile: { backgroundColor: colors.grayMid },
+  badge: { position: 'absolute', backgroundColor: colors.required, borderWidth: 1.5, borderColor: colors.white2 },
   coverWrap: { alignItems: 'center' },
-  miniCard: { position: 'absolute', backgroundColor: colors.white },
+  miniCard: { position: 'absolute', backgroundColor: colors.white2 },
   miniCover: {
     position: 'absolute',
     shadowColor: '#000',

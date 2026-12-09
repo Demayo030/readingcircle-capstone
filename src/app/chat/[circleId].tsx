@@ -220,7 +220,7 @@ export default function ChatRoom() {
             accessibilityRole="button"
             accessibilityLabel="보내기"
           >
-            <Icon name="send" size={20} color={colors.white} strokeWidth={2} />
+            <Icon name="send" size={20} color={colors.white2} strokeWidth={2} />
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -305,7 +305,7 @@ function Bubble({
   const body =
     m.kind === 'text' ? (
       <View style={[styles.bubble, mine ? styles.mine : [styles.theirs, shadow.card]]}>
-        <Txt variant="body" color={mine ? colors.white : colors.ink} style={{ fontSize: 15, lineHeight: 22 }}>
+        <Txt variant="body" color={mine ? colors.white2 : colors.ink} style={{ fontSize: 15, lineHeight: 22 }}>
           {m.text}
         </Txt>
       </View>
@@ -382,7 +382,7 @@ function PostCard({ postId, circle, me }: { postId: string; circle: Circle; me: 
         <Image source={imageSource(p.image)} style={styles.thumb} />
       ) : (
         <View style={[styles.thumb, { backgroundColor: open ? penColor(p.authorId, circle.id) : colors.grayMid }]}>
-          {!open && <Icon name="lock" size={20} color={colors.white} />}
+          {!open && <Icon name="lock" size={20} color={colors.white2} />}
         </View>
       )}
       <View style={{ flex: 1, gap: 2 }}>

@@ -63,7 +63,7 @@ export function CompletedList() {
               >
                 <Txt
                   style={[styles.sort, { fontFamily: sort === k ? fonts.bold : fonts.light, opacity: sort === k ? 1 : 0.7 }]}
-                  color={colors.white}
+                  color={colors.white2}
                 >
                   {k === 'recent' ? '최신순' : '생성순'}
                 </Txt>
@@ -102,7 +102,7 @@ export function CompletedList() {
               <Txt style={styles.name} color={colors.white2}>
                 {current.name}
               </Txt>
-              <Txt style={styles.period} color={colors.white}>
+              <Txt style={styles.period} color={colors.white2}>
                 {current.period ?? `${current.date}~${reports[current.id]?.endedAt ?? ''}`}
               </Txt>
               <View style={{ marginTop: 14 * s }}>
@@ -112,7 +112,7 @@ export function CompletedList() {
               {current.bookIds.map((id) => {
                 const b = bookById(id)!;
                 return (
-                  <Txt key={id} style={styles.bookLine} color={colors.white}>
+                  <Txt key={id} style={styles.bookLine} color={colors.white2}>
                     {b.title} - {b.author}
                   </Txt>
                 );
@@ -126,18 +126,18 @@ export function CompletedList() {
 }
 
 const styles = StyleSheet.create({
-  // Figma 1:15196: 제목 Bold/Light 32 (left 32), 정렬 16 (gap 11, 구분선 1×15 #D9D9D9)
+  // Figma 1:15196: 제목 Bold/Light 32 (left 32), 정렬 16 (gap 11, 구분선 1×15 #DCDCDC)
   head: { paddingHorizontal: 32, paddingTop: 30, gap: 16 },
   title: { fontFamily: fonts.bold, fontSize: 32 },
   count: { fontFamily: fonts.light, fontSize: 32 },
   sortRow: { flexDirection: 'row', alignItems: 'center' },
   sortItem: { flexDirection: 'row', alignItems: 'center' },
   sort: { fontSize: 16 },
-  bar: { width: 1, height: 15, backgroundColor: '#D9D9D9', marginHorizontal: 11 },
+  bar: { width: 1, height: 15, backgroundColor: '#DCDCDC', marginHorizontal: 11 },
   period: { fontFamily: fonts.medium, fontSize: 15 },
   bookLine: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16 },
   empty: { textAlign: 'center', marginTop: 120, lineHeight: 22, opacity: 0.85 },
   info: { alignItems: 'center', marginTop: 21 },
   name: { fontFamily: fonts.bold, fontSize: 24, marginBottom: 10 },
-  divider: { width: 17, height: 1, backgroundColor: colors.white, opacity: 0.8, marginTop: 23, marginBottom: 15 },
+  divider: { width: 17, height: 1, backgroundColor: colors.white2, opacity: 0.8, marginTop: 23, marginBottom: 15 },
 });

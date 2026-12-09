@@ -53,7 +53,7 @@ export function PenPalette({
           >
             <View style={{ width: d, height: d, borderRadius: d / 2, backgroundColor: c, opacity: isTaken ? (labels[c.toUpperCase()] ? 0.9 : 0.25) : 1, alignItems: 'center', justifyContent: 'center' }}>
               {isTaken && (labels[c.toUpperCase()] ? (
-                <Txt style={{ fontFamily: fonts.medium, fontSize: 10 }} color={colors.white} numberOfLines={1}>
+                <Txt style={{ fontFamily: fonts.medium, fontSize: 10 }} color={colors.white2} numberOfLines={1}>
                   {labels[c.toUpperCase()]}
                 </Txt>
               ) : (
@@ -133,7 +133,7 @@ export function Calendar({ value, onChange }: { value: Date; onChange: (d: Date)
               accessibilityLabel={`${view.getMonth() + 1}월 ${n}일`}
             >
               <View style={[styles.day, on && { backgroundColor: colors.black }]}>
-                <Txt style={{ fontFamily: fonts.medium, fontSize: 16 }} color={on ? colors.white : past ? colors.grayMid : colors.black}>
+                <Txt style={{ fontFamily: fonts.medium, fontSize: 16 }} color={on ? colors.white2 : past ? colors.grayMid : colors.black}>
                   {n}
                 </Txt>
               </View>

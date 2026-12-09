@@ -96,10 +96,10 @@ export function CompletedSheet({ open, onOpenChange }: { open: boolean; onOpenCh
         accessibilityLabel={open ? '완료된 교환독서 닫기' : '완료된 교환독서 확인'}
       >
         <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}>
-          <Icon name="chevron-up" size={16} color={colors.white} />
+          <Icon name="chevron-up" size={16} color={colors.white2} />
         </View>
         <Animated.View style={{ opacity: hintOpacity }}>
-          <Txt variant="caption" color={colors.white} style={styles.hint}>
+          <Txt variant="caption" color={colors.white2} style={styles.hint}>
             {hasDone ? '스와이프하여\n완료된 교환독서 확인' : '교환독서를 완료하면\n리포트가 생성됩니다'}
           </Txt>
         </Animated.View>

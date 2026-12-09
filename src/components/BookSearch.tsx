@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.grayMid,
   },
   cover: { width: 44, height: 64, overflow: 'hidden', backgroundColor: '#E9E4DA', justifyContent: 'center' },
-  coverTitleOn: { color: colors.white, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 },
+  coverTitleOn: { color: colors.white2, textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 3 },
   coverTitle: { fontFamily: fonts.bold, fontSize: 8, color: colors.ink, paddingHorizontal: 5 },
   radio: {
     width: 26,

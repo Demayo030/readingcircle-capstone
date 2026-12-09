@@ -13,7 +13,7 @@ export const EMOTIONS: { key: Emotion; label: string }[] = [
   { key: 'frustrated', label: '답답해요' },
 ];
 
-const W = colors.white;
+const W = colors.white2;
 const line = { stroke: W, strokeWidth: 2.6, strokeLinecap: 'round' as const, fill: 'none' };
 
 function FaceFeatures({ emotion }: { emotion: Emotion }) {

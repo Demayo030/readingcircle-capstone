@@ -133,7 +133,7 @@ const subscribe = (l: () => void) => {
 };
 
 const toneColor = (tone: DialogAction['tone']) =>
-  tone === 'danger' ? colors.red : tone === 'cancel' ? colors.gray : tone === 'primary' ? colors.main : colors.black;
+  tone === 'danger' ? colors.required : tone === 'cancel' ? colors.gray : tone === 'primary' ? colors.main : colors.black;
 
 /** 루트에 한 번 놓아두면 showDialog로 띄운 팝업을 그린다 */
 export function DialogHost() {

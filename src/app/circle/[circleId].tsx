@@ -334,7 +334,7 @@ export default function CircleScreen() {
             >
               <Txt
                 variant="small"
-                color={circle.pendingIds?.includes(memberId) ? colors.white : inkOn(penColor(holder.id, circle.id))}
+                color={circle.pendingIds?.includes(memberId) ? colors.white2 : inkOn(penColor(holder.id, circle.id))}
                 style={{ fontFamily: fonts.medium }}
                 numberOfLines={1}
               >
@@ -417,7 +417,7 @@ export default function CircleScreen() {
       </ScrollView>
       {toast && (
         <View style={[styles.toast, { bottom: insets.bottom + 60 }]} pointerEvents="none">
-          <Txt variant="small" color={colors.white}>
+          <Txt variant="small" color={colors.white2}>
             새 서클이 생성되었습니다.
           </Txt>
         </View>

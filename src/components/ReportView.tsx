@@ -20,7 +20,7 @@ const serifFont = Platform.select({ ios: 'Georgia', android: 'serif', default: '
 
 export const REPORT_COLORS = {
   best: '#4D7F51',
-  worst: '#BE4B4D',
+  worst: '#E5484D',
   book: '#4A579B',
   cream: '#F7F3E3',
   envelope: '#FBFAF0',
@@ -82,7 +82,7 @@ export function Envelope({ ready, s, circle }: { ready: boolean; s: number; circ
           width: W,
           height: backH,
           borderRadius: 18 * s,
-          backgroundColor: '#D9D9D9',
+          backgroundColor: '#DCDCDC',
         }}
       />
       {/* 꽂힌 표지 + 아래로 어두워지는 그림자 (1:15247, multiply) */}
@@ -102,8 +102,8 @@ export function Envelope({ ready, s, circle }: { ready: boolean; s: number; circ
       <Svg width={W} height={ph} style={{ position: 'absolute', left: 0, top: pocketTop }}>
         <Defs>
           <LinearGradient id="envFade" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#FBFBF2" stopOpacity="0" />
-            <Stop offset="0.38" stopColor="#FBFBF2" stopOpacity="1" />
+            <Stop offset="0" stopColor="#FBFAFA" stopOpacity="0" />
+            <Stop offset="0.38" stopColor="#FBFAFA" stopOpacity="1" />
           </LinearGradient>
         </Defs>
         {/* 접힌 선 그림자 */}
@@ -113,7 +113,7 @@ export function Envelope({ ready, s, circle }: { ready: boolean; s: number; circ
           strokeWidth={3 * s}
         />
         <Path d={`M0 0 L${291 * s} ${ph} L${7 * s} ${ph} Q0 ${ph} 0 ${ph - 7 * s} Z`} fill="#F6F5EC" />
-        <Path d={`M${W} 0 L${44 * s} ${ph} L${W - 7 * s} ${ph} Q${W} ${ph} ${W} ${ph - 7 * s} Z`} fill="#FBFBF2" />
+        <Path d={`M${W} 0 L${44 * s} ${ph} L${W - 7 * s} ${ph} Q${W} ${ph} ${W} ${ph - 7 * s} Z`} fill="#FBFAFA" />
         <Rect x="0" y={150 * s} width={W} height={ph - 150 * s} fill="url(#envFade)" />
       </Svg>
       <Txt

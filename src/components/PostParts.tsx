@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  optionActive: { backgroundColor: colors.mainLight },
+  optionActive: { backgroundColor: colors.main },
   optionCount: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   voteButton: { height: 51, borderRadius: radius.option, alignItems: 'center', justifyContent: 'center' },
 });

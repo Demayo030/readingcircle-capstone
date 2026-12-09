@@ -62,7 +62,7 @@ export default function MyPage() {
             accessibilityRole="button"
             accessibilityLabel="프로필 사진·이름 설정"
           >
-            <Avatar id={me} size={79} ring={false} color={colors.grayAvatar} withDefault />
+            <Avatar id={me} size={79} ring={false} color={colors.grayMid} withDefault />
             <View style={{ flex: 1, gap: 6 }}>
               <Txt variant="title" color={colors.ink}>
                 {m.name}
@@ -134,7 +134,7 @@ export default function MyPage() {
           <Svg width={47} height={149} style={styles.fade} pointerEvents="none">
             <Defs>
               <LinearGradient id="fade" x1="0" y1="0" x2="1" y2="0">
-                <Stop offset="0" stopColor="#D9D9D9" stopOpacity={0} />
+                <Stop offset="0" stopColor="#DCDCDC" stopOpacity={0} />
                 <Stop offset="1" stopColor="#E2E2E2" stopOpacity={1} />
               </LinearGradient>
             </Defs>

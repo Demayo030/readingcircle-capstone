@@ -40,7 +40,7 @@ export function Toggle({
       accessibilityLabel={label}
       accessibilityState={{ checked: on, disabled }}
       hitSlop={8}
-      style={[styles.track, { backgroundColor: on ? colors.main : colors.grayAvatar }, disabled && { opacity: 0.5 }]}
+      style={[styles.track, { backgroundColor: on ? colors.main : colors.grayMid }, disabled && { opacity: 0.5 }]}
     >
       <View style={[styles.knob, on ? { right: 3 } : { left: 3 }]} />
     </Pressable>

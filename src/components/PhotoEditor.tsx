@@ -331,7 +331,7 @@ export class PhotoEditorHost extends Component<object, State> {
             accessibilityRole="button"
             accessibilityLabel={mode === 'view' ? '편집 취소' : '편집 단계 취소'}
           >
-            <Icon name="chevron-left" size={30} color={colors.white} />
+            <Icon name="chevron-left" size={30} color={colors.white2} />
           </Pressable>
           <Txt style={styles.title}>{title}</Txt>
           {mode === 'view' ? (
@@ -345,7 +345,7 @@ export class PhotoEditorHost extends Component<object, State> {
               accessibilityRole="button"
               accessibilityLabel={mode === 'crop' ? '자르기 적용' : '그리기 적용'}
             >
-              <Icon name="check" size={28} color={colors.white} />
+              <Icon name="check" size={28} color={colors.white2} />
             </Pressable>
           )}
         </View>
@@ -407,7 +407,7 @@ export class PhotoEditorHost extends Component<object, State> {
               )}
             </View>
           )}
-          {(busy || !d) && <ActivityIndicator style={StyleSheet.absoluteFill} color={colors.white} />}
+          {(busy || !d) && <ActivityIndicator style={StyleSheet.absoluteFill} color={colors.white2} />}
         </View>
 
         <View style={styles.bottom}>
@@ -436,7 +436,7 @@ export class PhotoEditorHost extends Component<object, State> {
                 accessibilityRole="button"
                 accessibilityLabel="마지막 선 지우기"
               >
-                <Icon name="undo" size={26} color={colors.white} />
+                <Icon name="undo" size={26} color={colors.white2} />
               </Pressable>
             </View>
           )}
@@ -449,7 +449,7 @@ export class PhotoEditorHost extends Component<object, State> {
 function Tool({ icon, label, onPress }: { icon: 'crop' | 'rotate-left' | 'pen'; label: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={styles.tool} accessibilityRole="button" accessibilityLabel={label}>
-      <Icon name={icon} size={28} color={colors.white} />
+      <Icon name={icon} size={28} color={colors.white2} />
       <Txt style={styles.toolLabel}>{label}</Txt>
     </Pressable>
   );
@@ -502,17 +502,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  title: { fontFamily: fonts.bold, fontSize: 18, color: colors.white },
-  done: { fontFamily: fonts.bold, fontSize: 17, color: colors.white },
+  title: { fontFamily: fonts.bold, fontSize: 18, color: colors.white2 },
+  done: { fontFamily: fonts.bold, fontSize: 17, color: colors.white2 },
   area: { flex: 1, overflow: 'hidden' },
   dim: { position: 'absolute', backgroundColor: 'rgba(0,0,0,0.55)' },
-  cropBox: { position: 'absolute', borderWidth: 1, borderColor: colors.white },
-  corner: { position: 'absolute', width: 22, height: 22, borderColor: colors.white },
+  cropBox: { position: 'absolute', borderWidth: 1, borderColor: colors.white2 },
+  corner: { position: 'absolute', width: 22, height: 22, borderColor: colors.white2 },
   bottom: { height: 120, justifyContent: 'center', paddingBottom: 12 },
   tools: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center' },
   tool: { alignItems: 'center', gap: 6, minWidth: 64 },
-  toolLabel: { fontFamily: fonts.medium, fontSize: 12, color: colors.white },
+  toolLabel: { fontFamily: fonts.medium, fontSize: 12, color: colors.white2 },
   hint: { fontFamily: fonts.medium, fontSize: 13, color: '#BDBDBD', textAlign: 'center' },
   swatch: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: 'transparent' },
-  swatchOn: { borderColor: colors.white, transform: [{ scale: 1.15 }] },
+  swatchOn: { borderColor: colors.white2, transform: [{ scale: 1.15 }] },
 });

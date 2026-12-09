@@ -53,7 +53,7 @@ export default function PenScreen() {
         </Txt>
         <View style={styles.nickRow}>
           <View style={[styles.chip, { backgroundColor: color ?? colors.main }]}>
-            <Txt variant="small" color={colors.white} numberOfLines={1}>
+            <Txt variant="small" color={colors.white2} numberOfLines={1}>
               {nick.trim() || '닉네임'}
             </Txt>
           </View>

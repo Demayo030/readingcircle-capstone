@@ -49,7 +49,7 @@ export function CircleActionButton({ circle, height }: { circle: Circle; height:
     label = null;
   } else if (status === 'active' && isAdmin && circle.round >= last) {
     label = '교환독서 종료하기';
-    color = colors.red;
+    color = colors.required;
     onPress = () => askEndCircle(circle, endCircle);
   }
 

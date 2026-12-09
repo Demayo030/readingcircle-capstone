@@ -131,7 +131,7 @@ export function Avatar({
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: photo ? colors.grayAvatar : ring ? colors.grayAvatar : c,
+        backgroundColor: photo ? colors.grayMid : ring ? colors.grayMid : c,
         borderWidth: ring ? border : 0,
         borderColor: c,
         overflow: 'hidden',

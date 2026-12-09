@@ -85,10 +85,10 @@ const styles = StyleSheet.create({
   },
   row: { height: 75, flexDirection: 'row', alignItems: 'center', gap: 14, borderBottomWidth: 0.5, borderBottomColor: colors.grayMid, paddingHorizontal: 5 },
   chip: { width: 75, height: 24, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  chipText: { fontFamily: fonts.medium, fontSize: 15, color: colors.white },
+  chipText: { fontFamily: fonts.medium, fontSize: 15, color: colors.white2 },
   sub: { fontFamily: fonts.medium, fontSize: 15, color: colors.gray },
   kick: { fontFamily: fonts.medium, fontSize: 14.6, color: '#FF0004' },
-  adminTag: { fontFamily: fonts.bold, fontSize: 13, color: colors.white, opacity: 0.7 },
+  adminTag: { fontFamily: fonts.bold, fontSize: 13, color: colors.white2, opacity: 0.7 },
   plus: {
     width: 53,
     height: 53,

@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: colors.white,
+    backgroundColor: colors.white2,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
   },
   members: { flexDirection: 'row', gap: 16.6, marginTop: 16, paddingRight: 8 },
   adminPill: { backgroundColor: 'rgba(255,255,255,0.85)', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1 },
-  adminTag: { fontFamily: fonts.bold, fontSize: 13.7, color: colors.white, opacity: 0.7 },
+  adminTag: { fontFamily: fonts.bold, fontSize: 13.7, color: colors.white2, opacity: 0.7 },
   books: { flexDirection: 'row', gap: 14, marginTop: 16, paddingRight: 8 },
   cover: { width: 91.6, height: 128.6 },
 });
