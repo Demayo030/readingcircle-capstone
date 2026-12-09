@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ArchiveCard } from '@/components/ArchiveParts';
@@ -23,17 +23,18 @@ import {
   topReview,
   worstBookId,
 } from '@/data/reportSummary';
+import { bookCover } from '@/data/assets';
 import { bookById, memberById } from '@/data/seed';
 import { useCircle, useStore } from '@/data/store';
 import type { Book } from '@/data/types';
-import { colors, fonts } from '@/theme/tokens';
+import { colors, fonts, shadow } from '@/theme/tokens';
 
 type Open = { kind: 'best' } | { kind: 'worst' } | { kind: 'book'; index: number } | { kind: 'reader' } | null;
 
 /**
  * 독서 리포트 (리포트확인3~8)
  * 파일철에서 베스트북 · 워스트북 · 북리포트(도서별, 옆으로 넘김) · 베스트리더를 연다.
- * 오른쪽 위 '아카이브룸'은 지난 게시판(읽기 전용)으로 간다.
+ * 아래에는 이 서클에서 읽은 책 표지가 놓이고, 누르면 그 책의 도서별 게시판(읽기 전용)으로 간다. (따로 아카이브룸은 없다)
  */
 export default function ReportViewScreen() {
   const { circleId } = useLocalSearchParams<{ circleId: string }>();
@@ -66,16 +67,7 @@ export default function ReportViewScreen() {
 
   return (
     <View style={styles.screen}>
-      <TopBar
-        tone="main"
-        right={
-          <Pressable onPress={() => router.push(`/circle/${circle.id}`)} hitSlop={10} accessibilityRole="button">
-            <Txt variant="body" color={colors.white2}>
-              아카이브룸
-            </Txt>
-          </Pressable>
-        }
-      />
+      <TopBar tone="main" />
       <ScrollView contentContainerStyle={{ paddingBottom: 40 + insets.bottom }}>
         <View style={styles.head}>
           <Txt style={styles.title} color={colors.white2}>
@@ -103,6 +95,32 @@ export default function ReportViewScreen() {
         <Txt variant="caption" color={colors.white2} style={styles.hint}>
           파일철의 표지 · 북리포트 · 티켓을 눌러 리포트를 확인해 보세요.
         </Txt>
+
+        {/* 이 서클에서 읽은 책: 표지를 누르면 도서별 게시판(읽기 전용) */}
+        <View style={[styles.shelf, { marginTop: 44 * s, paddingHorizontal: 16 * s }]}>
+          <Txt variant="bodyBold" color={colors.white2}>
+            함께 읽은 책
+          </Txt>
+          <Txt variant="caption" color={colors.white2} style={{ opacity: 0.7, marginTop: 4 }}>
+            표지를 누르면 그 책의 게시판에서 남긴 댓글을 다시 볼 수 있어요.
+          </Txt>
+          <View style={[styles.shelfRow, { gap: 14 * s, marginTop: 16 * s }]}>
+            {books.map((b) => (
+              <Pressable
+                key={b.id}
+                onPress={() => router.push({ pathname: '/book/[bookId]', params: { bookId: b.id } })}
+                style={({ pressed }) => [{ width: 86 * s }, pressed && { opacity: 0.7 }]}
+                accessibilityRole="button"
+                accessibilityLabel={`${b.title} 게시판 보기`}
+              >
+                <Image source={bookCover(b)} style={[styles.shelfCover, { width: 86 * s, height: 123 * s }]} />
+                <Txt variant="caption" color={colors.white2} numberOfLines={1} style={{ marginTop: 6, textAlign: 'center' }}>
+                  {b.title}
+                </Txt>
+              </Pressable>
+            ))}
+          </View>
+        </View>
       </ScrollView>
 
       {open && (
@@ -222,7 +240,10 @@ export default function ReportViewScreen() {
               </View>
             ))}
           </View>
-          <SmallLink label="아카이브룸으로 이동하기" onPress={() => router.push(`/archive/${book.id}`)} />
+          <SmallLink
+            label="도서별 게시판 보기"
+            onPress={() => router.push({ pathname: '/book/[bookId]', params: { bookId: book.id } })}
+          />
         </SheetCard>
         {top && (
           <SheetCard>
@@ -284,6 +305,9 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.medium, fontSize: 32, lineHeight: 40 },
   period: { fontFamily: fonts.medium, fontSize: 16, marginTop: 13 },
   hint: { textAlign: 'center', marginTop: 36, opacity: 0.7 },
+  shelf: {},
+  shelfRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
+  shelfCover: { borderRadius: 2, ...shadow.cover },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(20,24,60,0.72)' },
   emoRow: { flexDirection: 'row', gap: 14, marginTop: 6 },
 });

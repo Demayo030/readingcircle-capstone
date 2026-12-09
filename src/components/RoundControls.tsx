@@ -14,7 +14,7 @@ import { Txt } from './Txt';
 export function askEndCircle(circle: Circle, endCircle: (id: string) => void) {
   confirmAsk(
     '교환독서 종료하기',
-    `'${circle.name}' 교환독서를 종료하고 리포트를 작성할까요?\n종료하면 게시판은 읽기 전용(아카이브룸)이 돼요.`,
+    `'${circle.name}' 교환독서를 종료하고 리포트를 작성할까요?\n종료하면 게시판은 읽기 전용이 되고, 독서 리포트에서 다시 볼 수 있어요.`,
     '종료하기',
     () => {
       endCircle(circle.id);
