@@ -15,14 +15,15 @@ import { members } from '@/data/seed';
 import { useReports } from '@/data/reportStore';
 import { useStore } from '@/data/store';
 import { colors, fonts, radius } from '@/theme/tokens';
+import { SocialLogo, type SocialKey } from '@/components/SocialLogo';
 
-/** 소셜 로그인 자리 (Figma 원본 아이콘은 내보내서 교체 예정 — 지금은 같은 크기의 원) */
-const SOCIAL = [
-  { key: 'naver', label: 'N', bg: '#03C75A', fg: '#FFFFFF', name: '네이버' },
-  { key: 'kakao', label: 'K', bg: '#FEE500', fg: '#3C1E1E', name: '카카오' },
-  { key: 'google', label: 'G', bg: '#FFFFFF', fg: '#3F3A33', name: '구글' },
-  { key: 'apple', label: 'A', bg: '#FFFFFF', fg: '#000000', name: '애플' },
-  { key: 'x', label: 'X', bg: '#000000', fg: '#FFFFFF', name: 'X' },
+/** 소셜 로그인 버튼: 서비스 색 원 + 로고 */
+const SOCIAL: { key: SocialKey; bg: string; name: string }[] = [
+  { key: 'naver', bg: '#03C75A', name: '네이버' },
+  { key: 'kakao', bg: '#FEE500', name: '카카오' },
+  { key: 'google', bg: '#FFFFFF', name: '구글' },
+  { key: 'apple', bg: '#FFFFFF', name: '애플' },
+  { key: 'x', bg: '#000000', name: 'X' },
 ];
 
 /** 신규사용자_첫화면 (104:9767) = 로그인 */
@@ -164,9 +165,7 @@ export default function Login() {
                 accessibilityLabel={`${x.name}로 로그인`}
                 style={[styles.socialBtn, { width: 59 * s, height: 59 * s, borderRadius: 30 * s, backgroundColor: x.bg }]}
               >
-                <Txt variant="headerBold" color={x.fg} style={{ fontSize: 22 * s }}>
-                  {x.label}
-                </Txt>
+                <SocialLogo name={x.key} size={28 * s} />
               </Pressable>
             ))}
           </View>

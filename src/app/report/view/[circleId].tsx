@@ -80,8 +80,12 @@ export default function ReportViewScreen() {
             <MemberDots circle={circle} size={23} />
           </View>
         </View>
-        {/* Figma: 멤버 색 아래(≈258) ~ 파일철 그림 시작(312) */}
-        <View style={{ marginTop: (FOLDER_TOP - 258) * s }}>
+        {/* 안내 문구는 파일철 위에 (아래 북아카이브 설명과 겹쳐 보이지 않게) */}
+        <Txt variant="caption" color={colors.white2} style={[styles.hint, { marginTop: 18 * s }]}>
+          파일철의 표지 · 북리포트 · 티켓을 눌러 리포트를 확인해 보세요.
+        </Txt>
+        {/* Figma: 멤버 색 아래(≈258) ~ 파일철 그림 시작(312), 안내 문구만큼 줄인다 */}
+        <View style={{ marginTop: Math.max(8, FOLDER_TOP - 258 - 36) * s }}>
           <ReportFolder
             best={best}
             worst={worst}
@@ -93,9 +97,6 @@ export default function ReportViewScreen() {
             onBestReader={() => setOpen({ kind: 'reader' })}
           />
         </View>
-        <Txt variant="caption" color={colors.white2} style={styles.hint}>
-          파일철의 표지 · 북리포트 · 티켓을 눌러 리포트를 확인해 보세요.
-        </Txt>
 
         {/* 북아카이브 — 이 서클에서 읽은 책: 표지를 누르면 그 책의 댓글 모아보기(필터 목록) */}
         <View style={[styles.shelf, { marginTop: 44 * s, paddingHorizontal: 16 * s }]}>
@@ -234,12 +235,15 @@ export default function ReportViewScreen() {
             {emo.sentence}
           </Txt>
           <View style={styles.emoRow}>
-            {EMOTIONS.map((e) => (
-              <View key={e.key} style={{ alignItems: 'center', gap: 4 }}>
-                <FaceSticker color={colors.main} emotion={e.key} size={38 * s} />
-                <Txt variant="caption">{emo.counts[e.key]}</Txt>
-              </View>
-            ))}
+            {/* 많이 받은 표정부터 (같으면 원래 순서) */}
+            {[...EMOTIONS]
+              .sort((a, b) => emo.counts[b.key] - emo.counts[a.key])
+              .map((e) => (
+                <View key={e.key} style={{ alignItems: 'center', gap: 4 }}>
+                  <FaceSticker color={colors.main} emotion={e.key} size={38 * s} />
+                  <Txt variant="caption">{emo.counts[e.key]}</Txt>
+                </View>
+              ))}
           </View>
           <SmallLink
             label="도서별 게시판 보기"

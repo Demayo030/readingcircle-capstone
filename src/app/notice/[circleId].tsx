@@ -41,10 +41,10 @@ export default function NoticeScreen() {
   const notice = notices[circle.id];
   const upcoming = (schedules[circle.id] ?? []).filter((x) => x.round > circle.round);
   const nextRound = Math.max(circle.round, ...upcoming.map((x) => x.round)) + 1;
-  // 마지막 회차 다음은 '교환독서 종료일'
+  // 마지막 회차 다음(책이 주인에게 돌아가는 날)도 '도서 교환일'
   const last = lastRound(circle);
   const canAdd = nextRound <= last + 1;
-  const label = (round: number) => (round > last ? '종료일' : `${round}차 교환일`);
+  const label = (round: number) => (round > last ? '도서 교환일' : `${round}차 교환일`);
   const lines = notice?.body.split('\n') ?? [];
 
   return (
@@ -64,9 +64,12 @@ export default function NoticeScreen() {
             <Txt style={styles.noticeBody} color={colors.white2} numberOfLines={open ? undefined : 3}>
               {lines.join('\n')}
             </Txt>
-            <Txt variant="caption" color={colors.white2} style={{ fontFamily: fonts.light, marginTop: 14, marginLeft: 5 }}>
-              {open ? '접기' : '자세히 보기'}
-            </Txt>
+            {/* 세 줄이 넘을 때만 펼치기/접기 */}
+            {lines.length > 3 && (
+              <Txt variant="caption" color={colors.white2} style={{ fontFamily: fonts.light, marginTop: 14, marginLeft: 5 }}>
+                {open ? '접기' : '자세히 보기'}
+              </Txt>
+            )}
             {admin && (
               <Pressable
                 onPress={() => router.push(`/notice/edit/${circle.id}`)}
@@ -151,7 +154,7 @@ export default function NoticeScreen() {
             accessibilityRole="button"
           >
             <Txt variant="body" color={colors.gray}>
-              {nextRound > last ? '+ 교환독서 종료일 추가하기' : `+ ${nextRound}차 교환일 추가하기`}
+              + 도서 교환일 추가하기
             </Txt>
           </Pressable>
         )}

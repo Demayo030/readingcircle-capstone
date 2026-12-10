@@ -31,7 +31,7 @@ export default function Signup() {
   const [pw2, setPw2] = useState('');
   const [touched, setTouched] = useState<Record<string, boolean>>({});
 
-  const nameOk = name.trim().length >= 1 && name.trim().length <= 10;
+  const nameOk = name.trim().length >= 1 && name.trim().length <= 5;
   const idFormat = ID_RULE.test(id.trim());
   const idTaken = idFormat && isLoginIdTaken(id);
   const idOk = idFormat && !idTaken;
@@ -89,12 +89,12 @@ export default function Signup() {
                 onChangeText={setName}
                 onBlur={() => touch('name')}
                 placeholder="이름을 입력해주세요."
-                maxLength={10}
+                maxLength={5}
                 error={touched.name && !nameOk}
                 accessibilityLabel="이름"
               />
               <FieldHint
-                text={touched.name && !nameOk ? '이름은 1~10자로 입력해주세요.' : '서클 멤버에게 보이는 이름이에요.'}
+                text={touched.name && !nameOk ? '이름은 1~5자로 입력해주세요.' : '서클 멤버에게 보이는 이름이에요.'}
                 tone={touched.name && !nameOk ? 'error' : 'gray'}
               />
             </View>

@@ -9,7 +9,6 @@ import { Txt } from '@/components/Txt';
 import { useAuth } from '@/data/authStore';
 import { colors } from '@/theme/tokens';
 
-
 /**
  * 전체 설정 = 알림 설정 (2:6414)
  * - '모든 그룹에 설정 적용하기'를 켜면 아래에 세부 알림이 펼쳐진다 (모든 서클에 같은 값)
@@ -25,9 +24,6 @@ export default function SettingsScreen() {
       <TopBar title="알림 설정" />
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
         <View style={styles.card}>
-          <Txt variant="headerBold" color={colors.ink} style={{ marginBottom: 14 }}>
-            푸시알림 설정
-          </Txt>
           <View style={styles.row}>
             <Txt variant="body" color={colors.black}>
               알림 끄기
@@ -39,7 +35,12 @@ export default function SettingsScreen() {
             <Txt variant="body" color={off ? colors.gray : colors.ink} style={{ flex: 1 }}>
               모든 그룹에 설정 적용하기
             </Txt>
-            <Toggle label="모든 그룹에 설정 적용하기" on={st.applyAll} disabled={off} onChange={(v) => updateSettings({ applyAll: v })} />
+            <Toggle
+              label="모든 그룹에 설정 적용하기"
+              on={st.applyAll}
+              disabled={off}
+              onChange={(v) => updateSettings({ applyAll: v })}
+            />
             {/* 꺼져 있을 때만: 서클별 설정으로 */}
             <Pressable
               onPress={() => router.push('/settings/groups')}
@@ -61,7 +62,12 @@ export default function SettingsScreen() {
                     <Txt variant="body" color={off ? colors.gray : colors.ink} style={{ flex: 1 }}>
                       {x.label}
                     </Txt>
-                    <Toggle label={x.label} on={!off && st[x.key]} disabled={off} onChange={(v) => updateSettings({ [x.key]: v })} />
+                    <Toggle
+                      label={x.label}
+                      on={!off && st[x.key]}
+                      disabled={off}
+                      onChange={(v) => updateSettings({ [x.key]: v })}
+                    />
                   </View>
                   {i < PUSH_ITEMS.length - 1 && <View style={[styles.line, styles.subLine]} />}
                 </View>
@@ -85,8 +91,8 @@ const styles = StyleSheet.create({
     marginTop: 22,
     marginHorizontal: 15,
     paddingHorizontal: 19,
-    paddingTop: 18,
-    paddingBottom: 8,
+    paddingTop: 4,
+    paddingBottom: 4,
     borderRadius: 9,
     backgroundColor: colors.white2,
     shadowColor: '#000',

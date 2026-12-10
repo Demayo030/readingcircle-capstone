@@ -104,7 +104,7 @@ export default function MyPage() {
         </View>
 
         <Txt variant="bodyBold" color={colors.black} style={styles.section}>
-          지금까지 읽은 도서
+          북아카이브
         </Txt>
         <View>
           <DragScroll contentContainerStyle={styles.shelf}>

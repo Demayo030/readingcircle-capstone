@@ -36,7 +36,18 @@ export function ReportIcon({ name, size = 24, color = colors.main }: { name: Rep
 }
 
 /** "베스트북 어워드" 라벨 + 안내 문구 */
-export function StepHeading({ icon, label, title }: { icon: ReportIconName; label: string; title: string }) {
+export function StepHeading({
+  icon,
+  label,
+  title,
+  sub,
+}: {
+  icon: ReportIconName;
+  label: string;
+  title: string;
+  /** 제목 아래 회색 안내 */
+  sub?: string;
+}) {
   return (
     <View style={styles.heading}>
       <View style={styles.labelRow}>
@@ -45,9 +56,16 @@ export function StepHeading({ icon, label, title }: { icon: ReportIconName; labe
           {label}
         </Txt>
       </View>
-      <Txt style={styles.title} color={colors.black}>
-        {title}
-      </Txt>
+      <View>
+        <Txt style={styles.title} color={colors.black}>
+          {title}
+        </Txt>
+        {sub ? (
+          <Txt variant="small" color={colors.gray} style={{ marginTop: 10 }}>
+            {sub}
+          </Txt>
+        ) : null}
+      </View>
     </View>
   );
 }

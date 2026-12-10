@@ -5,24 +5,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookPage } from '@/components/BookPage';
 import { useScale } from '@/components/Frame';
-import { Icon, type IconName } from '@/components/Icon';
+import { Icon } from '@/components/Icon';
 import { PageSlider } from '@/components/PageSlider';
 import { Paper } from '@/components/Paper';
 import { TOP_BAR_HEIGHT, TopBar } from '@/components/TopBar';
+import { WriteFabMenu } from '@/components/WriteFabMenu';
 import { Txt } from '@/components/Txt';
 import { bookById, hasRead } from '@/data/seed';
 import { useReports } from '@/data/reportStore';
 import { useCircleOfBook, useMe, useStore } from '@/data/store';
 import type { PostType } from '@/data/types';
 import { useLatest } from '@/hooks/useLatest';
-import { colors, radius, shadow } from '@/theme/tokens';
-
-const MENU: { type: PostType; label: string; icon: IconName }[] = [
-  { type: 'comment', label: '댓글', icon: 'mood' },
-  { type: 'question', label: '질문', icon: 'chat' },
-  { type: 'vote', label: '투표', icon: 'archive' },
-  { type: 'link', label: '링크', icon: 'attachment' },
-];
+import { colors, shadow } from '@/theme/tokens';
 
 /** 댓글이 없는 책에서 표지를 눌렀을 때 보여주는 빈 페이지 */
 const EMPTY = -1;
@@ -161,41 +155,14 @@ export default function BoardScreen() {
         )}
       </View>
 
-      {menuOpen && (
-        <Pressable style={StyleSheet.absoluteFill} onPress={() => setMenuOpen(false)} accessibilityLabel="메뉴 닫기" />
-      )}
-
       {!archived && (
-        <View
-          style={[styles.fabArea, { right: 16 * s, bottom: (onCover ? 12 + insets.bottom : panelHeight) + 13 * s }]}
-          pointerEvents="box-none"
-        >
-          {menuOpen &&
-            MENU.map((m) => (
-              <Pressable
-                key={m.type}
-                onPress={() => openWriter(m.type)}
-                style={({ pressed }) => [styles.pill, { width: 143 * s, height: 45 * s }, pressed && { opacity: 0.85 }]}
-                accessibilityRole="button"
-                accessibilityLabel={`${m.label} 작성`}
-              >
-                <Icon name={m.icon} size={18} color={colors.white2} />
-                <Txt variant="bodyBold" color={colors.white2}>
-                  {m.label}
-                </Txt>
-              </Pressable>
-            ))}
-          <Pressable
-            onPress={() => setMenuOpen((v) => !v)}
-            style={[styles.fab, { width: 71 * s, height: 71 * s, borderRadius: 36 * s, marginTop: 8 * s }]}
-            accessibilityRole="button"
-            accessibilityLabel={menuOpen ? '작성 메뉴 닫기' : '댓글 작성'}
-          >
-            <View style={{ transform: [{ rotate: menuOpen ? '45deg' : '0deg' }] }}>
-              <Icon name="plus" size={44 * s} color={colors.ink} strokeWidth={1.4} />
-            </View>
-          </Pressable>
-        </View>
+        <WriteFabMenu
+          open={menuOpen}
+          onToggle={() => setMenuOpen((v) => !v)}
+          onPick={openWriter}
+          s={s}
+          style={{ right: 16 * s, bottom: (onCover ? 12 + insets.bottom : panelHeight) + 13 * s }}
+        />
       )}
 
       {!onCover && (
@@ -240,19 +207,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.main },
   pageArea: { flex: 1, paddingLeft: 16 },
   locked: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingBottom: 80 },
-  fabArea: { position: 'absolute', alignItems: 'flex-end', gap: 11 },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    borderRadius: radius.pill,
-    backgroundColor: colors.main,
-    borderWidth: 1,
-    borderColor: 'rgba(251,250,250,0.25)',
-    ...shadow.fab,
-  },
-  fab: { backgroundColor: colors.white2, alignItems: 'center', justifyContent: 'center', ...shadow.fab },
   panel: {
     position: 'absolute',
     left: 0,

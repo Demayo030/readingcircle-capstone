@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 16,
   },
-  searchInput: { flex: 1, fontFamily: fonts.medium, fontSize: 15, color: colors.ink, outlineStyle: 'none' } as object,
+  searchInput: { flex: 1, fontFamily: fonts.medium, fontSize: 15, color: colors.black, outlineStyle: 'none' } as object,
   row: {
     flexDirection: 'row',
     alignItems: 'center',

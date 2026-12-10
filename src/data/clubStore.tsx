@@ -16,7 +16,7 @@ import type { Book, Circle, CoverKey, MemberId } from './types';
  * 새로 만든 서클·도서를 그 배열에 넣어 두어 seed.ts를 고치지 않고도 찾을 수 있게 한다.
  */
 const STORAGE_KEY = 'reading-circle/club';
-const CLUB_VERSION = 2;
+const CLUB_VERSION = 3;
 
 /** 새서클만들기_펜색깔설정 (104:10262)의 14색. 예시 멤버 4색을 포함한다. */
 export const PEN_PALETTE = [
@@ -135,7 +135,16 @@ const createClubData = (): ClubData => ({
   notices: {
     maeumbap: {
       title: '전체 공지 (필독!!!)',
-      body: '1. 처음 설정한 색깔 펜으로 댓글 달기\n2. 포스트잇/인덱스 ㄱㅊ, 종이에 적기도 가능!!\n3. 하이라이트 안됨 (누가 그은건지 못 알아볼듯)',
+      body: [
+        '1. 처음 설정한 색깔 펜으로 댓글 달기',
+        '2. 포스트잇/인덱스 ㄱㅊ, 종이에 적기도 가능!!',
+        '3. 하이라이트 안됨 (누가 그은건지 못 알아볼듯)',
+        '4. 교환일까지 다 못 읽었으면 하루 전까지 단톡에 말해주기',
+        '5. 앱 도서별 게시판에도 읽은 쪽마다 댓글 하나씩은 남기기',
+        '6. 책은 소중히! 음료 조심, 페이지 접지 않기',
+        '7. 교환 장소·시간은 아래 일정 확인, 늦으면 미리 연락',
+        '8. 마지막 교환 끝나면 리포트 쓰고 다 같이 뒷풀이🍻',
+      ].join('\n'),
       updatedAt: '2026.09.30',
       authorId: 'yewon',
     },

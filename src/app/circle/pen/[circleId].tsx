@@ -59,14 +59,14 @@ export default function PenScreen() {
           </View>
           <TextInput
             value={nick}
-            onChangeText={(t) => setNickText(t.slice(0, 10))}
-            maxLength={10}
+            onChangeText={(t) => setNickText(t.slice(0, 5))}
+            maxLength={5}
             placeholder="닉네임을 입력해주세요."
             placeholderTextColor={colors.gray}
             style={styles.input}
             accessibilityLabel="닉네임"
           />
-          <Txt variant="caption" color={colors.gray}>{`${nick.length}/10`}</Txt>
+          <Txt variant="caption" color={colors.gray}>{`${nick.length}/5`}</Txt>
         </View>
         <Txt variant="title" color={colors.black} style={{ lineHeight: 34, marginTop: 40 * s }}>
           {`‘${circle.name}' 교환독서를 진행하며\n사용할 나만의 대표 색상을 선택해주세요.`}
@@ -93,5 +93,5 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   chip: { width: 81, height: 27, borderRadius: 17, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  input: { flex: 1, fontFamily: fonts.medium, fontSize: 20, color: colors.ink, outlineStyle: 'none' } as object,
+  input: { flex: 1, fontFamily: fonts.medium, fontSize: 20, color: colors.black, outlineStyle: 'none' } as object,
 });

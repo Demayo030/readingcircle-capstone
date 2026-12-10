@@ -566,7 +566,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.medium,
     fontSize: 15,
     lineHeight: 20,
-    color: colors.ink,
+    color: colors.black,
     outlineStyle: 'none',
   } as object,
   sendBtn: {

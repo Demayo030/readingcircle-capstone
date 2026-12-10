@@ -38,7 +38,11 @@ export interface Settings {
   /** 전체 알림 */
   push: boolean;
   pushReply: boolean;
-  pushPost: boolean;
+  /** 새 게시물 알림: 종류별로 따로 켜고 끈다 */
+  pushComment: boolean;
+  pushQuestion: boolean;
+  pushVote: boolean;
+  pushLink: boolean;
   pushExchange: boolean;
   pushChat: boolean;
   /** 모든 그룹(서클)에 같은 설정 적용 */
@@ -47,7 +51,10 @@ export interface Settings {
   groups: Record<string, Partial<GroupPush> | undefined>;
 }
 
-export type GroupPush = Pick<Settings, 'pushChat' | 'pushPost' | 'pushReply' | 'pushExchange'>;
+export type GroupPush = Pick<
+  Settings,
+  'pushChat' | 'pushComment' | 'pushQuestion' | 'pushVote' | 'pushLink' | 'pushReply' | 'pushExchange'
+>;
 
 interface AuthData {
   version: number;
@@ -83,7 +90,18 @@ const createAuthData = (): AuthData => ({
   sessionLoginId: null,
   keepLogin: true,
   profiles: {},
-  settings: { push: true, pushReply: true, pushPost: true, pushExchange: true, pushChat: true, applyAll: true, groups: {} },
+  settings: {
+    push: true,
+    pushReply: true,
+    pushComment: true,
+    pushQuestion: true,
+    pushVote: true,
+    pushLink: true,
+    pushExchange: true,
+    pushChat: true,
+    applyAll: true,
+    groups: {},
+  },
   tutorialPending: false,
 });
 
@@ -244,7 +262,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const st = data.settings;
         return {
           pushChat: st.pushChat,
-          pushPost: st.pushPost,
+          pushComment: st.pushComment,
+          pushQuestion: st.pushQuestion,
+          pushVote: st.pushVote,
+          pushLink: st.pushLink,
           pushReply: st.pushReply,
           pushExchange: st.pushExchange,
           ...st.groups[circleId],
@@ -255,7 +276,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const st = d.settings;
           const cur = {
             pushChat: st.pushChat,
-            pushPost: st.pushPost,
+            pushComment: st.pushComment,
+            pushQuestion: st.pushQuestion,
+            pushVote: st.pushVote,
+            pushLink: st.pushLink,
             pushReply: st.pushReply,
             pushExchange: st.pushExchange,
             ...st.groups[circleId],

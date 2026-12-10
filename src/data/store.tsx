@@ -59,10 +59,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const update = useCallback((fn: (d: AppData) => AppData) => setData((d) => fn(d)), []);
 
+  // 예시 글 중 아직 그 회차가 안 된 글(fromRound)은 숨긴다. 그 글에 달린 답글도 함께.
+  const rounds = data.roundByCircle;
+  const view = useMemo<AppData>(() => {
+    const roundOfBook = (bookId: string) => {
+      const c = seedCircles.find((x) => x.bookIds.includes(bookId));
+      return c ? (rounds?.[c.id] ?? c.round) : Infinity;
+    };
+    const hidden = new Set(data.posts.filter((p) => p.fromRound && roundOfBook(p.bookId) < p.fromRound).map((p) => p.id));
+    if (!hidden.size) return data;
+    return {
+      ...data,
+      posts: data.posts.filter((p) => !hidden.has(p.id)),
+      replies: data.replies.filter((r) => !hidden.has(r.postId)),
+    };
+  }, [data, rounds]);
+
   const store = useMemo<Store>(
     () => ({
       ready,
-      data,
+      data: view,
       login: (id) => update((d) => ({ ...d, currentUserId: id })),
       logout: () => update((d) => ({ ...d, currentUserId: null })),
       addPost: (input) =>
@@ -90,7 +106,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
                     ...p,
                     options: p.options.map((o) => ({
                       ...o,
-                      voterIds: o.id === optionId ? [...o.voterIds.filter((v) => v !== me), me] : o.voterIds.filter((v) => v !== me),
+                      voterIds:
+                        o.id === optionId ? [...o.voterIds.filter((v) => v !== me), me] : o.voterIds.filter((v) => v !== me),
                     })),
                   },
             ),
@@ -109,7 +126,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }),
       resetDemo: () => update((d) => ({ ...createSeedData(), currentUserId: d.currentUserId })),
     }),
-    [data, ready, update],
+    [view, ready, update],
   );
 
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;

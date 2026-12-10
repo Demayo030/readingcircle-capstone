@@ -54,7 +54,7 @@ export function TypeTabs({ value, onChange, s }: { value: ArchiveTab; onChange: 
   );
 }
 
-/** 멤버 필터: 오른쪽 위 빈 체크 원(고를 수 있음), 고르면 남색 체크 + 고르지 않은 사람은 흐리게 */
+/** 멤버 필터(여러 명 선택): 오른쪽 위 빈 체크 원(고를 수 있다는 힌트) → 고르면 남색 체크. 안 고른 사람도 흐리게 하지 않는다 */
 export function MemberFilter({
   members,
   selected,
@@ -68,7 +68,6 @@ export function MemberFilter({
 }) {
   const size = 44 * s;
   const badge = 18 * s;
-  const anyPicked = selected.length > 0;
   return (
     <View style={[styles.memberRow, { gap: 18 * s }]}>
       {members.map((m) => {
@@ -77,7 +76,7 @@ export function MemberFilter({
           <Pressable
             key={m.id}
             onPress={() => onToggle(m.id)}
-            style={{ alignItems: 'center', opacity: anyPicked && !on ? 0.35 : 1 }}
+            style={{ alignItems: 'center' }}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
             accessibilityLabel={`${m.name} 댓글만 보기`}

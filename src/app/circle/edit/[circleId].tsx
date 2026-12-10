@@ -71,7 +71,7 @@ export default function CircleEdit() {
           <TextInput
             value={name}
             onChangeText={setName}
-            maxLength={12}
+            maxLength={10}
             style={styles.name}
             accessibilityLabel="서클 이름 (필수)"
           />

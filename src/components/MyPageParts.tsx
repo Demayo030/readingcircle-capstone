@@ -15,7 +15,11 @@ import { Txt } from './Txt';
 /** 알림 설정의 세부 항목 */
 export const PUSH_ITEMS: { key: keyof GroupPush; label: string }[] = [
   { key: 'pushChat', label: '채팅 알림' },
-  { key: 'pushPost', label: '새 댓글 알림' },
+  // 새 게시물 알림은 종류별로 고른다
+  { key: 'pushComment', label: '새 댓글 알림' },
+  { key: 'pushQuestion', label: '새 질문 알림' },
+  { key: 'pushVote', label: '새 투표 알림' },
+  { key: 'pushLink', label: '새 링크 알림' },
   { key: 'pushReply', label: '내 댓글에 달린 답글 알림' },
   { key: 'pushExchange', label: '교환 완료 알림' },
 ];
@@ -48,7 +52,7 @@ export function Toggle({
 }
 
 /**
- * 프로필 바꾸기 팝업 (2:6445): 사진(카메라 아이콘 → 앨범/촬영) + 이름(최대 10자) + 완료.
+ * 프로필 바꾸기 팝업 (2:6445): 사진(카메라 아이콘 → 앨범/촬영) + 이름(최대 5자) + 완료.
  * 펜 색은 서클마다 쓰는 값이라 여기서는 바꾸지 않는다 (서클 화면 ⋮ 메뉴).
  */
 export function ProfilePopup({ me, onClose }: { me: MemberId; onClose: () => void }) {
@@ -90,8 +94,8 @@ export function ProfilePopup({ me, onClose }: { me: MemberId; onClose: () => voi
           <View style={styles.inputBox}>
             <TextInput
               value={name}
-              onChangeText={(t) => setName(t.slice(0, 10))}
-              maxLength={10}
+              onChangeText={(t) => setName(t.slice(0, 5))}
+              maxLength={5}
               style={styles.input}
               placeholder="이름"
               placeholderTextColor={colors.gray}
@@ -100,7 +104,7 @@ export function ProfilePopup({ me, onClose }: { me: MemberId; onClose: () => voi
               onSubmitEditing={save}
             />
             <Txt variant="caption" color={colors.gray}>
-              {`${name.length}/10`}
+              {`${name.length}/5`}
             </Txt>
           </View>
         </View>
@@ -175,6 +179,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 10,
   },
-  input: { flex: 1, fontFamily: fonts.medium, fontSize: 20, color: colors.ink, outlineStyle: 'none' } as object,
+  input: { flex: 1, fontFamily: fonts.medium, fontSize: 20, color: colors.black, outlineStyle: 'none' } as object,
   done: { alignSelf: 'flex-end', marginRight: 22, marginTop: 14 },
 });

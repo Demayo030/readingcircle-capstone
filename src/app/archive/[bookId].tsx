@@ -34,7 +34,7 @@ const dateKey = (d: string) => Number(d.replace(/\D/g, '')) || 0;
  * - 카드를 누르면 댓글 보기(1:8402 = post/[postId])
  */
 export default function ArchiveScreen() {
-  // member: 처음부터 이 멤버의 글만 보기 (마이페이지 '지금까지 읽은 도서'에서는 나)
+  // member: 처음부터 이 멤버의 글만 보기 (마이페이지 '북아카이브'에서는 나)
   const { bookId, member: memberParam } = useLocalSearchParams<{ bookId: string; member?: string }>();
   const book = bookById(bookId);
   const circle = useCircleOfBook(bookId);

@@ -72,7 +72,14 @@ export default function NoticeEdit() {
 
 const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center' },
-  title: { flex: 1, fontFamily: fonts.bold, fontSize: 20, color: colors.ink, paddingVertical: 4, outlineStyle: 'none' } as object,
+  title: {
+    flex: 1,
+    fontFamily: fonts.bold,
+    fontSize: 20,
+    color: colors.black,
+    paddingVertical: 4,
+    outlineStyle: 'none',
+  } as object,
   star: { position: 'absolute', left: 222, fontFamily: fonts.medium, fontSize: 20, color: colors.required },
   box: {
     marginTop: 16,
@@ -87,5 +94,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
     paddingTop: 13,
   },
-  body: { flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 24, color: colors.ink, outlineStyle: 'none' } as object,
+  body: { flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 24, color: colors.black, outlineStyle: 'none' } as object,
 });

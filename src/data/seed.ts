@@ -1,4 +1,5 @@
 import { archivePosts, archiveReplies } from './archiveSeed';
+import { moreBookPosts, moreBookReplies } from './moreBooksSeed';
 import { makeTestCircleData, testBooks, testCircle } from './testCircleSeed';
 import { otherBookPosts, otherBookReplies } from './otherBooksSeed';
 import { pastBooks, pastCircle, pastPosts, pastReplies } from './pastCircleSeed';
@@ -10,7 +11,7 @@ import type { AppData, Book, Circle, Member, MemberId, Post, Reply } from './typ
  * Figma 게시판 플로우 1·2의 문구를 그대로 사용했다.
  */
 
-export const DATA_VERSION = 12;
+export const DATA_VERSION = 13;
 
 export const members: Member[] = [
   { id: 'yewon', name: '예원', color: '#35438B', isAdmin: true },
@@ -211,9 +212,16 @@ const replies: Reply[] = [
 
 export function createSeedData(): AppData {
   const test = makeTestCircleData([...posts, ...archivePosts], [...replies, ...archiveReplies]);
-  const allPosts = [...posts, ...archivePosts, ...otherBookPosts, ...test.posts, ...pastPosts];
+  const allPosts = [...posts, ...archivePosts, ...otherBookPosts, ...moreBookPosts, ...test.posts, ...pastPosts];
   const outPosts = allPosts.map((p) => ({ ...p, options: p.options?.map((o) => ({ ...o, voterIds: [...o.voterIds] })) }));
-  const outReplies = [...replies, ...archiveReplies, ...otherBookReplies, ...test.replies, ...pastReplies].map((r) => ({ ...r }));
+  const outReplies = [
+    ...replies,
+    ...archiveReplies,
+    ...otherBookReplies,
+    ...moreBookReplies,
+    ...test.replies,
+    ...pastReplies,
+  ].map((r) => ({ ...r }));
   // 댓글·답글 날짜를 서클 회차 기간에 맞춘다 (읽기 전 책에 쓴 글, 댓글보다 앞선 답글 같은 모순 방지)
   alignSeedDates(outPosts, outReplies, books, circles);
   return {

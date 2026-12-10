@@ -23,7 +23,7 @@ export function UnderlineInput({
     return (
       <TextInput
         ref={ref}
-        placeholderTextColor="rgba(63, 58, 51, 0.7)"
+        placeholderTextColor={colors.gray}
         autoCapitalize="none"
         autoCorrect={false}
         {...rest}
@@ -152,7 +152,7 @@ export function Avatar({
 const styles = StyleSheet.create({
   underline: {
     fontFamily: fonts.medium,
-    color: colors.ink,
+    color: colors.black,
     borderBottomWidth: 1,
     borderBottomColor: colors.ink,
     paddingHorizontal: 0,

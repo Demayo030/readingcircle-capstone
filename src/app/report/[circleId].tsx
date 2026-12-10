@@ -375,7 +375,12 @@ export default function ReportScreen() {
       {bar(next('완료', rating > 0 && comment.trim().length > 0, submit))}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={{ paddingBottom: 40 + insets.bottom }} keyboardShouldPersistTaps="handled">
-          <StepHeading icon="award" label="베스트리더 어워드" title={'베스트리더 멤버에게 보낼\n평점 티켓을 작성해주세요.'} />
+          <StepHeading
+            icon="award"
+            label="베스트리더 어워드"
+            title={'베스트리더 멤버에게 보낼\n평점 티켓을 작성해주세요.'}
+            sub="해당 멤버에게 보낼 평점과 코멘트를 작성해주세요."
+          />
           {pickedPost && ticketBook && reader && (
             <View style={{ marginTop: 34 * s }}>
               <ReportTicket

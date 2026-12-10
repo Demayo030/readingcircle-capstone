@@ -100,6 +100,8 @@ export interface Post {
   link?: { url: string; title: string };
   sticker: StickerPlacement;
   createdAt: string;
+  /** 예시 글: 이 회차가 되어야 보인다 (마지막 차례 멤버의 글 등) */
+  fromRound?: number;
 }
 
 export interface Reply {

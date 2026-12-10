@@ -218,13 +218,23 @@ export default function CircleScreen() {
           <View style={styles.icons}>
             {/* 아카이브룸(종료된 교환독서)에는 새 대화·공지가 없으니 채팅·공지 아이콘을 숨긴다 */}
             {!archived && (
-              <Pressable onPress={() => router.push(`/chat/${circle.id}`)} hitSlop={6} accessibilityLabel="채팅방">
+              <Pressable
+                onPress={() => router.push(`/chat/${circle.id}`)}
+                hitSlop={6}
+                style={styles.iconBtn}
+                accessibilityLabel="채팅방"
+              >
                 <Icon shadow name="chat-outline" size={27} color={colors.white2} strokeWidth={2} />
                 {!!me && unreadCount(circle.id, me) > 0 && <View style={styles.chatDot} />}
               </Pressable>
             )}
             {!archived && (
-              <Pressable onPress={() => router.push(`/notice/${circle.id}`)} hitSlop={6} accessibilityLabel="공지사항·교환 일정">
+              <Pressable
+                onPress={() => router.push(`/notice/${circle.id}`)}
+                hitSlop={6}
+                style={styles.iconBtn}
+                accessibilityLabel="공지사항·교환 일정"
+              >
                 <Icon shadow name="calendar" size={27} color={colors.white2} strokeWidth={2} />
               </Pressable>
             )}
@@ -278,6 +288,7 @@ export default function CircleScreen() {
                 })
               }
               hitSlop={6}
+              style={styles.iconBtn}
               accessibilityLabel="더보기"
             >
               <Icon shadow name="more" size={29} color={colors.white2} />
@@ -472,7 +483,9 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(63, 58, 51, 0.8)',
     zIndex: 50,
   },
-  icons: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  // 아이콘마다 같은 크기의 칸(30×30)에 가운데 두고 칸 사이를 같게 → 모양이 달라도 간격이 일정해 보인다
+  icons: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  iconBtn: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
   roundCenter: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center', gap: 2 },
   bookSlot: { position: 'absolute', alignItems: 'center' },
   emptyBook: {

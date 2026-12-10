@@ -97,7 +97,7 @@ export default function ScheduleEdit() {
               value={query}
               onChangeText={setQuery}
               placeholder="장소·주소 검색 예) 콘하스, 판교역로 166"
-              placeholderTextColor="rgba(102,102,102,0.7)"
+              placeholderTextColor={colors.gray}
               style={styles.search}
               returnKeyType="search"
               accessibilityLabel="장소 검색"
@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
   search: {
     fontFamily: fonts.medium,
     fontSize: 16,
-    color: colors.ink,
+    color: colors.black,
     borderBottomWidth: 1,
     borderBottomColor: colors.ink,
     paddingVertical: 6,
@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
     marginLeft: 6,
     fontFamily: fonts.medium,
     fontSize: 16,
-    color: colors.ink,
+    color: colors.black,
     paddingVertical: 6,
     outlineStyle: 'none',
   } as object,

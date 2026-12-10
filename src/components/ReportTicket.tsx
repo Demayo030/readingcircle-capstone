@@ -8,6 +8,24 @@ import { colors, fonts } from '@/theme/tokens';
 import { Stars } from './ReportParts';
 import { Txt, TxtInput } from './Txt';
 
+/** 코멘트 최대 글자 수 (공백 포함) */
+export const TICKET_COMMENT_MAX = 90;
+
+/** 빨간 계열 색인지 (티켓 바탕이 빨가면 필수 * 를 흰색으로 바꿔 보이게 한다) */
+function isReddish(hex: string) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return false;
+  const n = parseInt(m[1], 16);
+  const r = (n >> 16) / 255;
+  const g = ((n >> 8) & 255) / 255;
+  const b = (n & 255) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  if (max - min < 0.15 || max !== r) return false;
+  const hue = (((g - b) / (max - min)) * 60 + 360) % 360;
+  return hue < 30 || hue > 330;
+}
+
 /**
  * 베스트리더 평점 티켓 (리포트작성18~19, 1:7743)
  * 베스트리더의 멤버 색 바탕, 양옆이 톱니처럼 파인 티켓 모양.
@@ -44,10 +62,12 @@ export function ReportTicket({
   const notchCount = Math.floor(H / (notch * 1.9));
   const photos = [post.image, post.commentImage].filter(Boolean);
   const inner = colors.white2;
+  const bg = memberById(to).color;
+  const requiredColor = isReddish(bg) ? colors.white2 : colors.required;
 
   return (
     <View style={{ width: W, minHeight: H, alignSelf: 'center' }}>
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: memberById(to).color, borderRadius: 6 }]} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: bg, borderRadius: 6 }]} />
       {/* 양옆 톱니 */}
       {Array.from({ length: notchCount }, (_, i) => {
         const top = (H - notchCount * notch * 1.9) / 2 + i * notch * 1.9 + notch * 0.45;
@@ -148,16 +168,21 @@ export function ReportTicket({
               <View>
                 <TxtInput
                   value={comment}
-                  onChangeText={(t) => onComment(t.slice(0, 100))}
+                  onChangeText={(t) => onComment(t.slice(0, TICKET_COMMENT_MAX))}
+                  maxLength={TICKET_COMMENT_MAX}
                   multiline
                   accessibilityLabel="댓글에 대한 의견"
                   style={[styles.input, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
                 />
                 {!comment && (
                   <Txt pointerEvents="none" style={[styles.input, styles.hintOver]} color="rgba(251,250,250,0.55)">
-                    댓글에 대한 의견을 남겨주세요.<Text style={{ color: colors.required }}> *</Text>
+                    댓글에 대한 의견을 남겨주세요.
+                    <Text style={{ color: requiredColor, fontFamily: fonts.bold }}> *</Text>
                   </Txt>
                 )}
+                <Txt style={[styles.tiny, { alignSelf: 'flex-end', marginTop: 4 }]} color="rgba(251,250,250,0.75)">
+                  {`${comment.length}/${TICKET_COMMENT_MAX}`}
+                </Txt>
               </View>
             ) : (
               <Txt style={styles.input} color={inner}>
