@@ -1,6 +1,6 @@
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 
-import { PUSH_ITEMS, Toggle } from '@/components/MyPageParts';
+import { PushSettings } from '@/components/MyPageParts';
 import { Paper } from '@/components/Paper';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
@@ -25,7 +25,7 @@ export default function GroupSettings() {
 
   return (
     <Paper>
-      <TopBar title="서클별 알림 설정" />
+      <TopBar title="그룹별 알림 설정" />
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
         {circles.map((c) => {
           const g = groupPush(c.id);
@@ -37,22 +37,7 @@ export default function GroupSettings() {
                   {c.name}
                 </Txt>
               </View>
-              {PUSH_ITEMS.map((x) => (
-                <View key={x.key}>
-                  <View style={styles.line} />
-                  <View style={styles.row}>
-                    <Txt variant="body" color={off ? colors.gray : colors.ink} style={{ flex: 1 }}>
-                      {x.label}
-                    </Txt>
-                    <Toggle
-                      label={`${c.name} ${x.label}`}
-                      on={!off && g[x.key]}
-                      disabled={off}
-                      onChange={(v) => updateGroup(c.id, { [x.key]: v })}
-                    />
-                  </View>
-                </View>
-              ))}
+              <PushSettings value={g} onChange={(patch) => updateGroup(c.id, patch)} off={off} name={`${c.name} `} />
             </View>
           );
         })}
@@ -83,7 +68,5 @@ const styles = StyleSheet.create({
   },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 12 },
   cover: { width: 34, height: 46, borderRadius: 2 },
-  row: { height: 50, flexDirection: 'row', alignItems: 'center' },
-  line: { height: 1, backgroundColor: colors.grayMid },
   note: { marginHorizontal: 24, marginTop: 14 },
 });

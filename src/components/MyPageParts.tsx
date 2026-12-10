@@ -1,6 +1,6 @@
 import { images } from '@/data/assets';
 import { fillImage } from '@/components/Paper';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { useAuth, type GroupPush } from '@/data/authStore';
@@ -15,10 +15,97 @@ import { Txt } from './Txt';
 /** 알림 설정의 세부 항목 */
 export const PUSH_ITEMS: { key: keyof GroupPush; label: string }[] = [
   { key: 'pushChat', label: '채팅 알림' },
+  { key: 'pushExchange', label: '교환 완료 알림' },
+  // 새 댓글·질문·투표·링크는 한 줄로 묶는다
   { key: 'pushPost', label: '새 댓글 알림' },
   { key: 'pushReply', label: '내 댓글에 달린 답글 알림' },
-  { key: 'pushExchange', label: '교환 완료 알림' },
 ];
+
+/**
+ * 알림 세부 항목을 '서클' · '게시판' 두 묶음으로 보여준다.
+ * cards: true면 묶음마다 카드를 따로 (알림 설정), false면 한 카드 안에서 작은 제목으로 나눈다 (그룹별 설정)
+ */
+export function PushSettings({
+  value,
+  onChange,
+  off,
+  cards,
+  name = '',
+}: {
+  value: GroupPush;
+  onChange: (patch: Partial<GroupPush>) => void;
+  off: boolean;
+  cards?: boolean;
+  /** 화면 낭독기용 앞말 (서클 이름) */
+  name?: string;
+}) {
+  const textColor = off ? colors.gray : colors.ink;
+  const row = (k: keyof GroupPush) => {
+    const label = PUSH_ITEMS.find((x) => x.key === k)!.label;
+    return (
+      <View key={k} style={pushStyles.row}>
+        <Txt variant="body" color={textColor} style={{ flex: 1 }}>
+          {label}
+        </Txt>
+        <Toggle label={`${name}${label}`} on={!off && value[k]} disabled={off} onChange={(v) => onChange({ [k]: v })} />
+      </View>
+    );
+  };
+  const groups = [
+    { title: '서클', body: [row('pushChat'), row('pushExchange')] },
+    { title: '게시판', body: [row('pushPost'), row('pushReply')] },
+  ];
+  return (
+    <>
+      {groups.map((g) =>
+        cards ? (
+          <View key={g.title}>
+            <Txt variant="caption" color={colors.gray} style={pushStyles.sectionOut}>
+              {g.title}
+            </Txt>
+            <View style={pushStyles.card}>{withLines(g.body)}</View>
+          </View>
+        ) : (
+          <View key={g.title}>
+            <View style={pushStyles.line} />
+            <Txt variant="caption" color={colors.gray} style={pushStyles.sectionIn}>
+              {g.title}
+            </Txt>
+            {withLines(g.body)}
+          </View>
+        ),
+      )}
+    </>
+  );
+}
+
+function withLines(rows: ReactNode[]) {
+  return rows.map((r, i) => (
+    <View key={i}>
+      {i > 0 && <View style={pushStyles.line} />}
+      {r}
+    </View>
+  ));
+}
+
+export const pushStyles = StyleSheet.create({
+  card: {
+    marginHorizontal: 15,
+    paddingHorizontal: 19,
+    paddingVertical: 4,
+    borderRadius: 9,
+    backgroundColor: colors.white2,
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 3,
+  },
+  row: { height: 50, flexDirection: 'row', alignItems: 'center' },
+  line: { height: 1, backgroundColor: colors.grayMid },
+  sectionOut: { marginHorizontal: 26, marginTop: 22, marginBottom: 8 },
+  sectionIn: { marginTop: 12, marginBottom: 2 },
+});
 
 export function Toggle({
   on,
