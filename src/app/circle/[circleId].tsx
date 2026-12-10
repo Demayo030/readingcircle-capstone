@@ -309,13 +309,27 @@ export default function CircleScreen() {
         contentContainerStyle={{ height: fy(869) + 24 * s + Math.max(insets.bottom, 8), width: W, alignSelf: 'center' }}
         showsVerticalScrollIndicator={false}
       >
-        {/* 교환 차수 (89:14014, top 195) */}
-        <View style={[styles.roundRow, { top: fy(195) }]}>
-          <View style={styles.dot} />
-          <Txt variant="captionBold" color={colors.black}>
-            {circle.pendingIds?.length ? '교환 시작 전' : `교환 ${circle.round}차`}
-          </Txt>
-          <View style={styles.dot} />
+        {/* 교환 차수: 특정 책의 라벨로 읽히지 않도록 링 한가운데에, 버튼처럼 보이지 않게 글자만 */}
+        <View
+          style={[styles.roundCenter, { top: ring.cy - 30 * s, height: 60 * s }]}
+          pointerEvents="none"
+          accessibilityRole="text"
+          accessibilityLabel={circle.pendingIds?.length ? '교환 시작 전' : `지금 교환 ${circle.round}차`}
+        >
+          {circle.pendingIds?.length ? (
+            <Txt variant="small" color={colors.gray}>
+              교환 시작 전
+            </Txt>
+          ) : (
+            <>
+              <Txt variant="caption" color={colors.gray}>
+                지금 교환
+              </Txt>
+              <Txt variant="headerBold" color={colors.ink}>
+                {circle.round}차
+              </Txt>
+            </>
+          )}
         </View>
 
         <Svg width={W} height={fy(720)} style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -459,16 +473,7 @@ const styles = StyleSheet.create({
     zIndex: 50,
   },
   icons: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  roundRow: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-  },
-  dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: colors.grayMid },
+  roundCenter: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center', gap: 2 },
   bookSlot: { position: 'absolute', alignItems: 'center' },
   emptyBook: {
     borderWidth: 1.5,
