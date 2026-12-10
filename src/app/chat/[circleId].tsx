@@ -3,6 +3,7 @@ import { Fragment, useEffect, useRef, useState, type ComponentRef, type ReactNod
 import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { KeyboardScrollView } from '@/components/KeyboardScrollView';
 import { Avatar } from '@/components/AuthParts';
 import { CloseRow, DismissLayer } from '@/components/Dialog';
 import { Icon } from '@/components/Icon';
@@ -149,7 +150,7 @@ export default function ChatRoom() {
       </Pressable>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
+        <KeyboardScrollView
           ref={scroll}
           style={{ flex: 1 }}
           contentContainerStyle={styles.list}
@@ -188,7 +189,7 @@ export default function ChatRoom() {
               </Fragment>
             );
           })}
-        </ScrollView>
+        </KeyboardScrollView>
 
         <View style={[styles.inputBar, { paddingBottom: insets.bottom + 10 }]}>
           <Pressable onPress={() => setSheet('menu')} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="첨부">

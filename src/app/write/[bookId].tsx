@@ -1,5 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 
+import { KeyboardScrollView } from '@/components/KeyboardScrollView';
 import { editPhoto } from '@/components/PhotoEditor';
 import { showToast } from '@/components/Toast';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -9,7 +10,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   View,
   type LayoutChangeEvent,
@@ -237,7 +237,7 @@ export default function WriteScreen() {
 
       {step === 'form' && (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <ScrollView
+          <KeyboardScrollView
             ref={formScroll}
             contentContainerStyle={styles.form}
             keyboardShouldPersistTaps="handled"
@@ -349,7 +349,7 @@ export default function WriteScreen() {
               style={[styles.bodyInput, { height: bodyHeight }]}
               required={body === ''}
             />
-          </ScrollView>
+          </KeyboardScrollView>
           {commentImage && (
             <View style={styles.thumbRow}>
               <View style={{ alignSelf: 'flex-start' }}>
@@ -421,7 +421,7 @@ export default function WriteScreen() {
 
       {step === 'options' && (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <ScrollView contentContainerStyle={styles.optionsWrap} keyboardShouldPersistTaps="handled">
+          <KeyboardScrollView contentContainerStyle={styles.optionsWrap} keyboardShouldPersistTaps="handled">
             <View style={styles.optionsCard}>
               {options.map((o, i) => (
                 <View key={i} style={styles.optionRow}>
@@ -456,7 +456,7 @@ export default function WriteScreen() {
                 </Txt>
               </Pressable>
             </View>
-          </ScrollView>
+          </KeyboardScrollView>
         </KeyboardAvoidingView>
       )}
     </Paper>

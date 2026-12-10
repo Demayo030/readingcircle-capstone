@@ -6,12 +6,12 @@ import {
   Linking,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   View,
   type ScrollViewInstance,
 } from 'react-native';
 
+import { KeyboardScrollView } from '@/components/KeyboardScrollView';
 import { Icon } from '@/components/Icon';
 import { showToast } from '@/components/Toast';
 import { Paper, fillImage } from '@/components/Paper';
@@ -83,7 +83,7 @@ export default function PostScreen() {
         }
       />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView ref={scrollRef} contentContainerStyle={styles.content}>
+        <KeyboardScrollView ref={scrollRef} contentContainerStyle={styles.content}>
           <Flash on={focus === 'post'} style={{ marginHorizontal: -8, padding: 8 }}>
             <TypeChip label={TYPE_LABEL[post.type]} />
             <View style={{ marginTop: 22 }}>
@@ -137,7 +137,7 @@ export default function PostScreen() {
             focusId={focus}
             onFocusLayout={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 150)}
           />
-        </ScrollView>
+        </KeyboardScrollView>
         {!archived && (
           <ReplyInput
             onSend={(text) => {

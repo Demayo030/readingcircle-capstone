@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
+import { KeyboardScrollView } from '@/components/KeyboardScrollView';
 import { Calendar, TimePicker } from '@/components/ClubParts';
 import { Paper } from '@/components/Paper';
 import { TopBar } from '@/components/TopBar';
@@ -75,7 +76,7 @@ export default function ScheduleEdit() {
         }
       />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+        <KeyboardScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
           <Txt style={styles.label}>
             {isEnd ? '교환독서 종료 날짜와 시간을 선택하세요. ' : `${r}차 교환 날짜와 시간을 선택하세요. `}
             <Txt style={styles.star}>*</Txt>
@@ -161,7 +162,7 @@ export default function ScheduleEdit() {
               ? '마지막 교환일이에요. 이날 책을 원래 주인에게 돌려줘요.'
               : '이 날짜가 지나면 책이 자동으로 다음 차례로 넘어가요.'}
           </Txt>
-        </ScrollView>
+        </KeyboardScrollView>
       </KeyboardAvoidingView>
     </Paper>
   );

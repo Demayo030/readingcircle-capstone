@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { KeyboardScrollView } from '@/components/KeyboardScrollView';
 import { Avatar } from '@/components/AuthParts';
 import { PenPalette } from '@/components/ClubParts';
 import { useScale } from '@/components/Frame';
@@ -106,7 +107,7 @@ export default function NewCircle() {
     <Paper>
       <TopBar title={step === 'book' ? '도서 추가하기' : '새 서클 만들기'} onBack={back} right={right} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
+        <KeyboardScrollView
           contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 40 * s, paddingBottom: insets.bottom + 40 }}
           keyboardShouldPersistTaps="handled"
         >
@@ -251,7 +252,7 @@ export default function NewCircle() {
               <BookSearch value={book} onChange={setBook} />
             </>
           )}
-        </ScrollView>
+        </KeyboardScrollView>
       </KeyboardAvoidingView>
     </Paper>
   );
