@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import { circleArt, bookCover } from '@/data/assets';
@@ -425,6 +425,7 @@ export function ReportSheet({
   onClose,
   s,
   width,
+  maxHeight,
   children,
 }: {
   color: string;
@@ -434,11 +435,13 @@ export function ReportSheet({
   s: number;
   /** 기본 398 (책리포트 넘기기에서는 양옆 책이 보이도록 좁게) */
   width?: number;
+  /** 주면 카드 전체 높이를 이만큼으로 묶고, 넘치는 내용은 카드 안에서 스크롤한다 (머리줄은 고정) */
+  maxHeight?: number;
   children: ReactNode;
 }) {
   const w = width ?? 398 * s;
   return (
-    <View style={[styles.sheet, { width: w }]}>
+    <View style={[styles.sheet, { width: w }, maxHeight ? { maxHeight } : null]}>
       <View style={[styles.sheetHead, { backgroundColor: color }]}>
         <View style={{ flex: 1, gap: 4 }}>
           {label && (
@@ -457,7 +460,12 @@ export function ReportSheet({
           <Icon name="close" size={24} color={colors.white2} />
         </Pressable>
       </View>
-      <View style={[styles.sheetBody, { backgroundColor: color }]}>
+      <ScrollView
+        style={{ backgroundColor: color, flexGrow: 0 }}
+        scrollEnabled={!!maxHeight}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+      >
         <View style={[styles.cream, { marginTop: book ? 120 * s : 0, paddingTop: book ? 70 * s : 14 }]}>{children}</View>
         {/* 리포트 카드는 오른쪽 위 X로만 닫는다 (아래 '닫기' 없음) */}
         <View style={{ height: 14 * s }} />
@@ -468,7 +476,7 @@ export function ReportSheet({
             resizeMode="cover"
           />
         )}
-      </View>
+      </ScrollView>
     </View>
   );
 }

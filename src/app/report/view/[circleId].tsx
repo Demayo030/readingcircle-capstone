@@ -42,8 +42,10 @@ export default function ReportViewScreen() {
   const { reports } = useReports();
   const { data } = useStore();
   const s = useScale();
-  const { width } = useFrame();
+  const { width, height } = useFrame();
   const insets = useSafeAreaInsets();
+  // 가운데 뜨는 리포트 카드의 최대 높이 (위아래 여백을 빼고 넘치면 카드 안에서 스크롤)
+  const sheetMax = Math.min(height - insets.top - insets.bottom - 48, 640 * s);
   const [open, setOpen] = useState<Open>(null);
 
   const state = circle ? reports[circle.id] : undefined;
@@ -68,7 +70,7 @@ export default function ReportViewScreen() {
   return (
     <View style={styles.screen}>
       <TopBar tone="main" />
-      <ScrollView contentContainerStyle={{ paddingBottom: 40 + insets.bottom }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
         <View style={styles.head}>
           <Txt style={styles.title} color={colors.white2}>
             {circle.name} 독서 리포트
@@ -99,11 +101,16 @@ export default function ReportViewScreen() {
         </View>
 
         {/* 북아카이브 — 이 서클에서 읽은 책: 표지를 누르면 그 책의 댓글 모아보기(필터 목록) */}
-        <View style={[styles.shelf, { marginTop: 44 * s, paddingHorizontal: 16 * s }]}>
-          <Txt variant="bodyBold" color={colors.white2}>
+        <View
+          style={[
+            styles.shelf,
+            { marginTop: 44 * s, paddingHorizontal: 16 * s, paddingTop: 28 * s, paddingBottom: 40 + insets.bottom },
+          ]}
+        >
+          <Txt variant="bodyBold" color={colors.black}>
             북아카이브
           </Txt>
-          <Txt variant="caption" color={colors.white2} style={{ opacity: 0.7, marginTop: 4 }}>
+          <Txt variant="caption" color={colors.gray} style={{ marginTop: 4 }}>
             표지를 누르면 그 책에 함께 남긴 댓글을 모아 볼 수 있어요.
           </Txt>
           <View style={[styles.shelfRow, { gap: 14 * s, marginTop: 16 * s }]}>
@@ -116,7 +123,7 @@ export default function ReportViewScreen() {
                 accessibilityLabel={`${b.title} 북아카이브 보기`}
               >
                 <Image source={bookCover(b)} style={[styles.shelfCover, { width: 86 * s, height: 123 * s }]} />
-                <Txt variant="caption" color={colors.white2} numberOfLines={1} style={{ marginTop: 6, textAlign: 'center' }}>
+                <Txt variant="caption" color={colors.black} numberOfLines={1} style={{ marginTop: 6, textAlign: 'center' }}>
                   {b.title}
                 </Txt>
               </Pressable>
@@ -128,18 +135,28 @@ export default function ReportViewScreen() {
       {open && (
         <View style={styles.overlay}>
           <DismissLayer onPress={() => setOpen(null)} />
-          <ScrollView contentContainerStyle={{ paddingTop: 90 * s, paddingBottom: 40 + insets.bottom }}>
-            {open.kind === 'best' || open.kind === 'worst' ? (
-              <AwardSheet
-                kind={open.kind}
-                book={open.kind === 'best' ? best : worst}
-                state={state}
-                circleId={circle.id}
-                s={s}
-                onClose={() => setOpen(null)}
-                onBookReport={(b) => setOpen({ kind: 'book', index: books.findIndex((x) => x.id === b.id) })}
-              />
-            ) : open.kind === 'book' ? (
+          {open.kind !== 'book' ? (
+            // 베스트북·워스트북·베스트리더: 화면 가운데, 길면 카드 안에서 스크롤
+            <View
+              style={[styles.center, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}
+              pointerEvents="box-none"
+            >
+              {open.kind === 'reader' ? (
+                <ReaderSheet state={state} s={s} onClose={() => setOpen(null)} />
+              ) : (
+                <AwardSheet
+                  kind={open.kind}
+                  book={open.kind === 'best' ? best : worst}
+                  state={state}
+                  circleId={circle.id}
+                  s={s}
+                  onClose={() => setOpen(null)}
+                  onBookReport={(b) => setOpen({ kind: 'book', index: books.findIndex((x) => x.id === b.id) })}
+                />
+              )}
+            </View>
+          ) : (
+            <ScrollView contentContainerStyle={{ paddingTop: 90 * s, paddingBottom: 40 + insets.bottom }}>
               <Carousel
                 items={books}
                 index={open.index}
@@ -153,10 +170,8 @@ export default function ReportViewScreen() {
                   <BookReportSheet book={b} state={state} circleId={circle.id} s={s} onClose={() => setOpen(null)} />
                 )}
               />
-            ) : (
-              <ReaderSheet state={state} s={s} onClose={() => setOpen(null)} />
-            )}
-          </ScrollView>
+            </ScrollView>
+          )}
         </View>
       )}
     </View>
@@ -208,7 +223,14 @@ export default function ReportViewScreen() {
   }) {
     const color = kind === 'best' ? REPORT_COLORS.best : REPORT_COLORS.worst;
     return (
-      <ReportSheet color={color} label={kind === 'best' ? '베스트북' : '워스트북'} book={book} onClose={onClose} s={s}>
+      <ReportSheet
+        color={color}
+        label={kind === 'best' ? '베스트북' : '워스트북'}
+        book={book}
+        onClose={onClose}
+        s={s}
+        maxHeight={sheetMax}
+      >
         <RatingCard book={book} color={color} />
         <SmallLink label="책리포트 보러가기" onPress={() => onBookReport(book)} />
       </ReportSheet>
@@ -271,7 +293,7 @@ export default function ReportViewScreen() {
     const winner = bestReader(state!);
     const m = memberById(winner.memberId);
     return (
-      <ReportSheet color={m.color} label="베스트리더" onClose={onClose} s={s}>
+      <ReportSheet color={m.color} label="베스트리더" onClose={onClose} s={s} maxHeight={sheetMax}>
         <SheetCard style={{ alignItems: 'center' }}>
           <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: m.color }} />
           <Txt style={{ fontFamily: fonts.bold, fontSize: 22 }}>{m.name}</Txt>
@@ -310,7 +332,9 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.medium, fontSize: 32, lineHeight: 40 },
   period: { fontFamily: fonts.medium, fontSize: 16, marginTop: 13 },
   hint: { textAlign: 'center', marginTop: 36, opacity: 0.7 },
-  shelf: {},
+  // 북아카이브: 흰 바탕이 화면 아래 끝까지
+  shelf: { flexGrow: 1, backgroundColor: '#fff' },
+  center: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', alignItems: 'center' },
   shelfRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
   shelfCover: { borderRadius: 2, ...shadow.cover },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(20,24,60,0.72)' },
