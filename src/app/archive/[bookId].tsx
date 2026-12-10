@@ -17,6 +17,7 @@ import { Paper } from '@/components/Paper';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
 import { penOfBook } from '@/data/clubStore';
+import { useReports } from '@/data/reportStore';
 import { bookById, memberById } from '@/data/seed';
 import { useCircleOfBook, useMe, useStore } from '@/data/store';
 import type { Emotion, MemberId } from '@/data/types';
@@ -34,10 +35,11 @@ const dateKey = (d: string) => Number(d.replace(/\D/g, '')) || 0;
  * - 카드를 누르면 댓글 보기(1:8402 = post/[postId])
  */
 export default function ArchiveScreen() {
-  // member: 처음부터 이 멤버의 글만 보기 (마이페이지 '북아카이브'에서는 나)
+  // member: 처음부터 이 멤버의 글만 보기 (마이페이지 '나의 북아카이브'에서는 나)
   const { bookId, member: memberParam } = useLocalSearchParams<{ bookId: string; member?: string }>();
   const book = bookById(bookId);
   const circle = useCircleOfBook(bookId);
+  const archived = !!useReports().reports[circle?.id ?? ''];
   const me = useMe();
   const { data } = useStore();
   const s = useScale();
@@ -107,7 +109,8 @@ export default function ArchiveScreen() {
 
   return (
     <View style={styles.screen}>
-      <TopBar tone="main" title={book.title} />
+      {/* 교환독서가 완전히 끝난(리포트가 나온) 책은 '책이름의 북아카이브' */}
+      <TopBar tone="main" title={archived ? `${book.title}의 북아카이브` : book.title} />
       <ScrollView
         style={styles.body}
         contentContainerStyle={[styles.content, { paddingTop: 28 * s, paddingBottom: 32 + insets.bottom }]}

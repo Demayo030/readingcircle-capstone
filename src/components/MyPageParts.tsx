@@ -7,7 +7,7 @@ import { useAuth, type GroupPush } from '@/data/authStore';
 import { memberById } from '@/data/seed';
 import type { MemberId } from '@/data/types';
 import { colors, fonts } from '@/theme/tokens';
-import { CloseRow, DismissLayer } from './Dialog';
+import { CloseRow, DismissLayer, POPUP } from './Dialog';
 import { Icon } from './Icon';
 import { choosePhoto } from './pickPhoto';
 import { Txt } from './Txt';
@@ -103,13 +103,17 @@ export function ProfilePopup({ me, onClose }: { me: MemberId; onClose: () => voi
               returnKeyType="done"
               onSubmitEditing={save}
             />
-            <Txt variant="caption" color={colors.gray}>
+            {/* 5자를 다 채우면 글자 수를 남색으로 */}
+            <Txt variant="caption" color={name.length >= 5 ? colors.main : colors.gray}>
               {`${name.length}/5`}
             </Txt>
           </View>
         </View>
+        <Txt variant="caption" color={colors.gray} style={{ marginTop: 8, textAlign: 'right' }}>
+          이름은 최대 5자까지 입력할 수 있어요.
+        </Txt>
         <Pressable onPress={save} disabled={!nameOk} style={styles.done} hitSlop={10} accessibilityRole="button">
-          <Txt variant="body" color={nameOk ? colors.black : colors.grayMid}>
+          <Txt style={POPUP.button} color={nameOk ? colors.black : colors.grayMid}>
             완료
           </Txt>
         </Pressable>
@@ -140,7 +144,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     zIndex: 500,
-    backgroundColor: 'rgba(0, 0, 0, 0.53)',
+    backgroundColor: POPUP.dim,
     justifyContent: 'center',
     paddingHorizontal: 16,
   },
@@ -149,17 +153,14 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 398,
     backgroundColor: colors.white2,
-    borderRadius: 10,
+    borderRadius: POPUP.radius,
     paddingTop: 46,
-    paddingBottom: 18,
-    shadowColor: '#000',
-    shadowOpacity: 0.33,
-    shadowRadius: 13,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 10,
+    paddingBottom: 8,
+    paddingHorizontal: 24,
+    ...POPUP.shadow,
   },
   x: { position: 'absolute', top: 16, right: 20 },
-  row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 28, gap: 22 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 22 },
   avatar: { width: 79, height: 79, borderRadius: 40, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   camOnPhoto: {
     width: 38,
@@ -180,5 +181,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   input: { flex: 1, fontFamily: fonts.medium, fontSize: 20, color: colors.black, outlineStyle: 'none' } as object,
-  done: { alignSelf: 'flex-end', marginRight: 22, marginTop: 14 },
+  done: { alignSelf: 'flex-end', marginTop: 14 },
 });

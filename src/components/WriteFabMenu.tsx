@@ -90,15 +90,13 @@ export function WriteFabMenu({
                   onPress={() => onPick(m.type)}
                   style={({ pressed }) => [
                     styles.pill,
-                    { height: 46 * s, paddingLeft: 7 * s, paddingRight: 18 * s, gap: 10 * s },
+                    { height: 44 * s, paddingLeft: 16 * s, paddingRight: 18 * s, gap: 8 * s },
                     pressed && { backgroundColor: colors.grayLight },
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel={`${m.label} 작성`}
                 >
-                  <View style={[styles.iconDot, { width: 32 * s, height: 32 * s, borderRadius: 16 * s }]}>
-                    <Icon name={m.icon} size={17 * s} color={colors.white2} />
-                  </View>
+                  <Icon name={m.icon} size={19 * s} color={colors.main} />
                   <Txt style={[styles.label, { fontSize: 15 * s }]} color={colors.ink}>
                     {m.label}
                   </Txt>
@@ -134,7 +132,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white2,
     ...shadow.fab,
   },
-  iconDot: { backgroundColor: colors.main, alignItems: 'center', justifyContent: 'center' },
   label: { fontFamily: fonts.bold },
   fab: { backgroundColor: colors.white2, alignItems: 'center', justifyContent: 'center', ...shadow.fab },
 });

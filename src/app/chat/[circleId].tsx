@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { KeyboardScrollView } from '@/components/KeyboardScrollView';
 import { Avatar } from '@/components/AuthParts';
-import { CloseRow, DismissLayer } from '@/components/Dialog';
+import { CloseRow, DismissLayer, POPUP } from '@/components/Dialog';
 import { Icon } from '@/components/Icon';
 import { Paper } from '@/components/Paper';
 import { pickPhoto } from '@/components/pickPhoto';
@@ -577,7 +577,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
+  dim: { flex: 1, backgroundColor: POPUP.dim, justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: colors.white2,
     borderTopLeftRadius: radius.sheet,

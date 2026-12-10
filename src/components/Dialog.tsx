@@ -7,6 +7,27 @@ import { useScale } from './Frame';
 import { Txt } from './Txt';
 
 /**
+ * 앱 공통 팝업 모양 (모든 팝업이 같이 쓴다)
+ * - 바탕 어둡기 · 카드 모서리 · 그림자
+ * - 제목 Bold 20 검정 / 본문 Medium 15 짙은 회색 / 항목 Medium 16 / 버튼 Bold 16
+ * - '닫기'는 맨 아래 왼쪽, Medium 15 회색
+ */
+export const POPUP = {
+  dim: 'rgba(0,0,0,0.35)',
+  radius: 16,
+  shadow: {
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 8,
+  },
+  title: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 28, color: colors.black },
+  message: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 22, color: colors.dark },
+  button: { fontFamily: fonts.bold, fontSize: 16, color: colors.black },
+} as const;
+
+/**
  * 앱 공통 팝업 카드.
  * Figma '이미지 등록' 팝업(81:13976)을 기준으로 한다:
  * 316 폭, #FBFAFA, 모서리 23, 그림자 0 0 4 rgba(0,0,0,.25),
@@ -67,7 +88,7 @@ export function DialogBackdrop({ onDismiss, children, label }: { onDismiss?: () 
   );
 }
 
-/** 팝업 맨 아래 '닫기' (가운데 정렬, 회색). 바깥(어두운 부분)을 눌러도 닫힌다 */
+/** 팝업 맨 아래 '닫기' (모든 팝업 공통: 왼쪽 정렬, 회색). 바깥(어두운 부분)을 눌러도 닫힌다 */
 export function CloseRow({
   onPress,
   label = '닫기',
@@ -77,16 +98,17 @@ export function CloseRow({
   onPress: () => void;
   label?: string;
   light?: boolean;
-  /** 메뉴 항목처럼 왼쪽 정렬 (항목이 왼쪽 정렬인 팝업) */
+  /** 기본은 왼쪽 정렬. false면 가운데 */
   left?: boolean;
 }) {
+  const alignLeft = left !== false;
   const s = useScale();
   return (
     <Pressable
       onPress={onPress}
       hitSlop={8}
       style={({ pressed }) => [
-        { height: 44 * s, alignItems: left ? 'flex-start' : 'center', justifyContent: 'center' },
+        { alignSelf: 'stretch', height: 44 * s, alignItems: alignLeft ? 'flex-start' : 'center', justifyContent: 'center' },
         pressed && { opacity: 0.5 },
       ]}
       accessibilityRole="button"
@@ -166,7 +188,6 @@ export function DialogHost() {
             />
           ))}
         <CloseRow
-          left
           onPress={() => {
             close();
             cancel?.onPress?.();
@@ -184,20 +205,12 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0,0,0,0.12)',
+    backgroundColor: POPUP.dim,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1000,
   },
-  card: {
-    backgroundColor: colors.white2,
-    borderRadius: 23,
-    shadowColor: '#000',
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 6,
-  },
-  title: { fontFamily: fonts.bold, fontSize: 20, color: colors.black },
-  message: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 21, color: '#5A5A5A' },
+  card: { backgroundColor: colors.white2, borderRadius: POPUP.radius, ...POPUP.shadow },
+  title: POPUP.title,
+  message: POPUP.message,
 });

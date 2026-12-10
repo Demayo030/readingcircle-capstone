@@ -79,7 +79,7 @@ export function Tutorial({
         accessibilityRole="button"
         accessibilityLabel="안내 닫기"
       >
-        <Txt style={{ fontFamily: fonts.bold, fontSize: 16 }} color={colors.black}>
+        <Txt style={{ fontFamily: fonts.medium, fontSize: 15 }} color={colors.gray}>
           닫기
         </Txt>
       </Pressable>

@@ -7,7 +7,7 @@ import { memberById } from '@/data/seed';
 import type { Book, Circle } from '@/data/types';
 import { colors, fonts, shadow } from '@/theme/tokens';
 import { useScale } from './Frame';
-import { CloseRow, DismissLayer } from './Dialog';
+import { CloseRow, DismissLayer, POPUP } from './Dialog';
 import { Icon } from './Icon';
 import { Txt } from './Txt';
 
@@ -161,9 +161,9 @@ export function ArrivalPopup({ circle, onConfirm, onClose }: { circle: Circle; o
           ]}
           accessibilityRole="button"
         >
-          <Txt style={{ fontFamily: fonts.bold, fontSize: 16 }}>확인하기</Txt>
+          <Txt style={POPUP.button}>확인하기</Txt>
         </Pressable>
-        <View style={{ position: 'absolute', top: 284 * s, left: 0, right: 0 }}>
+        <View style={{ position: 'absolute', top: 284 * s, left: 24 * s, right: 24 * s }}>
           <CloseRow onPress={onClose} />
         </View>
       </View>
@@ -540,24 +540,17 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    backgroundColor: POPUP.dim,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 100,
   },
-  popup: {
-    borderRadius: 10,
-    backgroundColor: colors.white2,
-    shadowColor: '#000',
-    shadowOpacity: 0.33,
-    shadowRadius: 13,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 10,
-  },
-  popupText: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 22, textAlign: 'center', color: colors.black },
+  popup: { borderRadius: POPUP.radius, backgroundColor: colors.white2, ...POPUP.shadow },
+  // 그림 아래 안내 문구 (가운데, 초대 팝업과 같은 크기)
+  popupText: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 24, textAlign: 'center', color: colors.black },
   popupButton: {
     position: 'absolute',
-    borderRadius: 7,
+    borderRadius: 10,
     backgroundColor: colors.white2,
     shadowColor: '#000',
     shadowOpacity: 0.25,

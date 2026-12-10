@@ -6,7 +6,7 @@ import { nameIn } from '@/data/clubStore';
 import type { Circle } from '@/data/types';
 import { colors, fonts } from '@/theme/tokens';
 import { useScale } from './Frame';
-import { CloseRow, DismissLayer } from './Dialog';
+import { CloseRow, DismissLayer, POPUP } from './Dialog';
 import { Txt } from './Txt';
 
 /**
@@ -39,9 +39,7 @@ export function InvitePopup({ circle, onClose }: { circle: Circle; onClose: () =
           style={({ pressed }) => [styles.button, pressed && { opacity: 0.8 }]}
           accessibilityRole="button"
         >
-          <Txt style={{ fontFamily: fonts.bold, fontSize: 16 }} color={colors.black}>
-            참여하기
-          </Txt>
+          <Txt style={POPUP.button}>참여하기</Txt>
         </Pressable>
         <CloseRow onPress={onClose} />
       </View>
@@ -57,21 +55,17 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     zIndex: 900,
-    backgroundColor: 'rgba(0,0,0,0.12)',
+    backgroundColor: POPUP.dim,
     alignItems: 'center',
     justifyContent: 'center',
   },
   card: {
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-    borderRadius: 9,
+    paddingHorizontal: 24,
+    paddingBottom: 8,
+    borderRadius: POPUP.radius,
     backgroundColor: colors.white2,
-    shadowColor: '#000',
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 8,
+    ...POPUP.shadow,
   },
   x: { position: 'absolute', top: 14, right: 14 },
   envelope: { alignItems: 'center', justifyContent: 'flex-end' },
@@ -85,12 +79,12 @@ const styles = StyleSheet.create({
     borderRightColor: 'transparent',
     borderTopColor: '#2B3670',
   },
-  text: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 24, textAlign: 'center', marginTop: 22 },
+  text: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 24, textAlign: 'center', marginTop: 22 },
   button: {
     alignSelf: 'stretch',
-    height: 51,
+    height: 50,
     marginTop: 18,
-    borderRadius: 7,
+    borderRadius: 10,
     backgroundColor: colors.white2,
     alignItems: 'center',
     justifyContent: 'center',
