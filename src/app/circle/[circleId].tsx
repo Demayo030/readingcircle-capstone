@@ -160,21 +160,8 @@ export default function CircleScreen() {
       const a = (deg * Math.PI) / 180;
       return { x: 215 + 167 * Math.cos(a), y: 498 + 167 * Math.sin(a), rot: deg + 135 };
     });
-  const ticks =
-    n === 4
-      ? [
-          { x: 115, y: 369, rot: 0 },
-          { x: 312, y: 368, rot: 90 },
-          { x: 312, y: 621, rot: 180 },
-          { x: 115, y: 621, rot: 270 },
-        ]
-      : three
-        ? [
-            { x: 360, y: 414, rot: 105 },
-            { x: 215, y: 665, rot: 225 },
-            { x: 70, y: 414, rot: 345 },
-          ]
-        : between(n);
+  // 몇 명이든 링 두께 가운데(반지름 167)에서 책과 책 사이 각도에 둔다 (예전 4명 Figma 좌표는 링에서 살짝 벗어나 있었음)
+  const ticks = between(n);
 
   // 로그인한 사람이 항상 맨 위에 오도록 자리 순서를 돌린다 (시계방향 순서는 유지)
   const start = me ? Math.max(0, circle.memberIds.indexOf(me)) : 0;
@@ -379,7 +366,8 @@ export default function CircleScreen() {
             return (
               <Path
                 key={t.rot}
-                d={`M${-l} ${-l} L${l} ${-l} L${l} ${l}`}
+                // 꺾쇠 무게중심이 (0,0)에 오도록 반 칸 옮겨 그린다
+                d={`M${-1.5 * l} ${-0.5 * l} L${0.5 * l} ${-0.5 * l} L${0.5 * l} ${1.5 * l}`}
                 stroke="#fff"
                 strokeWidth={3 * s}
                 strokeLinecap="round"
