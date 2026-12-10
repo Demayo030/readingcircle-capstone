@@ -24,7 +24,25 @@ export type CoverKey =
   | 'blank'
   /** 검색 결과에 표지가 없을 때 쓰는 무늬 표지 */
   | `generic${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8}`;
-export type PhotoKey = 'honmono-p120-a' | 'honmono-p120-b' | 'honmono-p120-c';
+export type PhotoKey =
+  | 'honmono-p120-a'
+  | 'honmono-p120-b'
+  | 'honmono-p120-c'
+  | 'honmono-p3-yewon'
+  | 'honmono-p3-hwayeon'
+  | 'honmono-p10-jisu'
+  | 'honmono-p17-hwayeon'
+  | 'honmono-p32-jisu'
+  | 'honmono-p36-hwayeon'
+  | 'honmono-p40-jisu'
+  | 'honmono-p44-yewon'
+  | 'honmono-p61-hwayeon'
+  | 'honmono-p92-jisu'
+  | 'honmono-p85-yewon'
+  | 'honmono-p200-hwayeon'
+  | 'react-surprised'
+  | 'react-angry'
+  | 'pen-broken';
 
 /** 저장 가능한 이미지 참조: 앱에 포함된 예시 사진 또는 기기에서 고른 사진 */
 export type ImageRef = { kind: 'asset'; key: PhotoKey } | { kind: 'uri'; uri: string };

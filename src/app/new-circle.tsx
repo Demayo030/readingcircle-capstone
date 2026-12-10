@@ -167,9 +167,10 @@ export default function NewCircle() {
                     </Pressable>
                   );
                 })}
-                {results.length === 0 && (
+                {/* 검색어가 있는데 못 찾았을 때만 안내 */}
+                {!!q && results.length === 0 && (
                   <Txt variant="body" color={colors.gray} style={{ textAlign: 'center', marginTop: 30 }}>
-                    {q ? `‘${query.trim()}’ 아이디를 찾지 못했어요.` : '초대할 친구의 아이디를 검색해주세요.'}
+                    {`‘${query.trim()}’ 아이디를 찾지 못했어요.`}
                   </Txt>
                 )}
               </View>
@@ -285,8 +286,8 @@ function Radio({ on }: { on: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  h1: { fontFamily: fonts.bold, fontSize: 24, color: colors.black },
-  h1Sub: { fontFamily: fonts.medium, fontSize: 24, color: colors.black },
+  h1: { fontFamily: fonts.bold, fontSize: 24, lineHeight: 36, color: colors.black },
+  h1Sub: { fontFamily: fonts.medium, fontSize: 24, lineHeight: 36, color: colors.black },
   search: {
     marginTop: 22,
     height: 44,

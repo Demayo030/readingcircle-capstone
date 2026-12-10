@@ -36,6 +36,22 @@ export const photoImages: Record<PhotoKey, ImageSourcePropType> = {
   'honmono-p120-a': require('../../assets/images/photos/honmono-p120-a.jpg'),
   'honmono-p120-b': require('../../assets/images/photos/honmono-p120-b.jpg'),
   'honmono-p120-c': require('../../assets/images/photos/honmono-p120-c.jpg'),
+  // 예시 글마다 그 내용에 맞춘 책 속 문장 사진 · 댓글 사진
+  'honmono-p3-yewon': require('../../assets/images/photos/honmono-p3-yewon.jpg'),
+  'honmono-p3-hwayeon': require('../../assets/images/photos/honmono-p3-hwayeon.jpg'),
+  'honmono-p10-jisu': require('../../assets/images/photos/honmono-p10-jisu.jpg'),
+  'honmono-p17-hwayeon': require('../../assets/images/photos/honmono-p17-hwayeon.jpg'),
+  'honmono-p32-jisu': require('../../assets/images/photos/honmono-p32-jisu.jpg'),
+  'honmono-p36-hwayeon': require('../../assets/images/photos/honmono-p36-hwayeon.jpg'),
+  'honmono-p40-jisu': require('../../assets/images/photos/honmono-p40-jisu.jpg'),
+  'honmono-p44-yewon': require('../../assets/images/photos/honmono-p44-yewon.jpg'),
+  'honmono-p61-hwayeon': require('../../assets/images/photos/honmono-p61-hwayeon.jpg'),
+  'honmono-p92-jisu': require('../../assets/images/photos/honmono-p92-jisu.jpg'),
+  'honmono-p85-yewon': require('../../assets/images/photos/honmono-p85-yewon.jpg'),
+  'honmono-p200-hwayeon': require('../../assets/images/photos/honmono-p200-hwayeon.jpg'),
+  'react-surprised': require('../../assets/images/photos/react-surprised.jpg'),
+  'react-angry': require('../../assets/images/photos/react-angry.jpg'),
+  'pen-broken': require('../../assets/images/photos/pen-broken.jpg'),
 };
 
 export const samplePhotoKeys = Object.keys(photoImages) as PhotoKey[];

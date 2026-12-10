@@ -56,11 +56,12 @@ export const fonts = {
 /** 타이포 스케일 (Figma px 기준) */
 export const type = {
   logo: { fontFamily: fonts.logo, fontSize: 32, lineHeight: 40 },
-  title: { fontFamily: fonts.bold, fontSize: 24 },
-  header: { fontFamily: fonts.medium, fontSize: 20 },
-  headerBold: { fontFamily: fonts.bold, fontSize: 20 },
+  // 여러 줄로 넘어가도 답답하지 않게 줄 간격을 1.4배 이상으로
+  title: { fontFamily: fonts.bold, fontSize: 24, lineHeight: 34 },
+  header: { fontFamily: fonts.medium, fontSize: 20, lineHeight: 28 },
+  headerBold: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 28 },
   body: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 24 },
-  bodyBold: { fontFamily: fonts.bold, fontSize: 16 },
+  bodyBold: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 24 },
   small: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20 },
   smallBold: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20 },
   caption: { fontFamily: fonts.medium, fontSize: 12 },

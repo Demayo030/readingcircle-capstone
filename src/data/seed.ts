@@ -11,7 +11,7 @@ import type { AppData, Book, Circle, Member, MemberId, Post, Reply } from './typ
  * Figma 게시판 플로우 1·2의 문구를 그대로 사용했다.
  */
 
-export const DATA_VERSION = 13;
+export const DATA_VERSION = 14;
 
 export const members: Member[] = [
   { id: 'yewon', name: '예원', color: '#35438B', isAdmin: true },
@@ -164,9 +164,9 @@ const posts: Post[] = [
     emotion: 'angry',
     title: '참담하다',
     body: '아 진짜 이건 아니지!!!!!',
-    image: { kind: 'asset', key: 'honmono-p120-a' },
+    image: { kind: 'asset', key: 'honmono-p85-yewon' },
     // 아카이빙 상세(1:8402)의 댓글 이미지 자리 — 지금은 예시 사진
-    commentImage: { kind: 'asset', key: 'honmono-p120-c' },
+    commentImage: { kind: 'asset', key: 'react-angry' },
     sticker: { x: 0.3, y: 0.3, rotate: -8 },
     createdAt: '2026.09.01',
   },
@@ -179,7 +179,7 @@ const posts: Post[] = [
     emotion: 'sad',
     title: '여기서 울었어',
     body: '마지막 문장 읽고 한참 멍하니 있었다',
-    image: { kind: 'asset', key: 'honmono-p120-b' },
+    image: { kind: 'asset', key: 'honmono-p200-hwayeon' },
     sticker: { x: 0.45, y: 0.45, rotate: -6 },
     createdAt: '2026.09.10',
   },

@@ -138,6 +138,6 @@ const styles = StyleSheet.create({
   bookLine: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16 },
   empty: { textAlign: 'center', marginTop: 120, lineHeight: 22, opacity: 0.85 },
   info: { alignItems: 'center', marginTop: 21 },
-  name: { fontFamily: fonts.bold, fontSize: 24, marginBottom: 10 },
+  name: { fontFamily: fonts.bold, fontSize: 24, lineHeight: 32, marginBottom: 10 },
   divider: { width: 17, height: 1, backgroundColor: colors.white2, opacity: 0.8, marginTop: 23, marginBottom: 15 },
 });

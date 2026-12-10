@@ -70,7 +70,7 @@ export default function ReviewsScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingTop: 30, gap: 14 },
-  title: { fontFamily: fonts.bold, fontSize: 24, color: colors.black, marginBottom: 6 },
+  title: { fontFamily: fonts.bold, fontSize: 24, lineHeight: 34, color: colors.black, marginBottom: 6 },
   avgBox: {
     alignItems: 'center',
     gap: 12,

@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
-import { PUSH_ITEMS, Toggle } from '@/components/MyPageParts';
+import { PushSettings, Toggle } from '@/components/MyPageParts';
 import { Paper } from '@/components/Paper';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
@@ -53,28 +53,9 @@ export default function SettingsScreen() {
               <Icon name="chevron-right" size={24} color={colors.gray} />
             </Pressable>
           </View>
-          {st.applyAll && (
-            <>
-              <View style={styles.line} />
-              {PUSH_ITEMS.map((x, i) => (
-                <View key={x.key}>
-                  <View style={[styles.row, styles.subRow]}>
-                    <Txt variant="body" color={off ? colors.gray : colors.ink} style={{ flex: 1 }}>
-                      {x.label}
-                    </Txt>
-                    <Toggle
-                      label={x.label}
-                      on={!off && st[x.key]}
-                      disabled={off}
-                      onChange={(v) => updateSettings({ [x.key]: v })}
-                    />
-                  </View>
-                  {i < PUSH_ITEMS.length - 1 && <View style={[styles.line, styles.subLine]} />}
-                </View>
-              ))}
-            </>
-          )}
         </View>
+        {/* 모든 그룹에 같은 설정: 서클 · 게시판 묶음별 카드 */}
+        {st.applyAll && <PushSettings value={st} onChange={(patch) => updateSettings(patch)} off={off} cards />}
         <Txt variant="caption" color={colors.gray} style={styles.note}>
           {st.applyAll
             ? '모든 서클에 같은 알림 설정이 적용돼요.'
@@ -102,9 +83,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   row: { height: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  subRow: { paddingLeft: 18 },
   arrow: { marginLeft: 6, marginRight: -6 },
   line: { height: 1, backgroundColor: colors.grayMid },
-  subLine: { marginLeft: 18 },
   note: { marginHorizontal: 24, marginTop: 14, lineHeight: 18 },
 });

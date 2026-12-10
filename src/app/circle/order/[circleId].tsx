@@ -148,7 +148,7 @@ export default function CircleOrder() {
 }
 
 const styles = StyleSheet.create({
-  h1: { fontFamily: fonts.bold, fontSize: 24, color: colors.black },
+  h1: { fontFamily: fonts.bold, fontSize: 24, lineHeight: 36, color: colors.black },
   slot: { position: 'absolute', alignItems: 'center' },
   cover: { shadowColor: '#000', shadowOpacity: 0.32, shadowRadius: 13, shadowOffset: { width: 0, height: 0 } },
   on: { borderWidth: 3, borderColor: colors.point },

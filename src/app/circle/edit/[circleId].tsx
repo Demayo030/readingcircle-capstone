@@ -93,7 +93,7 @@ export default function CircleEdit() {
 }
 
 const styles = StyleSheet.create({
-  h1: { fontFamily: fonts.bold, fontSize: 24, color: colors.black },
+  h1: { fontFamily: fonts.bold, fontSize: 24, lineHeight: 36, color: colors.black },
   cover: {
     alignSelf: 'center',
     alignItems: 'center',

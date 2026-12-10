@@ -89,14 +89,15 @@ export function PostPhoto({
   maxHeight?: number;
 }) {
   const ratio = useImageRatio(source);
+  // 웹에서는 aspectRatio만으로는 사진 원래 높이가 그대로 들어가서, 받은 폭으로 높이를 직접 계산한다
+  const [boxW, setBoxW] = useState(0);
   if (!ratio) return <Image source={source} style={[styles.photo, { height }]} resizeMode="cover" />;
-  // 세로로 긴 사진은 높이 maxHeight에 맞춰 폭을 줄이고 가운데에 둔다 (회색 여백 없이)
+  const h = boxW ? Math.min(boxW / ratio, maxHeight) : height;
+  const w = boxW ? Math.min(boxW, h * ratio) : undefined;
   return (
-    <Image
-      source={source}
-      style={[styles.photo, { aspectRatio: ratio, maxWidth: maxHeight * ratio, alignSelf: 'center' }]}
-      resizeMode="cover"
-    />
+    <View onLayout={(e) => setBoxW(e.nativeEvent.layout.width)} style={{ width: '100%', alignItems: 'center' }}>
+      <Image source={source} style={[styles.photo, { width: w ?? '100%', height: h }]} resizeMode="cover" />
+    </View>
   );
 }
 

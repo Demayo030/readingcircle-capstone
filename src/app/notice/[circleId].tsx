@@ -176,7 +176,7 @@ const shadow = {
 
 const styles = StyleSheet.create({
   notice: { ...shadow, backgroundColor: colors.main, borderRadius: 9, paddingTop: 15, paddingBottom: 16, paddingHorizontal: 15 },
-  noticeTitle: { fontFamily: fonts.bold, fontSize: 24, paddingRight: 30 },
+  noticeTitle: { fontFamily: fonts.bold, fontSize: 24, lineHeight: 34, paddingRight: 30 },
   noticeBody: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 22, marginTop: 14, marginLeft: 5 },
   empty: {
     height: 120,
