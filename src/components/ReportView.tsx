@@ -7,7 +7,7 @@ import { memberById } from '@/data/seed';
 import type { Book, Circle } from '@/data/types';
 import { colors, fonts, shadow } from '@/theme/tokens';
 import { useScale } from './Frame';
-import { CloseRow, DismissLayer, POPUP } from './Dialog';
+import { DismissLayer, POPUP } from './Dialog';
 import { Icon } from './Icon';
 import { Txt } from './Txt';
 
@@ -145,7 +145,7 @@ export function ArrivalPopup({ circle, onConfirm, onClose }: { circle: Circle; o
   return (
     <View style={styles.dim}>
       <DismissLayer onPress={onClose} />
-      <View style={[styles.popup, { width: 398 * s, height: 340 * s }]}>
+      <View style={[styles.popup, { width: 398 * s, height: 304 * s }]}>
         <View style={{ position: 'absolute', top: 39 * s, left: 0, right: 0, alignItems: 'center' }}>
           <MiniEnvelope circle={circle} s={s} />
         </View>
@@ -163,9 +163,16 @@ export function ArrivalPopup({ circle, onConfirm, onClose }: { circle: Circle; o
         >
           <Txt style={POPUP.button}>확인하기</Txt>
         </Pressable>
-        <View style={{ position: 'absolute', top: 284 * s, left: 24 * s, right: 24 * s }}>
-          <CloseRow onPress={onClose} />
-        </View>
+        {/* 닫기는 오른쪽 위 X (바깥을 눌러도 닫힌다) */}
+        <Pressable
+          onPress={onClose}
+          hitSlop={12}
+          style={{ position: 'absolute', top: 16 * s, right: 16 * s }}
+          accessibilityRole="button"
+          accessibilityLabel="팝업 닫기"
+        >
+          <Icon name="close" size={24} color={colors.gray} />
+        </Pressable>
       </View>
     </View>
   );
