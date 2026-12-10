@@ -36,6 +36,9 @@ import { useMe, useStore } from '@/data/store';
 import type { Emotion, ImageRef, PostType, StickerPlacement } from '@/data/types';
 import { colors, fonts, radius } from '@/theme/tokens';
 
+/** 게시물 제목 최대 글자 수 */
+const TITLE_MAX = 20;
+
 type Step = 'form' | 'emotion' | 'options' | 'place';
 
 const noOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
@@ -263,13 +266,22 @@ export default function WriteScreen() {
               />
             </View>
             <View style={styles.hr} />
-            <Field
-              value={title}
-              onChangeText={setTitle}
-              placeholder="제목을 입력하세요."
-              style={styles.titleInput}
-              required={title === ''}
-            />
+            {/* 제목은 최대 20자: 게시물 화면에서 두 줄 안에 여유 있게 들어가는 길이 */}
+            <View style={styles.titleLine}>
+              <View style={{ flex: 1 }}>
+                <Field
+                  value={title}
+                  onChangeText={(t) => setTitle(t.slice(0, TITLE_MAX))}
+                  maxLength={TITLE_MAX}
+                  placeholder="제목을 입력하세요."
+                  style={styles.titleInput}
+                  required={title === ''}
+                />
+              </View>
+              <Txt variant="caption" color={title.length >= TITLE_MAX ? colors.main : colors.gray}>
+                {`${title.length}/${TITLE_MAX}`}
+              </Txt>
+            </View>
 
             {image ? (
               <View style={{ marginTop: 18 }}>
@@ -505,7 +517,8 @@ const styles = StyleSheet.create({
   pagePrefix: { marginRight: 4, fontFamily: fonts.medium, fontSize: 14, color: '#000' },
   pageInput: { fontFamily: fonts.medium, fontSize: 14, color: '#000', paddingVertical: 8, minWidth: 260 },
   hr: { height: 0.8, backgroundColor: colors.grayMid, marginTop: 8, marginBottom: 22 },
-  titleInput: { fontFamily: fonts.bold, fontSize: 18, color: '#000', paddingVertical: 6, minWidth: 300 },
+  titleLine: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  titleInput: { fontFamily: fonts.bold, fontSize: 18, color: '#000', paddingVertical: 6 },
   upload: {
     marginTop: 18,
     height: 142,
