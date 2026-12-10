@@ -85,19 +85,24 @@ export default function PostScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <KeyboardScrollView ref={scrollRef} contentContainerStyle={styles.content}>
           <Flash on={focus === 'post'} style={{ marginHorizontal: -8, padding: 8 }}>
-            <TypeChip label={TYPE_LABEL[post.type]} />
+            {/* 페이지 배지는 제목 길이와 상관없이 항상 같은 자리에 오도록 종류 칩 옆에 둔다 */}
+            <View style={styles.tagRow}>
+              <TypeChip label={TYPE_LABEL[post.type]} />
+              <PageBadge page={post.page} />
+            </View>
             <View style={{ marginTop: 22 }}>
               <AvatarBlock memberId={post.authorId} date={post.createdAt} bookId={post.bookId} />
             </View>
 
-            <View style={[styles.titleRow, post.type === 'comment' ? { marginTop: 18, marginLeft: -7 } : { marginTop: 32 }]}>
+            <View style={[styles.titleRow, post.type === 'comment' && post.emotion ? styles.titleRowFace : { marginTop: 28 }]}>
               {post.type === 'comment' && post.emotion && (
-                <FaceSticker color={penOfBook(post.authorId, post.bookId)} emotion={post.emotion} size={52} />
+                <View style={styles.faceWrap}>
+                  <FaceSticker color={penOfBook(post.authorId, post.bookId)} emotion={post.emotion} size={48} />
+                </View>
               )}
               <Txt variant="title" style={styles.title}>
-                {post.title}{' '}
+                {post.title}
               </Txt>
-              <PageBadge page={post.page} />
             </View>
           </Flash>
 
@@ -185,9 +190,20 @@ function LinkCard({ post }: { post: Post }) {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingTop: 27, paddingBottom: 32 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4 },
-  title: { flexShrink: 1, marginRight: 6 },
-  bodyStack: { marginTop: 18, gap: 24 },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  titleRowFace: { marginTop: 20, marginLeft: -4 },
+  faceWrap: { marginTop: -7 },
+  tagRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  // 긴 제목도 답답하지 않게: 글자 간격을 풀고 줄 간격을 넉넉히, 한글은 단어 단위로 줄바꿈
+  title: {
+    flex: 1,
+    fontSize: 21,
+    lineHeight: 31,
+    letterSpacing: 0,
+    paddingTop: 2,
+    ...(Platform.OS === 'web' ? ({ wordBreak: 'keep-all' } as object) : null),
+  },
+  bodyStack: { marginTop: 22, gap: 24 },
   divider: { height: 0.8, backgroundColor: colors.grayMid, marginHorizontal: -16, marginTop: 40, marginBottom: 20 },
   imageDivider: { alignSelf: 'center', width: 36, height: 1.5, borderRadius: 1, backgroundColor: colors.grayMid },
   urlPill: {
