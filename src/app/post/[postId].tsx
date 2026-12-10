@@ -142,7 +142,7 @@ export default function PostScreen() {
           <ReplyInput
             onSend={(text) => {
               addReply(post.id, text);
-              showToast('답글 작성이 완료되었습니다.', 'top');
+              showToast('답글 작성이 완료되었습니다.');
               setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
             }}
           />

@@ -1,14 +1,4 @@
-import type { Ref } from 'react';
-import {
-  Platform,
-  StyleSheet,
-  Text,
-  TextInput,
-  type TextInputInstance,
-  type TextInputProps,
-  type TextProps,
-  type TextStyle,
-} from 'react-native';
+import { Platform, StyleSheet, Text, TextInput, type TextInputProps, type TextProps, type TextStyle } from 'react-native';
 
 import { colors, fonts, type } from '@/theme/tokens';
 
@@ -51,7 +41,7 @@ export function Txt({ variant = 'body', color = colors.black, style, ...rest }: 
 }
 
 /** 입력칸도 Txt와 같은 규칙(10~24pt, 화면 비율, 기기 글자 크기 무시)으로 */
-export function TxtInput({ style, ...rest }: TextInputProps & { ref?: Ref<TextInputInstance> }) {
+export function TxtInput({ style, ...rest }: TextInputProps) {
   const s = useScale();
   const flat = (StyleSheet.flatten(style) ?? {}) as TextStyle;
   return <TextInput allowFontScaling={false} {...rest} style={fitFont(flat, s)} />;
