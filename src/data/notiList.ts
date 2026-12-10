@@ -15,8 +15,6 @@ export interface Noti {
   postId: string;
   /** 답글 알림이면 그 답글 id (눌러서 들어가면 그 답글을 잠깐 강조) */
   replyId?: string;
-  /** 새 게시물 알림이면 그 게시물 종류 (알림 설정에서 종류별로 켜고 끈다) */
-  postType?: PostType;
   title: string;
   preview: string;
   date: string;
@@ -85,7 +83,6 @@ export function useNotiList() {
       list.push({
         key: `p-${p.id}`,
         kind: 'post',
-        postType: p.type,
         circleId: circleOfBook(p.bookId)!.id,
         postId: p.id,
         title: NEW_LABEL[p.type],
@@ -147,14 +144,12 @@ export function useNotiList() {
   }
 
   // 알림 설정에서 끈 항목은 알림창에도 보이지 않게 (전체 알림을 끄면 모두 숨김)
-  const SETTING = { reply: 'pushReply', chat: 'pushChat', exchange: 'pushExchange' } as const;
-  const POST_SETTING = { comment: 'pushComment', question: 'pushQuestion', vote: 'pushVote', link: 'pushLink' } as const;
+  const SETTING = { post: 'pushPost', reply: 'pushReply', chat: 'pushChat', exchange: 'pushExchange' } as const;
   const allowed = (n: Noti) => {
     const st = auth.settings;
     if (!st.push) return false;
     const g = st.applyAll ? st : groupPush(n.circleId);
-    const key = n.kind === 'post' ? POST_SETTING[n.postType ?? 'comment'] : SETTING[n.kind];
-    return g[key] !== false;
+    return g[SETTING[n.kind]] !== false;
   };
   const shown = list.filter(allowed);
 

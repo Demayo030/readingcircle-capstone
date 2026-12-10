@@ -1,6 +1,6 @@
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 
-import { PushSettings } from '@/components/MyPageParts';
+import { PUSH_ITEMS, Toggle } from '@/components/MyPageParts';
 import { Paper } from '@/components/Paper';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
@@ -11,7 +11,7 @@ import { useCircles, useMe } from '@/data/store';
 import { colors } from '@/theme/tokens';
 
 /**
- * 서클별 알림 설정.
+ * 그룹별 알림 설정 (새로 만든 화면).
  * '모든 그룹에 설정 적용하기'를 끈 상태에서 알림 설정의 화살표로 들어온다.
  * 알림 설정 카드와 같은 모양으로, 내가 속한 서클마다 카드 한 장.
  */
@@ -37,7 +37,22 @@ export default function GroupSettings() {
                   {c.name}
                 </Txt>
               </View>
-              <PushSettings value={g} onChange={(patch) => updateGroup(c.id, patch)} off={off} name={`${c.name} `} />
+              {PUSH_ITEMS.map((x) => (
+                <View key={x.key}>
+                  <View style={styles.line} />
+                  <View style={styles.row}>
+                    <Txt variant="body" color={off ? colors.gray : colors.ink} style={{ flex: 1 }}>
+                      {x.label}
+                    </Txt>
+                    <Toggle
+                      label={`${c.name} ${x.label}`}
+                      on={!off && g[x.key]}
+                      disabled={off}
+                      onChange={(v) => updateGroup(c.id, { [x.key]: v })}
+                    />
+                  </View>
+                </View>
+              ))}
             </View>
           );
         })}
@@ -68,5 +83,7 @@ const styles = StyleSheet.create({
   },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 12 },
   cover: { width: 34, height: 46, borderRadius: 2 },
+  row: { height: 50, flexDirection: 'row', alignItems: 'center' },
+  line: { height: 1, backgroundColor: colors.grayMid },
   note: { marginHorizontal: 24, marginTop: 14 },
 });
