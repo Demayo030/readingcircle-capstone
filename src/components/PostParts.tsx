@@ -1,5 +1,14 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Image, Platform, Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  Animated,
+  Image,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  type ImageSourcePropType,
+  type TextInputInstance,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { penOfBook } from '@/data/clubStore';
@@ -142,14 +151,18 @@ export function ReplyList({
 export function ReplyInput({ onSend }: { onSend: (text: string) => void }) {
   const [text, setText] = useState('');
   const insets = useSafeAreaInsets();
+  const input = useRef<TextInputInstance>(null);
   const send = () => {
     if (!text.trim()) return;
     onSend(text);
     setText('');
+    // 보낸 뒤에도 입력창에 포커스를 남겨 키보드가 내려가지 않게 한다(이어서 쓰기 쉽게, 화면도 그대로 유지)
+    input.current?.focus();
   };
   return (
     <View style={[styles.inputBar, { paddingBottom: 18 + insets.bottom }]}>
       <TxtInput
+        ref={input}
         value={text}
         onChangeText={setText}
         placeholder="답글을 입력해주세요."

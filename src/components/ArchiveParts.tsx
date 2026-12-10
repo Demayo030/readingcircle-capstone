@@ -3,7 +3,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { penOfBook } from '@/data/clubStore';
 import type { Emotion, Member, Post, PostType } from '@/data/types';
-import { colors, fonts, radius } from '@/theme/tokens';
+import { colors, fonts } from '@/theme/tokens';
 import { Icon } from './Icon';
 import { TYPE_LABEL } from './PostParts';
 import { EMOTIONS, FaceSticker, PostSticker } from './Sticker';
@@ -24,23 +24,27 @@ export const ARCHIVE_TABS: { key: ArchiveTab; label: string }[] = [
   { key: 'link', label: TYPE_LABEL.link },
 ];
 
-/** 상위 카테고리 세그먼트 (1:8128): 341 × 26.8, 칸 68.2 */
+/** 상위 카테고리 세그먼트: 연회색 트랙 위에 고른 칸만 남색 */
 export function TypeTabs({ value, onChange, s }: { value: ArchiveTab; onChange: (t: ArchiveTab) => void; s: number }) {
-  const h = 26.8 * s;
+  const h = 34 * s;
   return (
-    <View style={[styles.tabs, { width: 341 * s, height: h, borderRadius: h / 2 }]} accessibilityRole="tablist">
+    <View style={[styles.tabs, { height: h, borderRadius: h / 2, padding: 3 * s }]} accessibilityRole="tablist">
       {ARCHIVE_TABS.map((t) => {
         const on = t.key === value;
+        const ih = h - 6 * s;
         return (
           <Pressable
             key={t.key}
             onPress={() => onChange(t.key)}
-            style={[styles.tab, { height: h, borderRadius: h / 2 }, on && { backgroundColor: colors.main }]}
+            style={[styles.tab, { height: ih, borderRadius: ih / 2 }, on && { backgroundColor: colors.main }]}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
           >
             {/* 한글 글리프가 줄 상자 안에서 위로 치우쳐 보여 살짝 내려 가운데로 맞춘다 */}
-            <Txt style={[styles.tabText, { opacity: on ? 1 : 0.7, lineHeight: h, marginTop: 2.5 * s }]} color={colors.white2}>
+            <Txt
+              style={[styles.tabText, { lineHeight: ih, marginTop: 2 * s }, on ? styles.tabTextOn : null]}
+              color={on ? colors.white2 : colors.gray}
+            >
               {t.label}
             </Txt>
           </Pressable>
@@ -50,7 +54,7 @@ export function TypeTabs({ value, onChange, s }: { value: ArchiveTab; onChange: 
   );
 }
 
-/** 멤버 아바타 + 오른쪽 위 선택 표시 (103:14474) */
+/** 멤버 필터: 아무도 안 고르면 모두 진하게, 고르면 고른 사람만 진하게 + 체크 */
 export function MemberFilter({
   members,
   selected,
@@ -62,34 +66,31 @@ export function MemberFilter({
   onToggle: (id: Member['id']) => void;
   s: number;
 }) {
-  const size = 53.8 * s;
-  const badge = 20.6 * s;
+  const size = 44 * s;
+  const badge = 18 * s;
+  const anyPicked = selected.length > 0;
   return (
-    <View style={[styles.memberRow, { gap: 13.5 * s }]}>
+    <View style={[styles.memberRow, { gap: 18 * s }]}>
       {members.map((m) => {
         const on = selected.includes(m.id);
         return (
           <Pressable
             key={m.id}
             onPress={() => onToggle(m.id)}
-            style={{ width: size + badge * 0.25, alignItems: 'center' }}
+            style={{ alignItems: 'center', opacity: anyPicked && !on ? 0.35 : 1 }}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
             accessibilityLabel={`${m.name} 댓글만 보기`}
           >
             <View style={{ width: size, height: size }}>
               <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: m.color }} />
-              <View
-                style={[
-                  styles.badge,
-                  { width: badge, height: badge, borderRadius: badge / 2, left: 38.8 * s },
-                  on && { backgroundColor: colors.main },
-                ]}
-              >
-                {on && <Icon name="check" size={badge * 0.75} color={colors.white2} />}
-              </View>
+              {on && (
+                <View style={[styles.badge, { width: badge, height: badge, borderRadius: badge / 2 }]}>
+                  <Icon name="check" size={badge * 0.7} color={colors.white2} />
+                </View>
+              )}
             </View>
-            <Txt style={[styles.memberName, { marginTop: 4.8 * s }]} color={colors.black}>
+            <Txt style={[styles.memberName, { marginTop: 6 * s }, on && { fontFamily: fonts.bold }]} color={colors.ink}>
               {m.name}
             </Txt>
           </Pressable>
@@ -164,8 +165,8 @@ export function SortToggle({ value, onChange }: { value: SortKey; onChange: (v: 
 }
 
 /**
- * 댓글 카드 (1:8236): 398 × 100, 왼쪽 멤버 색 띠, 오른쪽 아래 반쯤 잘린 스티커
- * selected: 리포트 베스트리더 댓글 고르기에서 누른 카드(남색, 6:9453), checked: 고른 댓글(6:9738)
+ * 댓글 카드: 흰 카드 + 왼쪽 얇은 멤버 색 띠, 위에 페이지·종류, 가운데 제목, 아래 답글 수, 오른쪽 스티커
+ * selected: 리포트 베스트리더 댓글 고르기에서 누른 카드(남색), checked: 고른 댓글
  */
 export function ArchiveCard({
   post,
@@ -183,49 +184,45 @@ export function ArchiveCard({
   checked?: boolean;
 }) {
   const hasImage = !!post.commentImage;
+  const pen = penOfBook(post.authorId, post.bookId);
   const fg = selected ? colors.white2 : colors.black;
+  const sub = selected ? 'rgba(251,250,250,0.75)' : colors.gray;
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [{ height: 100 * s }, pressed && { opacity: 0.85 }]}
+      style={({ pressed }) => [pressed && { opacity: 0.85 }]}
       accessibilityRole="button"
       accessibilityState={{ selected: selected || checked }}
       accessibilityLabel={`${post.page}쪽 ${TYPE_LABEL[post.type]} ${post.title}, 답글 ${replyCount}개${checked ? ', 선택됨' : ''}`}
     >
-      <View style={[styles.card, selected && { backgroundColor: colors.main }]}>
-        <View style={[styles.cardBar, { width: 11 * s, backgroundColor: penOfBook(post.authorId, post.bookId) }]} />
-        <View style={[styles.cardSticker, { left: 328 * s, top: 39 * s }]} pointerEvents="none">
-          <PostSticker color={penOfBook(post.authorId, post.bookId)} type={post.type} emotion={post.emotion} size={85 * s} />
-        </View>
-        <View style={[styles.chips, { left: 28 * s, top: 21 * s }]}>
-          <View style={[styles.chip, { backgroundColor: colors.white2 }]}>
-            <Txt style={styles.chipText} color={colors.black}>
+      <View style={[styles.card, { minHeight: 86 * s }, selected && { backgroundColor: colors.main, borderColor: colors.main }]}>
+        <View style={[styles.cardBar, { width: 5 * s, backgroundColor: pen }]} />
+        <View style={[styles.cardBody, { paddingLeft: 5 * s + 16, paddingVertical: 14 * s }]}>
+          <View style={styles.metaRow}>
+            <Txt variant="captionBold" color={selected ? colors.white2 : colors.ink}>
               P.{post.page}
             </Txt>
-          </View>
-          <View style={[styles.chip, { backgroundColor: selected ? 'rgba(251,250,250,0.75)' : colors.grayMid }]}>
-            <Txt style={styles.chipText} color={colors.black}>
+            <View style={[styles.metaDot, { backgroundColor: sub }]} />
+            <Txt variant="caption" color={sub}>
               {TYPE_LABEL[post.type]}
             </Txt>
           </View>
+          <View style={[styles.titleRow, { marginTop: 6 * s }]}>
+            <Txt variant="bodyBold" color={fg} numberOfLines={1} style={styles.titleText}>
+              {post.title}
+            </Txt>
+            {hasImage && (
+              <View style={{ marginLeft: 6 }}>
+                <ImageMark color={sub} />
+              </View>
+            )}
+          </View>
+          <Txt variant="caption" color={sub} style={{ marginTop: 4 * s }}>
+            답글 {replyCount}
+          </Txt>
         </View>
-        <View style={[styles.titleRow, { left: 28 * s, top: 54 * s }]}>
-          <Txt
-            variant="bodyBold"
-            color={fg}
-            numberOfLines={1}
-            style={[styles.titleText, { maxWidth: 292 * s - (hasImage ? 62 : 40) }]}
-          >
-            {post.title}
-          </Txt>
-          <Txt variant="body" color={fg} style={styles.count}>
-            {` (${replyCount})`}
-          </Txt>
-          {hasImage && (
-            <View style={{ marginLeft: 6 }}>
-              <ImageMark color={selected ? colors.white2 : colors.gray} />
-            </View>
-          )}
+        <View style={[styles.cardSticker, { width: 48 * s, marginRight: 16 * s }]} pointerEvents="none">
+          <PostSticker color={pen} type={post.type} emotion={post.emotion} size={46 * s} />
         </View>
       </View>
       {checked && (
@@ -254,30 +251,43 @@ function ImageMark({ color = colors.gray }: { color?: string }) {
 }
 
 const styles = StyleSheet.create({
-  tabs: { alignSelf: 'center', flexDirection: 'row', backgroundColor: 'rgba(102,102,102,0.27)' },
+  tabs: { flexDirection: 'row', backgroundColor: colors.grayLight },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  tabText: { fontFamily: fonts.bold, fontSize: 13.8 },
+  tabText: { fontFamily: fonts.medium, fontSize: 14 },
+  tabTextOn: { fontFamily: fonts.bold },
   memberRow: { flexDirection: 'row', alignItems: 'flex-start' },
   badge: {
     position: 'absolute',
-    top: 0,
-    backgroundColor: colors.gray,
-    borderWidth: 1.2,
+    top: -2,
+    right: -4,
+    backgroundColor: colors.main,
+    borderWidth: 1.5,
     borderColor: colors.white2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  memberName: { fontFamily: fonts.medium, fontSize: 11 },
+  memberName: { fontFamily: fonts.medium, fontSize: 12 },
   emotionRow: { flexDirection: 'row', justifyContent: 'center' },
   emotionCell: { alignItems: 'center', borderRadius: 4.3 },
   emotionOn: { backgroundColor: colors.grayMid },
   emotionText: { fontFamily: fonts.medium, fontSize: 9, lineHeight: 13, textAlign: 'center' },
   sortRow: { flexDirection: 'row', alignItems: 'center', gap: 11 },
-  sortText: { fontSize: 16 },
+  sortText: { fontSize: 14 },
   sortOn: { fontFamily: fonts.bold },
   sortOff: { fontFamily: fonts.light, opacity: 0.7 },
-  sortBar: { width: 1, height: 15, backgroundColor: colors.ink },
-  card: { flex: 1, borderRadius: 9, backgroundColor: colors.grayLight, overflow: 'hidden' },
+  sortBar: { width: 1, height: 12, backgroundColor: colors.grayMid },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 12,
+    backgroundColor: colors.white2,
+    borderWidth: 1,
+    borderColor: colors.grayLight,
+    overflow: 'hidden',
+  },
+  cardBody: { flex: 1, paddingRight: 12 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  metaDot: { width: 3, height: 3, borderRadius: 1.5 },
   checkBadge: {
     position: 'absolute',
     top: -7,
@@ -292,18 +302,7 @@ const styles = StyleSheet.create({
     borderColor: colors.grayMid,
   },
   cardBar: { position: 'absolute', left: 0, top: 0, bottom: 0 },
-  cardSticker: { position: 'absolute', opacity: 0.5 },
-  chips: { position: 'absolute', flexDirection: 'row', gap: 5 },
-  chip: {
-    height: 22,
-    minWidth: 48,
-    paddingHorizontal: 10,
-    borderRadius: radius.chip,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  chipText: { fontFamily: fonts.medium, fontSize: 10 },
-  titleRow: { position: 'absolute', flexDirection: 'row', alignItems: 'center' },
-  titleText: { lineHeight: 22 },
-  count: { fontFamily: fonts.light, lineHeight: 22 },
+  cardSticker: { alignItems: 'center', justifyContent: 'center' },
+  titleRow: { flexDirection: 'row', alignItems: 'center' },
+  titleText: { lineHeight: 22, flexShrink: 1 },
 });
