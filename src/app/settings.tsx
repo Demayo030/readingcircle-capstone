@@ -2,64 +2,116 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
-import { PushSettings, Toggle } from '@/components/MyPageParts';
+import { Toggle } from '@/components/MyPageParts';
 import { Paper } from '@/components/Paper';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
-import { useAuth } from '@/data/authStore';
+import { useAuth, type GroupPush } from '@/data/authStore';
 import { colors } from '@/theme/tokens';
 
+/** 묶음별 세부 알림 */
+const SECTIONS: { title: string; items: { key: keyof GroupPush; label: string }[] }[] = [
+  {
+    title: '서클',
+    items: [
+      { key: 'pushChat', label: '채팅 알림' },
+      { key: 'pushExchange', label: '교환 완료 알림' },
+    ],
+  },
+  {
+    title: '게시판',
+    items: [
+      { key: 'pushPost', label: '새 댓글 알림' },
+      { key: 'pushReply', label: '내 댓글에 달린 답글 알림' },
+    ],
+  },
+];
+
 /**
- * 전체 설정 = 알림 설정 (2:6414)
- * - '모든 그룹에 설정 적용하기'를 켜면 아래에 세부 알림이 펼쳐진다 (모든 서클에 같은 값)
- * - 끄면 세부 알림은 접히고, 옆 화살표로 서클별 설정 화면에 들어간다
+ * 알림 설정 (2:6414)
+ * - 알림 끄기 / 모든 그룹에 설정 적용하기 / 그룹별 알림 설정(모든 그룹 적용을 껐을 때만 열림)
+ * - 아래 '서클' · '게시판' 세부 알림은 늘 보이고, 알림을 끄거나 모든 그룹 적용을 끄면 회색으로 잠긴다
  */
 export default function SettingsScreen() {
   const { data, updateSettings } = useAuth();
   const st = data.settings;
   const off = !st.push;
+  // 세부 알림을 여기서 바꿀 수 있을 때: 알림이 켜져 있고, 모든 그룹에 같은 설정
+  const editable = !off && st.applyAll;
+  const groupLinkOn = !off && !st.applyAll;
 
   return (
     <Paper>
       <TopBar title="알림 설정" />
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-        <View style={styles.card}>
+        <View style={[styles.card, { marginTop: 22 }]}>
           <View style={styles.row}>
-            <Txt variant="body" color={colors.black}>
+            <Txt variant="body" color={colors.black} style={{ flex: 1 }}>
               알림 끄기
             </Txt>
             <Toggle label="알림 끄기" on={off} onChange={(v) => updateSettings({ push: !v })} />
           </View>
           <View style={styles.line} />
           <View style={styles.row}>
-            <Txt variant="body" color={off ? colors.gray : colors.ink} style={{ flex: 1 }}>
+            <Txt variant="body" color={off ? colors.gray : colors.black} style={{ flex: 1 }}>
               모든 그룹에 설정 적용하기
             </Txt>
             <Toggle
               label="모든 그룹에 설정 적용하기"
-              on={st.applyAll}
+              on={!off && st.applyAll}
               disabled={off}
               onChange={(v) => updateSettings({ applyAll: v })}
             />
-            {/* 꺼져 있을 때만: 서클별 설정으로 */}
-            <Pressable
-              onPress={() => router.push('/settings/groups')}
-              disabled={st.applyAll || off}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel="그룹별 알림 설정"
-              style={[styles.arrow, (st.applyAll || off) && { opacity: 0 }]}
-            >
-              <Icon name="chevron-right" size={24} color={colors.gray} />
-            </Pressable>
           </View>
+          <View style={styles.line} />
+          {/* 모든 그룹 적용을 끄면 여기서 서클마다 따로 설정 */}
+          <Pressable
+            onPress={() => router.push('/settings/groups')}
+            disabled={!groupLinkOn}
+            style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !groupLinkOn }}
+            accessibilityLabel="그룹별 알림 설정"
+          >
+            <Txt variant="body" color={groupLinkOn ? colors.black : colors.gray} style={{ flex: 1 }}>
+              그룹별 알림 설정
+            </Txt>
+            <Icon name="chevron-right" size={22} color={groupLinkOn ? colors.ink : colors.grayMid} />
+          </Pressable>
         </View>
-        {/* 모든 그룹에 같은 설정: 서클 · 게시판 묶음별 카드 */}
-        {st.applyAll && <PushSettings value={st} onChange={(patch) => updateSettings(patch)} off={off} cards />}
+
+        {SECTIONS.map((sec) => (
+          <View key={sec.title}>
+            <Txt variant="caption" color={colors.gray} style={styles.section}>
+              {sec.title}
+            </Txt>
+            <View style={styles.card}>
+              {sec.items.map((x, i) => (
+                <View key={x.key}>
+                  {i > 0 && <View style={styles.line} />}
+                  <View style={styles.row}>
+                    <Txt variant="body" color={editable ? colors.black : colors.gray} style={{ flex: 1 }}>
+                      {x.label}
+                    </Txt>
+                    <Toggle
+                      label={x.label}
+                      on={editable && st[x.key]}
+                      disabled={!editable}
+                      onChange={(v) => updateSettings({ [x.key]: v })}
+                    />
+                  </View>
+                </View>
+              ))}
+            </View>
+          </View>
+        ))}
+
         <Txt variant="caption" color={colors.gray} style={styles.note}>
-          {st.applyAll
-            ? '모든 서클에 같은 알림 설정이 적용돼요.'
-            : '서클마다 따로 설정해요. 오른쪽 화살표를 눌러 서클별 알림을 바꿔 보세요.'}
+          {off
+            ? '알림이 꺼져 있어요.'
+            : st.applyAll
+              ? '모든 서클에 같은 알림 설정이 적용돼요.'
+              : '서클마다 따로 설정해요. 「그룹별 알림 설정」에서 서클별 알림을 바꿔 보세요.'}
           {'\n'}서버가 없는 시연 버전이라 실제 푸시 알림은 오지 않아요. 설정 값은 이 기기에 저장돼요.
         </Txt>
       </ScrollView>
@@ -69,11 +121,9 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   card: {
-    marginTop: 22,
     marginHorizontal: 15,
     paddingHorizontal: 19,
-    paddingTop: 4,
-    paddingBottom: 4,
+    paddingVertical: 4,
     borderRadius: 9,
     backgroundColor: colors.white2,
     shadowColor: '#000',
@@ -82,8 +132,9 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
     elevation: 3,
   },
-  row: { height: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  arrow: { marginLeft: 6, marginRight: -6 },
+  // 모든 줄의 토글이 같은 오른쪽 끝에 오도록 같은 높이·정렬
+  row: { height: 52, flexDirection: 'row', alignItems: 'center' },
   line: { height: 1, backgroundColor: colors.grayMid },
+  section: { marginHorizontal: 26, marginTop: 22, marginBottom: 8 },
   note: { marginHorizontal: 24, marginTop: 14, lineHeight: 18 },
 });
