@@ -10,7 +10,7 @@ import type { AppData, Book, Circle, Member, MemberId, Post, Reply } from './typ
  * Figma 게시판 플로우 1·2의 문구를 그대로 사용했다.
  */
 
-export const DATA_VERSION = 11;
+export const DATA_VERSION = 12;
 
 export const members: Member[] = [
   { id: 'yewon', name: '예원', color: '#35438B', isAdmin: true },
@@ -196,14 +196,14 @@ const replies: Reply[] = [
   r('p-yewon-comment', 1, 'jisu', '다시 봐도 달릴 만했다 이건'),
   r('p-yewon-comment', 2, 'hwayeon', '이거 읽으면서 너무 화가 났어요ㅜㅜ'),
   r('p-yewon-comment', 3, 'jisu', '이 부분 민지가 봐도 진짜 분노할 듯ㅋㅋ'),
-  r('p-yewon-comment', 4, 'yewon', '인정ㅋㅋ 민지야 지금쯤 보고 있니..?? 너의 의견 알려줘'),
+  r('p-yewon-comment', 4, 'hwayeon', '인정ㅋㅋ 민지야 지금쯤 보고 있니..?? 너의 의견 알려줘'),
   r('p-jisu-question', 1, 'hwayeon', '그래?? 난 잘 모르겠어… 요즘 초등학생들 다 성숙하지 않아?'),
-  r('p-jisu-question', 2, 'yewon', '아니 아빠가 맞았잖아요;; 난 솔직히 서원이도 불안해\n삐뚤어지면 큰일 날 것 같고 막 그래'),
-  r('p-jisu-question', 3, 'jisu', '오 의견 갈리네 애바애인걸로…'),
+  r('p-jisu-question', 2, 'jisu', '아니 아빠가 맞았잖아요;; 난 솔직히 서원이도 불안해\n삐뚤어지면 큰일 날 것 같고 막 그래'),
+  r('p-jisu-question', 3, 'hwayeon', '음 듣고 보니 그럴 수도… 애바애인걸로!'),
   r('p-yewon-vote', 1, 'hwayeon', '이걸 어떻게 딸한테 투표하지'),
   r('p-yewon-vote', 2, 'jisu', '나도 한 엄미새 하는데 이건 엄마가 잘못했지'),
-  r('p-yewon-vote', 3, 'yewon', '아니 딸도 분명 잘못이 있다니깐 ㅜㅜ'),
-  r('p-hwayeon-link', 1, 'yewon', '아 노래 너무 찰떡이다ㅋㅋㅋ'),
+  r('p-yewon-vote', 3, 'hwayeon', '그래도 딸도 잘못이 아예 없진 않아 ㅜㅜ'),
+  r('p-hwayeon-link', 1, 'jisu', '아 노래 너무 찰떡이다ㅋㅋㅋ'),
   r('p-hwayeon-link', 2, 'hwayeon', '그치?? 이 장면 읽을 때마다 이 노래 생각나'),
   r('p-yewon-85', 1, 'jisu', '이미지 선정 기가 막힌다 ㅋㅋ'),
   r('p-yewon-85', 2, 'hwayeon', '나도 여기서 책 덮었어'),
