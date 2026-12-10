@@ -116,8 +116,6 @@ export default function BoardScreen() {
 
   const openFromCover = () => go(postPages[0] ?? EMPTY);
 
-  // 1차 교환 전에는 내가 고른 책을 바꿀 수 있다
-  const canChange = !!me && circle.round <= 1 && book.holders[0] === me && book.id.startsWith('nb-');
   const openWriter = (type: PostType) => {
     setMenuOpen(false);
     router.push({ pathname: '/write/[bookId]', params: { bookId, type, page: page > 0 ? String(page) : '' } });
@@ -200,21 +198,6 @@ export default function BoardScreen() {
         </View>
       )}
 
-      {/* 햄버거 메뉴가 없어져서, 바꿀 수 있을 때(1차 교환 전·내가 고른 책)만 표지 아래에 '도서 변경하기'를 둔다 */}
-      {onCover && canChange && (
-        <Pressable
-          onPress={() => router.push({ pathname: '/book/change/[bookId]', params: { bookId } })}
-          style={[styles.changeLink, { bottom: 34 + insets.bottom }]}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel="도서 변경하기"
-        >
-          <Txt variant="small" color={colors.white2} style={{ textDecorationLine: 'underline', opacity: 0.85 }}>
-            도서 변경하기
-          </Txt>
-        </Pressable>
-      )}
-
       {!onCover && (
         <View style={[styles.panel, { height: panelHeight, paddingBottom: insets.bottom }]}>
           <Pressable
@@ -256,7 +239,6 @@ const TOP_GAP = 24;
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.main },
   pageArea: { flex: 1, paddingLeft: 16 },
-  changeLink: { position: 'absolute', alignSelf: 'center' },
   locked: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingBottom: 80 },
   fabArea: { position: 'absolute', alignItems: 'flex-end', gap: 11 },
   pill: {

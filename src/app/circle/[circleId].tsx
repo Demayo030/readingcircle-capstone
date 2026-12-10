@@ -243,7 +243,7 @@ export default function CircleScreen() {
                           ? [{ label: '서클 이름 / 커버 설정', onPress: () => router.push(`/circle/edit/${circle.id}`) }]
                           : []),
                         { label: '닉네임 / 펜 설정', onPress: () => router.push(`/circle/pen/${circle.id}`) },
-                        // 1차 교환 전까지는 내가 고른 책을 바꿀 수 있다 (도서별 게시판 ≡ 메뉴에도 있음)
+                        // 1차 교환 전까지는 내가 고른 책을 바꿀 수 있다 (도서 변경은 이 메뉴에서만)
                         ...(myBook && circle.round <= 1
                           ? [
                               {
