@@ -96,22 +96,22 @@ export default function ReportViewScreen() {
           파일철의 표지 · 북리포트 · 티켓을 눌러 리포트를 확인해 보세요.
         </Txt>
 
-        {/* 북아카이브 — 이 서클에서 읽은 책: 표지를 누르면 도서별 게시판(읽기 전용) */}
+        {/* 북아카이브 — 이 서클에서 읽은 책: 표지를 누르면 그 책의 댓글 모아보기(필터 목록) */}
         <View style={[styles.shelf, { marginTop: 44 * s, paddingHorizontal: 16 * s }]}>
           <Txt variant="bodyBold" color={colors.white2}>
             북아카이브
           </Txt>
           <Txt variant="caption" color={colors.white2} style={{ opacity: 0.7, marginTop: 4 }}>
-            표지를 누르면 그 책의 게시판에서 남긴 댓글을 다시 볼 수 있어요.
+            표지를 누르면 그 책에 함께 남긴 댓글을 모아 볼 수 있어요.
           </Txt>
           <View style={[styles.shelfRow, { gap: 14 * s, marginTop: 16 * s }]}>
             {books.map((b) => (
               <Pressable
                 key={b.id}
-                onPress={() => router.push({ pathname: '/book/[bookId]', params: { bookId: b.id } })}
+                onPress={() => router.push({ pathname: '/archive/[bookId]', params: { bookId: b.id } })}
                 style={({ pressed }) => [{ width: 86 * s }, pressed && { opacity: 0.7 }]}
                 accessibilityRole="button"
-                accessibilityLabel={`${b.title} 게시판 보기`}
+                accessibilityLabel={`${b.title} 북아카이브 보기`}
               >
                 <Image source={bookCover(b)} style={[styles.shelfCover, { width: 86 * s, height: 123 * s }]} />
                 <Txt variant="caption" color={colors.white2} numberOfLines={1} style={{ marginTop: 6, textAlign: 'center' }}>
