@@ -160,8 +160,40 @@ export default function CircleScreen() {
       const a = (deg * Math.PI) / 180;
       return { x: 215 + 167 * Math.cos(a), y: 498 + 167 * Math.sin(a), rot: deg + 135 };
     });
-  // 몇 명이든 링 두께 가운데(반지름 167)에서 책과 책 사이 각도에 둔다 (예전 4명 Figma 좌표는 링에서 살짝 벗어나 있었음)
-  const ticks = between(n);
+  // 링(반지름 167) 위에서 책·이름표에 가려지지 않은 구간마다, 그 구간 한가운데에 화살표를 둔다.
+  // 각도 가운데가 아니라 '보이는 링' 가운데라서 양옆 책까지 거리가 같다. 구간 수가 안 맞으면 각도 가운데로.
+  const ticks = (() => {
+    const chipW = 81 * Math.max(k, 0.9);
+    const boxes = slots.map((sl) => {
+      const w = Math.max(106 * k, chipW);
+      const cx = sl.x + (106 * k) / 2;
+      return { x0: cx - w / 2, x1: cx + w / 2, y0: sl.y, y1: sl.y + 155 * k + 14 + 27 };
+    });
+    const STEP = 0.5;
+    const covered = (deg: number) => {
+      const a = (deg * Math.PI) / 180;
+      const px = 215 + 167 * Math.cos(a);
+      const py = 498 + 167 * Math.sin(a);
+      return boxes.some((b) => px >= b.x0 && px <= b.x1 && py >= b.y0 && py <= b.y1);
+    };
+    // 맨 위 책 가운데(-90°)는 가려져 있으니 거기서부터 한 바퀴 돌며 빈 구간을 모은다
+    const arcs: { from: number; to: number }[] = [];
+    let open: number | null = null;
+    for (let d = -90; d <= 270; d += STEP) {
+      const free = !covered(d);
+      if (free && open === null) open = d;
+      if (!free && open !== null) {
+        arcs.push({ from: open, to: d - STEP });
+        open = null;
+      }
+    }
+    if (arcs.length !== n) return between(n);
+    return arcs.map(({ from, to }) => {
+      const deg = (from + to) / 2;
+      const a = (deg * Math.PI) / 180;
+      return { x: 215 + 167 * Math.cos(a), y: 498 + 167 * Math.sin(a), rot: deg + 135 };
+    });
+  })();
 
   // 로그인한 사람이 항상 맨 위에 오도록 자리 순서를 돌린다 (시계방향 순서는 유지)
   const start = me ? Math.max(0, circle.memberIds.indexOf(me)) : 0;
