@@ -24,6 +24,7 @@ import { Icon } from '@/components/Icon';
 import { CloseRow, DialogBackdrop, DialogCard, DialogItem } from '@/components/Dialog';
 import { notify } from '@/components/notify';
 import { Paper } from '@/components/Paper';
+import { PostPhoto } from '@/components/PostParts';
 import { EMOTIONS, FaceSticker } from '@/components/Sticker';
 import { TopBar, TopBarAction } from '@/components/TopBar';
 import { Txt, TxtInput } from '@/components/Txt';
@@ -272,11 +273,8 @@ export default function WriteScreen() {
 
             {image ? (
               <View style={{ marginTop: 18 }}>
-                <Image
-                  source={imageSource(image)}
-                  style={[styles.preview, { height: image.kind === 'asset' ? 104 : 200 }]}
-                  resizeMode="cover"
-                />
+                {/* 올린(자른) 사진 비율 그대로, 잘리지 않게 */}
+                <PostPhoto source={imageSource(image)} height={image.kind === 'asset' ? 104 : 200} />
                 <Pressable
                   onPress={() => setImage(undefined)}
                   style={styles.removeImage}

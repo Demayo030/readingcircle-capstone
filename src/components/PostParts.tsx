@@ -52,8 +52,52 @@ export function AvatarBlock({ memberId, date, bookId }: { memberId: MemberId; da
 }
 
 /** 댓글 사진 (가로 꽉 차는 둥근 사진) */
-export function PostPhoto({ source, height = 85 }: { source: ImageSourcePropType; height?: number }) {
-  return <Image source={source} style={[styles.photo, { height }]} resizeMode="cover" />;
+/** 사진의 원래 가로세로 비율 (모르면 null) */
+export function useImageRatio(source: ImageSourcePropType | undefined): number | null {
+  const uri = source && typeof source === 'object' && !Array.isArray(source) && 'uri' in source ? (source.uri ?? null) : null;
+  const [ratio, setRatio] = useState<number | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const done = (w: number, h: number) => alive && w > 0 && h > 0 && setRatio(w / h);
+    if (typeof source === 'number') {
+      const r = Image.resolveAssetSource?.(source);
+      if (r?.width && r?.height) done(r.width, r.height);
+      else if (r?.uri) Image.getSize(r.uri, done, () => undefined);
+    } else if (uri) {
+      Image.getSize(uri, done, () => undefined);
+    }
+    return () => {
+      alive = false;
+    };
+    // source 객체는 렌더마다 새로 만들어지므로 uri/숫자로만 비교한다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [typeof source === 'number' ? source : uri]);
+  return ratio;
+}
+
+/**
+ * 게시물 사진: 사용자가 올린(자른) 사진의 원래 비율 그대로 잘리지 않게 보여준다.
+ * 비율을 알기 전에는 height 높이로 잠깐 자리만 잡고, 너무 긴 사진은 maxHeight 안에 다 들어가게 줄인다.
+ */
+export function PostPhoto({
+  source,
+  height = 85,
+  maxHeight = 520,
+}: {
+  source: ImageSourcePropType;
+  height?: number;
+  maxHeight?: number;
+}) {
+  const ratio = useImageRatio(source);
+  if (!ratio) return <Image source={source} style={[styles.photo, { height }]} resizeMode="cover" />;
+  // 세로로 긴 사진은 높이 maxHeight에 맞춰 폭을 줄이고 가운데에 둔다 (회색 여백 없이)
+  return (
+    <Image
+      source={source}
+      style={[styles.photo, { aspectRatio: ratio, maxWidth: maxHeight * ratio, alignSelf: 'center' }]}
+      resizeMode="cover"
+    />
+  );
 }
 
 /** 답글 목록 카드 (#F7E4DC) */

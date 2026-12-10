@@ -85,6 +85,7 @@ export default function ReportViewScreen() {
           <ReportFolder
             best={best}
             worst={worst}
+            books={books}
             s={s}
             onBest={() => setOpen({ kind: 'best' })}
             onWorst={() => setOpen({ kind: 'worst' })}

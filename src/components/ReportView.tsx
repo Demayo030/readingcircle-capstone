@@ -20,7 +20,8 @@ const serifFont = Platform.select({ ios: 'Georgia', android: 'serif', default: '
 
 export const REPORT_COLORS = {
   best: '#4D7F51',
-  worst: '#E5484D',
+  // 너무 쨍하지 않게 멤버 '지수' 펜 색과 같은 붉은색
+  worst: '#BE4B4D',
   book: '#4A579B',
   cream: '#F7F3E3',
   envelope: '#FBFAF0',
@@ -232,7 +233,6 @@ function MiniEnvelope({ circle, s }: { circle: Pick<Circle, 'coverArt'>; s: numb
 const reportArt = {
   folder: require('../../assets/images/report/folder.png'),
   paperGreen: require('../../assets/images/report/paper-green.png'),
-  bookReport: require('../../assets/images/report/book-report.png'),
   ribbonBest: require('../../assets/images/report/ribbon-best.png'),
   ribbonWorst: require('../../assets/images/report/ribbon-worst.png'),
   ticket: require('../../assets/images/report/ticket-best-reader.png'),
@@ -249,6 +249,7 @@ export const FOLDER_HEIGHT = 300;
 export function ReportFolder({
   best,
   worst,
+  books,
   s,
   onBest,
   onWorst,
@@ -257,6 +258,8 @@ export function ReportFolder({
 }: {
   best: Book;
   worst: Book;
+  /** 이 서클에서 함께 읽은 책들 (북리포트 표지 띠에 들어간다) */
+  books: Book[];
   s: number;
   onBest: () => void;
   onWorst: () => void;
@@ -296,7 +299,7 @@ export function ReportFolder({
         accessibilityRole="button"
         accessibilityLabel="북리포트 보기"
       >
-        <Image source={reportArt.bookReport} style={{ width: '100%', height: '100%' }} resizeMode="stretch" />
+        <BookReportBundle books={books} s={s} />
       </Pressable>
       {/* 베스트북 표지 (6:10291, 102.6×150.9, 23.54°) */}
       <Pressable
@@ -337,6 +340,72 @@ export function ReportFolder({
       >
         <Image source={reportArt.ticket} style={{ width: '100%', height: '100%' }} resizeMode="stretch" />
       </Pressable>
+    </View>
+  );
+}
+
+/**
+ * 북리포트 묶음 (6:10393, 282×286): 기울어진 'BOOK REPORT' 종이 + 그 위에 얹힌 하늘색·베이지 종이.
+ * 종이 안의 표지 띠는 이 서클에서 함께 읽은 책 표지로 채운다 (Figma 북리포트 표지 양식, 735×946 기준).
+ */
+function BookReportBundle({ books, s }: { books: Book[]; s: number }) {
+  // 종이: 묶음 그림 안에서 중심 (119, 140), 175×222, 시계 방향 15.3°
+  const W = 175;
+  const H = 222;
+  const k = W / 735; // 양식(735×946) → 종이
+  const strips = books.slice(0, 6);
+  const top = 170 * k;
+  const bottom = (707 + 158) * k;
+  const gap = 5.5;
+  const stripH = strips.length ? (bottom - top - gap * (strips.length - 1)) / strips.length : 0;
+  const box = (cx: number, cy: number, w: number, h: number, rot: number) => ({
+    position: 'absolute' as const,
+    left: (cx - w / 2) * s,
+    top: (cy - h / 2) * s,
+    width: w * s,
+    height: h * s,
+    transform: [{ rotate: `${rot}deg` }],
+  });
+  return (
+    <View style={{ width: '100%', height: '100%' }} pointerEvents="none">
+      <View style={[box(119.1, 140.2, W, H, 15.3), styles.reportPaper, { padding: 3.5 * s }]}>
+        <View style={[styles.reportPaperInner]}>
+          <Txt
+            style={{
+              position: 'absolute',
+              left: 68 * k * s - 3.5 * s,
+              top: 78 * k * s - 3.5 * s,
+              fontFamily: serifFont,
+              fontSize: 50 * k * s,
+              lineHeight: 60 * k * s,
+              letterSpacing: 0.4 * s,
+            }}
+            color={colors.ink}
+          >
+            BOOK REPORT
+          </Txt>
+          {strips.map((b, i) => (
+            <View
+              key={b.id}
+              style={[
+                styles.reportStrip,
+                {
+                  left: 68 * k * s - 3.5 * s,
+                  top: (top + i * (stripH + gap)) * s - 3.5 * s,
+                  width: 602 * k * s,
+                  height: stripH * s,
+                  borderWidth: 1.2 * s,
+                },
+              ]}
+            >
+              <Image source={bookCover(b)} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+            </View>
+          ))}
+        </View>
+      </View>
+      {/* 베이지 종이 (뒤) + 하늘색 종이 (앞) */}
+      <View style={[box(225, 152, 62, 52, 2.4), styles.reportBeige]} />
+      <View style={[box(182.1, 197.75, 97.2, 117.8, -3.8), styles.reportBlue]} />
     </View>
   );
 }
@@ -414,6 +483,29 @@ export function SmallLink({ label, onPress }: { label: string; onPress: () => vo
 }
 
 const styles = StyleSheet.create({
+  reportPaper: {
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 1 },
+  },
+  reportPaperInner: { flex: 1, backgroundColor: '#F8F2E4', overflow: 'hidden' },
+  reportStrip: { position: 'absolute', borderColor: '#FFFFFF', backgroundColor: colors.grayLight, overflow: 'hidden' },
+  reportBeige: {
+    backgroundColor: '#E8DFCC',
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
+  },
+  reportBlue: {
+    backgroundColor: '#D7E5E9',
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+  },
   paperWhite: {
     backgroundColor: '#FBFAFA',
     shadowColor: '#000',

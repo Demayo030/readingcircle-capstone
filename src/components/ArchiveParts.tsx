@@ -114,7 +114,8 @@ export function EmotionFilter({
   s,
 }: {
   counts: Record<Emotion, number>;
-  selected: Emotion | null;
+  /** 여러 감정을 함께 고를 수 있다 */
+  selected: readonly Emotion[];
   onToggle: (e: Emotion) => void;
   color: string;
   s: number;
@@ -122,7 +123,7 @@ export function EmotionFilter({
   return (
     <View style={[styles.emotionRow, { gap: 10.5 * s }]}>
       {EMOTIONS.map((e) => {
-        const on = selected === e.key;
+        const on = selected.includes(e.key);
         return (
           <Pressable
             key={e.key}

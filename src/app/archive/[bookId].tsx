@@ -46,7 +46,7 @@ export default function ArchiveScreen() {
   const [tab, setTab] = useState<ArchiveTab>('all');
   // 여러 명을 함께 고를 수 있다 (아무도 안 고르면 전체)
   const [picked, setPicked] = useState<MemberId[]>(memberParam ? [memberParam as MemberId] : []);
-  const [emotion, setEmotion] = useState<Emotion | null>(null);
+  const [emotions, setEmotions] = useState<Emotion[]>([]);
   const [sort, setSort] = useState<SortKey>('page');
 
   // 나(맨 앞) + 다른 멤버. 색은 이 서클에서의 펜 색
@@ -82,13 +82,14 @@ export default function ArchiveScreen() {
   }, [byType]);
 
   const list = useMemo(() => {
-    const filtered = tab === 'comment' && emotion ? byType.filter((p) => p.emotion === emotion) : byType;
+    const filtered =
+      tab === 'comment' && emotions.length ? byType.filter((p) => !!p.emotion && emotions.includes(p.emotion)) : byType;
     return [...filtered].sort((a, b) =>
       sort === 'page'
         ? a.page - b.page || dateKey(a.createdAt) - dateKey(b.createdAt)
         : dateKey(b.createdAt) - dateKey(a.createdAt) || b.page - a.page,
     );
-  }, [byType, tab, emotion, sort]);
+  }, [byType, tab, emotions, sort]);
 
   if (!book) {
     return (
@@ -101,7 +102,7 @@ export default function ArchiveScreen() {
 
   const changeTab = (t: ArchiveTab) => {
     setTab(t);
-    setEmotion(null);
+    setEmotions([]);
   };
 
   return (
@@ -129,8 +130,8 @@ export default function ArchiveScreen() {
           <View style={{ marginTop: 22 * s }}>
             <EmotionFilter
               counts={emotionCounts}
-              selected={emotion}
-              onToggle={(e) => setEmotion((cur) => (cur === e ? null : e))}
+              selected={emotions}
+              onToggle={(e) => setEmotions((cur) => (cur.includes(e) ? cur.filter((x) => x !== e) : [...cur, e]))}
               color={colors.main}
               s={s}
             />

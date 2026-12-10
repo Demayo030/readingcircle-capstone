@@ -3,11 +3,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { showDialog } from '@/components/Dialog';
 import { BookPage } from '@/components/BookPage';
 import { useScale } from '@/components/Frame';
 import { Icon, type IconName } from '@/components/Icon';
-import { notify } from '@/components/notify';
 import { PageSlider } from '@/components/PageSlider';
 import { Paper } from '@/components/Paper';
 import { TOP_BAR_HEIGHT, TopBar } from '@/components/TopBar';
@@ -120,23 +118,6 @@ export default function BoardScreen() {
 
   // 1차 교환 전에는 내가 고른 책을 바꿀 수 있다
   const canChange = !!me && circle.round <= 1 && book.holders[0] === me && book.id.startsWith('nb-');
-  const openBoardMenu = () =>
-    showDialog({
-      title: '게시판 메뉴',
-      actions: [
-        {
-          label: '도서 변경하기',
-          onPress: () =>
-            canChange
-              ? router.push({ pathname: '/book/change/[bookId]', params: { bookId } })
-              : notify(
-                  book.holders[0] !== me ? '내가 고른 도서만 바꿀 수 있어요.' : '1차 교환이 시작된 뒤에는 도서를 바꿀 수 없어요.',
-                ),
-        },
-        { label: '댓글 모아보기', onPress: () => router.push({ pathname: '/archive/[bookId]', params: { bookId } }) },
-      ],
-    });
-
   const openWriter = (type: PostType) => {
     setMenuOpen(false);
     router.push({ pathname: '/write/[bookId]', params: { bookId, type, page: page > 0 ? String(page) : '' } });
@@ -148,23 +129,21 @@ export default function BoardScreen() {
         tone="main"
         title={book.title}
         right={
-          <Pressable onPress={openBoardMenu} hitSlop={10} accessibilityRole="button" accessibilityLabel="게시판 메뉴">
-            <Icon name="menu" size={26} color={colors.white2} strokeWidth={2} />
+          // 햄버거 메뉴 대신 필터(댓글 모아보기) 아이콘을 바로 둔다
+          <Pressable
+            onPress={() => router.push({ pathname: '/archive/[bookId]', params: { bookId } })}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="필터"
+          >
+            <Icon name="filter" size={26} color={colors.white2} />
           </Pressable>
         }
       />
-      <View style={styles.filterRow}>
-        <Pressable
-          onPress={() => router.push({ pathname: '/archive/[bookId]', params: { bookId } })}
-          hitSlop={10}
-          accessibilityLabel="필터"
-        >
-          <Icon name="filter" size={26} color={colors.white2} />
-        </Pressable>
-      </View>
+      <View style={{ height: TOP_GAP }} />
 
       <View
-        style={[styles.pageArea, { marginBottom: onCover ? insets.top + TOP_BAR_HEIGHT + FILTER_ROW_HEIGHT : panelHeight - 20 }]}
+        style={[styles.pageArea, { marginBottom: onCover ? insets.top + TOP_BAR_HEIGHT + TOP_GAP : panelHeight - 20 }]}
         onLayout={(e: LayoutChangeEvent) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
         {...swipe.panHandlers}
       >
@@ -221,6 +200,21 @@ export default function BoardScreen() {
         </View>
       )}
 
+      {/* 햄버거 메뉴가 없어져서, 바꿀 수 있을 때(1차 교환 전·내가 고른 책)만 표지 아래에 '도서 변경하기'를 둔다 */}
+      {onCover && canChange && (
+        <Pressable
+          onPress={() => router.push({ pathname: '/book/change/[bookId]', params: { bookId } })}
+          style={[styles.changeLink, { bottom: 34 + insets.bottom }]}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="도서 변경하기"
+        >
+          <Txt variant="small" color={colors.white2} style={{ textDecorationLine: 'underline', opacity: 0.85 }}>
+            도서 변경하기
+          </Txt>
+        </Pressable>
+      )}
+
       {!onCover && (
         <View style={[styles.panel, { height: panelHeight, paddingBottom: insets.bottom }]}>
           <Pressable
@@ -256,19 +250,13 @@ export default function BoardScreen() {
   );
 }
 
-// 표지 화면에서 책을 화면 세로 중앙에 두기 위해 위쪽(상단바+필터줄)만큼 아래도 비운다
-const FILTER_ROW_HEIGHT = 63;
+// 상단바 아래 여백. 표지 화면에서는 책을 화면 세로 중앙에 두려고 위쪽(상단바+여백)만큼 아래도 비운다
+const TOP_GAP = 24;
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.main },
-  filterRow: {
-    height: FILTER_ROW_HEIGHT,
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    paddingBottom: 8,
-  },
   pageArea: { flex: 1, paddingLeft: 16 },
+  changeLink: { position: 'absolute', alignSelf: 'center' },
   locked: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingBottom: 80 },
   fabArea: { position: 'absolute', alignItems: 'flex-end', gap: 11 },
   pill: {
