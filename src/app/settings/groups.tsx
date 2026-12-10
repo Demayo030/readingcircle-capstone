@@ -11,7 +11,7 @@ import { useCircles, useMe } from '@/data/store';
 import { colors } from '@/theme/tokens';
 
 /**
- * 그룹별 알림 설정 (새로 만든 화면).
+ * 서클별 알림 설정.
  * '모든 그룹에 설정 적용하기'를 끈 상태에서 알림 설정의 화살표로 들어온다.
  * 알림 설정 카드와 같은 모양으로, 내가 속한 서클마다 카드 한 장.
  */
@@ -25,7 +25,7 @@ export default function GroupSettings() {
 
   return (
     <Paper>
-      <TopBar title="그룹별 알림 설정" />
+      <TopBar title="서클별 알림 설정" />
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
         {circles.map((c) => {
           const g = groupPush(c.id);

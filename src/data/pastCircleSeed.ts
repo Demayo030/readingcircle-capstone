@@ -33,9 +33,27 @@ export const pastCircle: Circle = {
 
 type Row = [string, number, MemberId, Post['type'], Post['emotion'] | undefined, string, string, string];
 const rows: Row[] = [
-  ['g-almond', 18, 'yewon', 'comment', 'sad', '감정을 모른다는 게 이런 거구나', '윤재가 엄마 얘기할 때 마음이 먹먹했어', '2026.03.08'],
+  [
+    'g-almond',
+    18,
+    'yewon',
+    'comment',
+    'sad',
+    '감정을 모른다는 게 이런 거구나',
+    '윤재가 엄마 얘기할 때 마음이 먹먹했어',
+    '2026.03.08',
+  ],
   ['g-almond', 96, 'jisu', 'comment', 'surprised', '곤이 등장 장면', '첫 만남부터 긴장감 장난 아님', '2026.04.03'],
-  ['g-almond', 201, 'hwayeon', 'question', undefined, '윤재가 변했다고 생각해?', '난 끝에서 조금은 달라졌다고 봤어', '2026.04.28'],
+  [
+    'g-almond',
+    201,
+    'hwayeon',
+    'question',
+    undefined,
+    '윤재가 변했다고 생각해?',
+    '난 끝에서 조금은 달라졌다고 봤어',
+    '2026.04.28',
+  ],
   ['g-dallergut', 22, 'jisu', 'comment', 'fun', '꿈을 사고판다니', '설정부터 너무 귀엽다ㅋㅋ', '2026.03.10'],
   ['g-dallergut', 140, 'hwayeon', 'comment', 'fun', '나도 이 가게 단골 할래', '층마다 파는 꿈이 다른 거 최고', '2026.04.05'],
   ['g-dallergut', 233, 'minji', 'comment', 'sad', '돌아가신 할머니 꿈 에피소드', '여기서 울었다…', '2026.05.02'],
@@ -86,25 +104,45 @@ const samples: Record<string, Sample> = {
   yewon: {
     bestBookId: 'g-almond',
     worstBookId: 'g-dallergut',
-    reviews: reviews(5, 3.5, 4, 4.5, ['감정을 배우는 이야기라 오래 남았다.', '가볍게 읽기 좋았지만 조금 단조로웠다.', '읽는 내내 마음이 편안했다.', '마지막 장이 계속 생각난다.']),
+    reviews: reviews(5, 3.5, 4, 4.5, [
+      '감정을 배우는 이야기라 오래 남았다.',
+      '가볍게 읽기 좋았지만 조금 단조로웠다.',
+      '읽는 내내 마음이 편안했다.',
+      '마지막 장이 계속 생각난다.',
+    ]),
     bestReader: { memberId: 'minji', postId: 'g-post-6', rating: 5, comment: '민지 글 보고 같이 울었어' },
   },
   jisu: {
     bestBookId: 'g-farewell',
     worstBookId: 'g-hyunam',
-    reviews: reviews(4, 4, 3, 5, ['곤이가 최고의 캐릭터.', '꿈 백화점 가고 싶다.', '잔잔해서 조금 졸렸다.', '올해 읽은 책 중 최고.']),
+    reviews: reviews(4, 4, 3, 5, [
+      '곤이가 최고의 캐릭터.',
+      '꿈 백화점 가고 싶다.',
+      '잔잔해서 조금 졸렸다.',
+      '올해 읽은 책 중 최고.',
+    ]),
     bestReader: { memberId: 'yewon', postId: 'g-post-1', rating: 4.5, comment: '첫 글부터 분위기 잡아줌' },
   },
   hwayeon: {
     bestBookId: 'g-hyunam',
     worstBookId: 'g-farewell',
-    reviews: reviews(4.5, 4.5, 5, 3.5, ['짧은데 여운이 길다.', '설정이 너무 귀여웠다.', '이런 서점에서 일하고 싶다.', '조금 어려웠지만 생각할 거리가 많았다.']),
+    reviews: reviews(4.5, 4.5, 5, 3.5, [
+      '짧은데 여운이 길다.',
+      '설정이 너무 귀여웠다.',
+      '이런 서점에서 일하고 싶다.',
+      '조금 어려웠지만 생각할 거리가 많았다.',
+    ]),
     bestReader: { memberId: 'jisu', postId: 'g-post-4', rating: 4.5, comment: '지수 댓글이 늘 웃겼어' },
   },
   minji: {
     bestBookId: 'g-dallergut',
     worstBookId: 'g-almond',
-    reviews: reviews(3.5, 5, 4, 4, ['내용이 무거워서 천천히 읽었다.', '나도 꿈 하나 사고 싶다.', '커피 냄새 나는 책.', '질문을 많이 던지는 소설.']),
+    reviews: reviews(3.5, 5, 4, 4, [
+      '내용이 무거워서 천천히 읽었다.',
+      '나도 꿈 하나 사고 싶다.',
+      '커피 냄새 나는 책.',
+      '질문을 많이 던지는 소설.',
+    ]),
     bestReader: { memberId: 'hwayeon', postId: 'g-post-5', rating: 5, comment: '화연이 덕분에 더 재밌게 읽었어' },
   },
 };

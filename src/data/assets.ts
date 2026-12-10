@@ -2,6 +2,7 @@ import type { ImageSourcePropType } from 'react-native';
 
 import { coverIndex } from './colorCover';
 import type { Circle, CircleArt, CoverKey, ImageRef, PhotoKey } from './types';
+import { postPhotos } from './postPhotos';
 
 /** 직접 등록하지 않은 책: 제목으로 정해지는 단색 표지 (같은 책은 항상 같은 색) */
 export function genericCover(seed: string): CoverKey {
@@ -78,5 +79,5 @@ export function circleArt(circle: Pick<Circle, 'coverArt' | 'coverUri'>): ImageS
 }
 
 export function imageSource(ref: ImageRef): ImageSourcePropType {
-  return ref.kind === 'asset' ? photoImages[ref.key] : { uri: ref.uri };
+  return ref.kind === 'asset' ? (photoImages[ref.key as PhotoKey] ?? postPhotos[ref.key]) : { uri: ref.uri };
 }

@@ -23,14 +23,14 @@ export const PUSH_ITEMS: { key: keyof GroupPush; label: string }[] = [
   { key: 'pushReply', label: '내 댓글에 달린 답글 알림' },
 ];
 
-/** 새 게시물 알림의 종류 (한 줄로 묶고, 펼치면 종류별로 고른다) */
+/** 새 게시물 알림의 종류 (칩으로 고른다) */
 const POST_KEYS = ['pushComment', 'pushQuestion', 'pushVote', 'pushLink'] as const;
 const label = (k: keyof GroupPush) => PUSH_ITEMS.find((x) => x.key === k)!.label;
 
 /**
- * 알림 세부 항목을 '서클' · '게시판' 두 묶음으로 보여준다.
- * 새 게시물 알림(댓글·질문·투표·링크)은 한 줄로 접어 두고, 펼치면 종류별로 켜고 끈다.
- * cards: true면 묶음마다 카드를 따로 (알림 설정), false면 한 카드 안에서 작은 제목으로 나눈다 (그룹별 설정)
+ * 알림 받을 항목: '서클' · '게시판' 묶음. 줄마다 아이콘 + 이름 + 한 줄 설명 + 토글.
+ * 새 게시물은 토글 아래 칩(댓글·질문·투표·링크)으로 받을 종류를 고른다.
+ * cards: true면 묶음마다 카드를 따로 (알림 설정), false면 한 카드 안에서 작은 제목으로 나눈다 (서클별 설정)
  */
 export function PushSettings({
   value,
@@ -46,51 +46,80 @@ export function PushSettings({
   /** 화면 낭독기용 앞말 (서클 이름) */
   name?: string;
 }) {
-  const [open, setOpen] = useState(false);
   const postOn = POST_KEYS.filter((k) => value[k]).length;
-  const textColor = off ? colors.gray : colors.ink;
-  const row = (k: keyof GroupPush, sub = false) => (
-    <View key={k} style={[pushStyles.row, sub && pushStyles.subRow]}>
-      <Txt variant="body" color={textColor} style={{ flex: 1 }}>
-        {sub ? `${label(k)} 알림` : label(k)}
-      </Txt>
-      <Toggle label={`${name}${label(k)} 알림`} on={!off && value[k]} disabled={off} onChange={(v) => onChange({ [k]: v })} />
+  const item = (
+    icon: 'chat-outline' | 'calendar' | 'chat' | 'reply-arrow',
+    title: string,
+    desc: string,
+    on: boolean,
+    set: (v: boolean) => void,
+    extra?: ReactNode,
+  ) => (
+    <View key={title} style={pushStyles.item}>
+      <View style={pushStyles.itemRow}>
+        <View style={pushStyles.iconBox}>
+          <Icon name={icon} size={20} color={off ? colors.grayMid : colors.main} strokeWidth={1.9} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Txt variant="body" color={off ? colors.gray : colors.black}>
+            {title}
+          </Txt>
+          <Txt variant="caption" color={colors.gray} style={{ marginTop: 1 }}>
+            {desc}
+          </Txt>
+        </View>
+        <Toggle label={`${name}${title} 알림`} on={!off && on} disabled={off} onChange={set} />
+      </View>
+      {extra}
+    </View>
+  );
+  const chips = (
+    <View style={pushStyles.chips}>
+      {POST_KEYS.map((k) => {
+        const on = !off && value[k];
+        return (
+          <Pressable
+            key={k}
+            onPress={() => onChange({ [k]: !value[k] })}
+            disabled={off}
+            style={[pushStyles.chip, on && pushStyles.chipOn]}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: on, disabled: off }}
+            accessibilityLabel={`${name}새 ${label(k)} 알림`}
+          >
+            {on && <Icon name="check" size={13} color={colors.white2} strokeWidth={2.4} />}
+            <Txt variant="small" color={on ? colors.white2 : colors.gray}>
+              {label(k)}
+            </Txt>
+          </Pressable>
+        );
+      })}
     </View>
   );
   const groups = [
-    { title: '서클', body: [row('pushChat'), row('pushExchange')] },
+    {
+      title: '서클',
+      body: [
+        item('chat-outline', '채팅', '서클 채팅방에 새 메시지가 오면', value.pushChat, (v) => onChange({ pushChat: v })),
+        item('calendar', '교환 완료', '책 교환이 끝나 다음 차례가 시작되면', value.pushExchange, (v) =>
+          onChange({ pushExchange: v }),
+        ),
+      ],
+    },
     {
       title: '게시판',
       body: [
-        <View key="post">
-          <View style={pushStyles.row}>
-            <Pressable
-              onPress={() => setOpen((v) => !v)}
-              style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4 }}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: open }}
-              accessibilityLabel={`${name}새 게시물 알림 종류 ${open ? '접기' : '펼치기'}`}
-            >
-              <Txt variant="body" color={textColor}>
-                새 게시물 알림
-              </Txt>
-              <Txt variant="caption" color={colors.gray}>
-                {postOn === 4 ? ' 전체' : postOn === 0 ? ' 꺼짐' : ` ${postOn}개`}
-              </Txt>
-              <View style={{ transform: [{ rotate: open ? '90deg' : '0deg' }], marginLeft: 2 }}>
-                <Icon name="chevron-right" size={18} color={colors.gray} />
-              </View>
-            </Pressable>
-            <Toggle
-              label={`${name}새 게시물 알림 전체`}
-              on={!off && postOn > 0}
-              disabled={off}
-              onChange={(v) => onChange(Object.fromEntries(POST_KEYS.map((k) => [k, v])) as Partial<GroupPush>)}
-            />
-          </View>
-          {open && POST_KEYS.map((k) => row(k, true))}
-        </View>,
-        row('pushReply'),
+        item(
+          'chat',
+          '새 게시물',
+          '아래에서 고른 종류의 글이 올라오면',
+          postOn > 0,
+          (v) => onChange(Object.fromEntries(POST_KEYS.map((k) => [k, v])) as Partial<GroupPush>),
+          chips,
+        ),
+        item('reply-arrow', '내 글에 달린 답글', '내가 쓴 글에 답글이 달리면', value.pushReply, (v) =>
+          onChange({ pushReply: v }),
+        ),
       ],
     },
   ];
@@ -99,7 +128,7 @@ export function PushSettings({
       {groups.map((g) =>
         cards ? (
           <View key={g.title}>
-            <Txt variant="caption" color={colors.gray} style={pushStyles.sectionOut}>
+            <Txt variant="captionBold" color={colors.gray} style={pushStyles.sectionOut}>
               {g.title}
             </Txt>
             <View style={pushStyles.card}>{withLines(g.body)}</View>
@@ -107,7 +136,7 @@ export function PushSettings({
         ) : (
           <View key={g.title}>
             <View style={pushStyles.line} />
-            <Txt variant="caption" color={colors.gray} style={pushStyles.sectionIn}>
+            <Txt variant="captionBold" color={colors.gray} style={pushStyles.sectionIn}>
               {g.title}
             </Txt>
             {withLines(g.body)}
@@ -121,7 +150,7 @@ export function PushSettings({
 function withLines(rows: ReactNode[]) {
   return rows.map((r, i) => (
     <View key={i}>
-      {i > 0 && <View style={pushStyles.line} />}
+      {i > 0 && <View style={[pushStyles.line, { marginLeft: 46 }]} />}
       {r}
     </View>
   ));
@@ -130,20 +159,40 @@ function withLines(rows: ReactNode[]) {
 export const pushStyles = StyleSheet.create({
   card: {
     marginHorizontal: 15,
-    paddingHorizontal: 19,
-    paddingVertical: 4,
-    borderRadius: 9,
+    paddingHorizontal: 16,
+    borderRadius: 12,
     backgroundColor: colors.white2,
     shadowColor: '#000',
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 3,
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
   },
-  row: { height: 50, flexDirection: 'row', alignItems: 'center' },
-  subRow: { paddingLeft: 16 },
-  line: { height: 1, backgroundColor: colors.grayMid },
-  sectionOut: { marginHorizontal: 26, marginTop: 22, marginBottom: 8 },
+  item: { paddingVertical: 13 },
+  itemRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  iconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: colors.grayLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12, marginLeft: 46 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    height: 32,
+    paddingHorizontal: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.grayMid,
+    backgroundColor: colors.white2,
+  },
+  chipOn: { backgroundColor: colors.main, borderColor: colors.main },
+  line: { height: 1, backgroundColor: colors.grayLight },
+  sectionOut: { marginHorizontal: 26, marginTop: 24, marginBottom: 8 },
   sectionIn: { marginTop: 12, marginBottom: 2 },
 });
 

@@ -1,5 +1,6 @@
 import { archivePosts, archiveReplies } from './archiveSeed';
 import { moreBookPosts, moreBookReplies } from './moreBooksSeed';
+import { postPhotos } from './postPhotos';
 import { makeTestCircleData, testBooks, testCircle } from './testCircleSeed';
 import { otherBookPosts, otherBookReplies } from './otherBooksSeed';
 import { pastBooks, pastCircle, pastPosts, pastReplies } from './pastCircleSeed';
@@ -11,7 +12,7 @@ import type { AppData, Book, Circle, Member, MemberId, Post, Reply } from './typ
  * Figma 게시판 플로우 1·2의 문구를 그대로 사용했다.
  */
 
-export const DATA_VERSION = 14;
+export const DATA_VERSION = 15;
 
 export const members: Member[] = [
   { id: 'yewon', name: '예원', color: '#35438B', isAdmin: true },
@@ -213,7 +214,12 @@ const replies: Reply[] = [
 export function createSeedData(): AppData {
   const test = makeTestCircleData([...posts, ...archivePosts], [...replies, ...archiveReplies]);
   const allPosts = [...posts, ...archivePosts, ...otherBookPosts, ...moreBookPosts, ...test.posts, ...pastPosts];
-  const outPosts = allPosts.map((p) => ({ ...p, options: p.options?.map((o) => ({ ...o, voterIds: [...o.voterIds] })) }));
+  const outPosts = allPosts.map((p) => ({
+    ...p,
+    options: p.options?.map((o) => ({ ...o, voterIds: [...o.voterIds] })),
+    // 책 속 문장 사진은 모든 게시물에 필수: 사진이 없던 예시 글에는 그 글에 맞춰 만든 사진을 붙인다
+    image: p.image ?? (postPhotos[p.id] ? { kind: 'asset' as const, key: p.id } : undefined),
+  }));
   const outReplies = [
     ...replies,
     ...archiveReplies,

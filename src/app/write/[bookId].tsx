@@ -79,8 +79,8 @@ export default function WriteScreen() {
   const pageNo = Number(page);
   // 책의 총 쪽수는 모르므로 1쪽 이상이면 받는다
   const pageValid = Number.isInteger(pageNo) && pageNo >= 1 && pageNo <= 9999;
-  // 본문 이미지는 링크 댓글만 선택, 나머지는 필수
-  const imageRequired = type !== 'link';
+  // 책 속 문장 사진은 모든 게시물(댓글·질문·투표·링크)에 필수
+  const imageRequired = true;
   const normalizedLink = type === 'link' ? normalizeUrl(linkUrl) : null;
   const formValid =
     pageValid &&

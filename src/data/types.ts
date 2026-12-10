@@ -45,7 +45,8 @@ export type PhotoKey =
   | 'pen-broken';
 
 /** 저장 가능한 이미지 참조: 앱에 포함된 예시 사진 또는 기기에서 고른 사진 */
-export type ImageRef = { kind: 'asset'; key: PhotoKey } | { kind: 'uri'; uri: string };
+/** asset key: 앱에 든 사진(PhotoKey) 또는 예시 글 id (postPhotos) */
+export type ImageRef = { kind: 'asset'; key: PhotoKey | (string & {}) } | { kind: 'uri'; uri: string };
 
 export interface Book {
   id: string;
