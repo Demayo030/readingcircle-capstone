@@ -113,7 +113,10 @@ export default function ArchiveScreen() {
       >
         <TypeTabs value={tab} onChange={changeTab} s={s} />
 
-        <View style={{ marginTop: 30 * s }}>
+        <View style={{ marginTop: 26 * s }}>
+          <Txt variant="caption" color={colors.gray} style={{ marginBottom: 10 * s }}>
+            작성자별 보기
+          </Txt>
           <MemberFilter
             members={others}
             selected={picked}

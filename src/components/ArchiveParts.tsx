@@ -54,7 +54,7 @@ export function TypeTabs({ value, onChange, s }: { value: ArchiveTab; onChange: 
   );
 }
 
-/** 멤버 필터: 아무도 안 고르면 모두 진하게, 고르면 고른 사람만 진하게 + 체크 */
+/** 멤버 필터: 오른쪽 위 빈 체크 원(고를 수 있음), 고르면 남색 체크 + 고르지 않은 사람은 흐리게 */
 export function MemberFilter({
   members,
   selected,
@@ -84,11 +84,16 @@ export function MemberFilter({
           >
             <View style={{ width: size, height: size }}>
               <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: m.color }} />
-              {on && (
-                <View style={[styles.badge, { width: badge, height: badge, borderRadius: badge / 2 }]}>
-                  <Icon name="check" size={badge * 0.7} color={colors.white2} />
-                </View>
-              )}
+              {/* 빈 체크 원 = 고를 수 있다는 힌트, 고르면 남색 + 체크 */}
+              <View
+                style={[
+                  styles.badge,
+                  { width: badge, height: badge, borderRadius: badge / 2 },
+                  on ? styles.badgeOn : styles.badgeOff,
+                ]}
+              >
+                {on && <Icon name="check" size={badge * 0.7} color={colors.white2} />}
+              </View>
             </View>
             <Txt style={[styles.memberName, { marginTop: 6 * s }, on && { fontFamily: fonts.bold }]} color={colors.ink}>
               {m.name}
@@ -260,12 +265,11 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -2,
     right: -4,
-    backgroundColor: colors.main,
-    borderWidth: 1.5,
-    borderColor: colors.white2,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  badgeOff: { backgroundColor: colors.white2, borderWidth: 1.5, borderColor: colors.grayMid },
+  badgeOn: { backgroundColor: colors.main, borderWidth: 1.5, borderColor: colors.white2 },
   memberName: { fontFamily: fonts.medium, fontSize: 12 },
   emotionRow: { flexDirection: 'row', justifyContent: 'center' },
   emotionCell: { alignItems: 'center', borderRadius: 4.3 },
