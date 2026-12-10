@@ -10,7 +10,7 @@ import { Icon, type IconName } from '@/components/Icon';
 import { notify } from '@/components/notify';
 import { PageSlider } from '@/components/PageSlider';
 import { Paper } from '@/components/Paper';
-import { TopBar } from '@/components/TopBar';
+import { TOP_BAR_HEIGHT, TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
 import { bookById, hasRead } from '@/data/seed';
 import { useReports } from '@/data/reportStore';
@@ -164,7 +164,7 @@ export default function BoardScreen() {
       </View>
 
       <View
-        style={[styles.pageArea, { marginBottom: onCover ? 60 : panelHeight - 20 }]}
+        style={[styles.pageArea, { marginBottom: onCover ? insets.top + TOP_BAR_HEIGHT + FILTER_ROW_HEIGHT : panelHeight - 20 }]}
         onLayout={(e: LayoutChangeEvent) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
         {...swipe.panHandlers}
       >
@@ -190,7 +190,7 @@ export default function BoardScreen() {
 
       {!archived && (
         <View
-          style={[styles.fabArea, { right: 16 * s, bottom: (onCover ? 40 + insets.bottom : panelHeight) + 13 * s }]}
+          style={[styles.fabArea, { right: 16 * s, bottom: (onCover ? 12 + insets.bottom : panelHeight) + 13 * s }]}
           pointerEvents="box-none"
         >
           {menuOpen &&
@@ -256,9 +256,18 @@ export default function BoardScreen() {
   );
 }
 
+// 표지 화면에서 책을 화면 세로 중앙에 두기 위해 위쪽(상단바+필터줄)만큼 아래도 비운다
+const FILTER_ROW_HEIGHT = 63;
+
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.main },
-  filterRow: { height: 63, alignItems: 'flex-end', justifyContent: 'center', paddingHorizontal: 16, paddingBottom: 8 },
+  filterRow: {
+    height: FILTER_ROW_HEIGHT,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+  },
   pageArea: { flex: 1, paddingLeft: 16 },
   locked: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingBottom: 80 },
   fabArea: { position: 'absolute', alignItems: 'flex-end', gap: 11 },

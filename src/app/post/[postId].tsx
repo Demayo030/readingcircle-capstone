@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 
 import { Icon } from '@/components/Icon';
+import { showToast } from '@/components/Toast';
 import { Paper, fillImage } from '@/components/Paper';
 import {
   AvatarBlock,
@@ -141,6 +142,7 @@ export default function PostScreen() {
           <ReplyInput
             onSend={(text) => {
               addReply(post.id, text);
+              showToast('답글 작성이 완료되었습니다.');
               setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
             }}
           />

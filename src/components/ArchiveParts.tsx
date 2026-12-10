@@ -39,7 +39,8 @@ export function TypeTabs({ value, onChange, s }: { value: ArchiveTab; onChange: 
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
           >
-            <Txt style={[styles.tabText, { opacity: on ? 1 : 0.7 }]} color={colors.white2}>
+            {/* 한글 글리프가 줄 상자 안에서 위로 치우쳐 보여 살짝 내려 가운데로 맞춘다 */}
+            <Txt style={[styles.tabText, { opacity: on ? 1 : 0.7, lineHeight: h, marginTop: 2.5 * s }]} color={colors.white2}>
               {t.label}
             </Txt>
           </Pressable>
