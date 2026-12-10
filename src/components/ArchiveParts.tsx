@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
   badge: {
     position: 'absolute',
     top: 0,
-    backgroundColor: '#7D7D7D',
+    backgroundColor: colors.gray,
     borderWidth: 1.2,
     borderColor: colors.white2,
     alignItems: 'center',
