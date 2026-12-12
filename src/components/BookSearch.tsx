@@ -4,7 +4,7 @@ import { ActivityIndicator, Image, Pressable, StyleSheet, TextInput, View } from
 
 import { bookCover, genericCover } from '@/data/assets';
 import { makeColorCover } from '@/data/colorCover';
-import { sameBook, type BookPick } from '@/data/clubStore';
+import { BOOK_CATALOG, sameBook, type BookPick } from '@/data/clubStore';
 import { searchBooks } from '@/data/kakao';
 import { colors, fonts } from '@/theme/tokens';
 import { Icon } from './Icon';
@@ -43,16 +43,24 @@ export function BookSearch({
       setRemote({
         q,
         list: r
-          ? r.map((b) => ({
-              key: b.isbn,
-              title: b.title,
-              author: b.author,
-              publisher: b.publisher,
-              year: b.year,
-              // 직접 등록하지 않은 책은 랜덤 색 표지 (같은 책은 같은 색). 웹은 제목을 적은 표지 그림까지 만든다
-              cover: genericCover(b.isbn || b.title),
-              coverUrl: makeColorCover(b.title, b.author, b.isbn || b.title),
-            }))
+          ? r.map((b) => {
+              // 앱에 표지를 등록해 둔 책(예시 서클 책)은 그 표지를 그대로 쓴다
+              const known = BOOK_CATALOG.find((c) => sameBook(c, b));
+              return {
+                key: b.isbn,
+                title: b.title,
+                author: b.author,
+                publisher: b.publisher,
+                year: b.year,
+                ...(known
+                  ? { cover: known.cover }
+                  : {
+                      // 직접 등록하지 않은 책은 랜덤 색 표지 (같은 책은 같은 색). 웹은 제목을 적은 표지 그림까지 만든다
+                      cover: genericCover(b.isbn || b.title),
+                      coverUrl: makeColorCover(b.title, b.author, b.isbn || b.title),
+                    }),
+              };
+            })
           : null,
       });
     }, 600);
