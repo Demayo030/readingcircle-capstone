@@ -508,7 +508,31 @@ export function ClubProvider({ children }: { children: ReactNode }) {
           }
           return { ...d, edits: { ...d.edits, [circleId]: { ...d.edits?.[circleId], ...e } } };
         }),
-      removeCircle: (circleId) => update((d) => ({ ...d, removed: [...(d.removed ?? []), circleId] })),
+      // 해체: 홈에서 숨기고(예시 서클은 seed에 남으므로) 그 서클에 딸린 기록을 모두 지운다
+      removeCircle: (circleId) =>
+        update((d) => {
+          const c = circles.find((x) => x.id === circleId);
+          const bookIds = c?.bookIds ?? [];
+          const drop = <T,>(rec: Record<string, T> | undefined, keys: string[]) => {
+            const next = { ...rec };
+            keys.forEach((k) => delete next[k]);
+            return next;
+          };
+          return {
+            ...d,
+            removed: [...new Set([...(d.removed ?? []), circleId])],
+            customCircles: d.customCircles.filter((x) => x.id !== circleId),
+            customBooks: d.customBooks.filter((b) => !bookIds.includes(b.id)),
+            pens: drop(d.pens, [circleId]),
+            nicks: drop(d.nicks, [circleId]),
+            edits: drop(d.edits, [circleId]),
+            holders: drop(d.holders, bookIds),
+            inviteSeen: drop(d.inviteSeen, [circleId]),
+            exchanged: drop(d.exchanged, [circleId]),
+            notices: drop(d.notices, [circleId]),
+            schedules: drop(d.schedules, [circleId]),
+          };
+        }),
       reorder: (circleId, memberIds, round) => {
         const c = circles.find((x) => x.id === circleId);
         if (!c) return false;

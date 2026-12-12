@@ -63,7 +63,7 @@ export const images = {
   page: require('../../assets/images/page-texture.jpg'),
   /** 프로필 사진을 정하기 전 기본 사진 (Reading Circle R 아이콘) */
   // 프로필 사진을 등록하지 않은 계정의 기본 프로필 = 앱 아이콘
-  defaultAvatar: require('../../assets/images/icon.png'),
+  defaultAvatar: require('../../assets/images/default-avatar.png'),
 };
 
 /** 시연 계정이 처음부터 등록해 둔 프로필 사진 (Pixabay 무료 이미지) */

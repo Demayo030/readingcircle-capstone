@@ -61,6 +61,8 @@ interface ReportStore {
   ) => void;
   markSeen: (circleId: string, memberId: MemberId) => void;
   resetReports: () => void;
+  /** 서클 해체: 그 서클의 리포트를 지운다 */
+  purgeCircle: (circleId: string) => void;
 }
 
 const ReportContext = createContext<ReportStore | null>(null);
@@ -118,10 +120,19 @@ export function ReportProvider({ children }: { children: ReactNode }) {
   );
 
   const resetReports = useCallback(() => setData(empty()), []);
+  const purgeCircle = useCallback(
+    (circleId: string) =>
+      setData((d) => {
+        const rest = { ...d.circles };
+        delete rest[circleId];
+        return { ...d, circles: rest };
+      }),
+    [],
+  );
 
   const value = useMemo(
-    () => ({ reports: data.circles, endCircle, submitReport, markSeen, resetReports }),
-    [data.circles, endCircle, submitReport, markSeen, resetReports],
+    () => ({ reports: data.circles, endCircle, submitReport, markSeen, resetReports, purgeCircle }),
+    [data.circles, endCircle, submitReport, markSeen, resetReports, purgeCircle],
   );
 
   return <ReportContext.Provider value={value}>{children}</ReportContext.Provider>;

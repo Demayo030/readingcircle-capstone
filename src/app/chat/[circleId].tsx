@@ -17,22 +17,11 @@ import { useChat, type ChatMessage } from '@/data/chatStore';
 import { penColor } from '@/data/clubStore';
 import { bookById, circles, hasRead, memberById } from '@/data/seed';
 import { useCircle, useMe, useStore } from '@/data/store';
-import type { Circle, MemberId, Post, PostType } from '@/data/types';
+import type { Circle, MemberId, PostType } from '@/data/types';
 import { colors, fonts, radius, shadow } from '@/theme/tokens';
 
 const TYPE_LABEL: Record<PostType, string> = { comment: '코멘트', question: '질문', vote: '투표', link: '링크' };
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
-
-/**
- * 앱 활동 카드: 새 댓글을 하루 단위로 한 장에 묶어 대화 사이에 끼운다.
- * (댓글이 많아져도 대화가 묻히지 않게, 자세한 건 도서별 게시판에서 본다)
- */
-type Item = ChatMessage | { id: string; kind: 'digest'; posts: Post[]; ts: number };
-
-const postTs = (id: string) => {
-  const n = parseInt(id.split('-')[1] ?? '', 36);
-  return Number.isFinite(n) && n > 1e12 ? n : 0;
-};
 
 const dateLabel = (ts: number) => {
   const d = new Date(ts);
@@ -50,28 +39,13 @@ export default function ChatRoom() {
   const circle = useCircle(circleId) ?? circles[0];
   const me = useMe();
   const insets = useSafeAreaInsets();
-  const { data } = useStore();
   const { messagesOf, send, markRead } = useChat();
   const [text, setText] = useState('');
   const [sheet, setSheet] = useState<null | 'menu'>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  const circlePosts = data.posts.filter((p) => circle.bookIds.includes(p.bookId));
-  // 새 댓글(작성 시각이 있는 것)을 날짜별로 묶는다
-  const byDay = new Map<string, Post[]>();
-  for (const p of circlePosts) {
-    const ts = postTs(p.id);
-    if (!ts) continue;
-    const key = new Date(ts).toDateString();
-    byDay.set(key, [...(byDay.get(key) ?? []), p]);
-  }
-  const digests: Item[] = [...byDay.entries()].map(([key, posts]) => ({
-    id: `digest-${key}`,
-    kind: 'digest' as const,
-    posts,
-    ts: Math.max(...posts.map((p) => postTs(p.id))),
-  }));
-  const items: Item[] = [...messagesOf(circle.id), ...digests].sort((a, b) => a.ts - b.ts);
+  // 게시물 등록은 채팅방에 따로 알리지 않는다 (대화와 앱 안내 메시지만)
+  const items: ChatMessage[] = [...messagesOf(circle.id)].sort((a, b) => a.ts - b.ts);
 
   const lastTs = items.length ? items[items.length - 1].ts : 0;
   useEffect(() => {
@@ -133,8 +107,6 @@ export default function ChatRoom() {
                       {m.text}
                     </Txt>
                   </View>
-                ) : m.kind === 'digest' ? (
-                  <Digest posts={m.posts} circle={circle} me={me} />
                 ) : (
                   <Bubble
                     m={m}
@@ -323,47 +295,6 @@ function PostCard({ postId, circle, me }: { postId: string; circle: Circle; me: 
   );
 }
 
-/** 하루치 새 댓글 묶음: 책 이름을 누르면 그 도서별 게시판으로 */
-function Digest({ posts, circle, me }: { posts: Post[]; circle: Circle; me: MemberId }) {
-  const byBook = new Map<string, number>();
-  posts.forEach((p) => byBook.set(p.bookId, (byBook.get(p.bookId) ?? 0) + 1));
-  const writers = [...new Set(posts.map((p) => p.authorId))];
-  return (
-    <View style={styles.digest}>
-      <View style={styles.digestHead}>
-        <View style={{ flexDirection: 'row' }}>
-          {writers.map((id, i) => (
-            <View key={id} style={[styles.dot, { backgroundColor: penColor(id, circle.id), marginLeft: i ? -4 : 0 }]} />
-          ))}
-        </View>
-        <Txt variant="captionBold" color={colors.ink}>
-          {`새 게시물 ${posts.length}개`}
-        </Txt>
-      </View>
-      <View style={styles.chips}>
-        {[...byBook.entries()].map(([bookId, n]) => {
-          const title = bookById(bookId)?.title ?? '';
-          const open = canSee(circle, bookId, me);
-          return (
-            <Pressable
-              key={bookId}
-              onPress={() => (open ? router.push(`/book/${bookId}`) : lockedNotice(title))}
-              style={[styles.chip, !open && { borderColor: colors.grayMid }]}
-              accessibilityRole="button"
-              accessibilityLabel={open ? `${title} 게시판 열기, 새 게시물 ${n}개` : `${title}, 아직 읽지 않은 도서`}
-            >
-              {!open && <Icon name="lock" size={12} color={colors.gray} />}
-              <Txt variant="caption" color={open ? colors.main : colors.gray}>
-                {`「${title}」 ${n}`}
-              </Txt>
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
-
 function Sheet({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
@@ -428,31 +359,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white2,
   },
   thumb: { width: 36, height: 36, borderRadius: radius.sticker, alignItems: 'center', justifyContent: 'center' },
-  digest: {
-    alignSelf: 'center',
-    maxWidth: 340,
-    gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: colors.main,
-    backgroundColor: colors.white2,
-  },
-  digestHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.main,
-  },
-  dot: { width: 12, height: 12, borderRadius: 6 },
   inputBar: {
     flexDirection: 'row',
     alignItems: 'flex-end',

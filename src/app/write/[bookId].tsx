@@ -474,29 +474,16 @@ export default function WriteScreen() {
 
 /**
  * 필수 입력칸: 비어 있을 때 placeholder 뒤에 빨간 *.
- * 아직 안 쓴 칸은 회색, 지금 쓰고 있는 칸(포커스)과 다 쓴 칸은 검정.
+ * 쓰기 전 안내 문구는 항상 회색, 쓰고 있거나 다 쓴 글은 검정.
  */
-function Field({ required, style, onFocus, onBlur, ...props }: TextInputProps & { required?: boolean }) {
-  const [focused, setFocused] = useState(false);
+function Field({ required, style, ...props }: TextInputProps & { required?: boolean }) {
   const flat = StyleSheet.flatten(style);
   return (
     <View style={styles.fieldWrap}>
-      <TxtInput
-        {...props}
-        placeholder=""
-        style={[style, noOutline]}
-        onFocus={(e) => {
-          setFocused(true);
-          onFocus?.(e);
-        }}
-        onBlur={(e) => {
-          setFocused(false);
-          onBlur?.(e);
-        }}
-      />
+      <TxtInput {...props} placeholder="" style={[style, noOutline]} />
       {props.value === '' && (
         <View style={styles.placeholder} pointerEvents="none">
-          <Txt style={[{ ...flat, height: undefined }, styles.placeholderText, { color: focused ? colors.black : colors.gray }]}>
+          <Txt style={[{ ...flat, height: undefined }, styles.placeholderText, { color: colors.gray }]}>
             {props.placeholder}
             {required && <Txt style={[{ ...flat, height: undefined }, { color: colors.required }]}>{' *'}</Txt>}
           </Txt>

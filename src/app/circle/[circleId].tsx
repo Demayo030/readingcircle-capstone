@@ -39,15 +39,18 @@ export default function CircleScreen() {
   }, [toast]);
   const found = useCircle(circleId);
   const fallback = useCircle(circles[0].id)!;
-  const circle = found ?? fallback;
+  // 해체 직후 화면이 닫히는 동안 다른 서클로 바뀌어 그려지지 않도록 마지막 서클을 붙잡아 둔다
+  const [kept, setKept] = useState(found);
+  if (found && found !== kept) setKept(found);
+  const circle = found ?? kept ?? fallback;
   const s = useScale();
   const me = useMe();
   const insets = useSafeAreaInsets();
   const { removeCircle, joinAll, exchanged, seeExchanged, removeExchange } = useClub();
   const admin = isCircleAdmin(circle, me);
-  const { reports } = useReports();
-  const { setRound } = useStore();
-  const { addSystem, unreadCount } = useChat();
+  const { reports, purgeCircle: purgeReports } = useReports();
+  const { setRound, purgeCircle: purgePosts } = useStore();
+  const { addSystem, unreadCount, purgeCircle: purgeChat } = useChat();
   // 마지막 교환까지 끝났는데 아직 종료하지 않은 서클(독서팟)에 들어오면 '교환 완료' 팝업 (89:14100)
   const archived = !!reports[circle.id];
   // 내가 고른 책 (직접 만든 서클의 책만 바꿀 수 있다)
@@ -235,7 +238,7 @@ export default function CircleScreen() {
                 style={styles.iconBtn}
                 accessibilityLabel="공지사항·교환 일정"
               >
-                <Icon shadow name="calendar" size={27} color={colors.white2} strokeWidth={2} />
+                <Icon shadow name="notice" size={27} color={colors.white2} strokeWidth={2} />
               </Pressable>
             )}
             <Pressable
@@ -299,8 +302,15 @@ export default function CircleScreen() {
                                     `${circle.name} 서클이 홈에서 사라지고 다시 되돌릴 수 없어요.`,
                                     '해체하기',
                                     () => {
-                                      removeCircle(circle.id);
+                                      // 먼저 홈으로 나간 뒤, 서클과 딸린 기록(게시물·답글·채팅·리포트·공지·교환일)을 모두 지운다
+                                      const { id, bookIds } = circle;
                                       router.replace('/home');
+                                      setTimeout(() => {
+                                        purgePosts(id, bookIds);
+                                        purgeChat(id);
+                                        purgeReports(id);
+                                        removeCircle(id);
+                                      }, 0);
                                     },
                                     'danger',
                                   ),

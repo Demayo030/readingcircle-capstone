@@ -268,7 +268,7 @@ export default function ReportScreen() {
               />
               {/* 안내 문구의 *만 빨간색으로 (placeholder는 한 가지 색만 돼서 직접 그린다) */}
               {!editing.text && (
-                <Txt pointerEvents="none" style={[styles.reviewInput, styles.hintOver]} color={colors.gray}>
+                <Txt pointerEvents="none" style={[styles.reviewInput, styles.hintOver, { color: colors.gray }]}>
                   총평을 작성해주세요.<Text style={{ color: colors.required }}> *</Text>
                 </Txt>
               )}

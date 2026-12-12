@@ -119,6 +119,8 @@ interface Chat {
   /** 서클의 마지막 메시지 (다른 사람이 보낸 것 중) */
   lastFromOthers: (circleId: string, me: MemberId) => ChatMessage | undefined;
   resetChat: () => void;
+  /** 서클 해체: 그 서클의 대화를 모두 지운다 */
+  purgeCircle: (circleId: string) => void;
 }
 
 const ChatContext = createContext<Chat | null>(null);
@@ -191,6 +193,12 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         return list.reduce<ChatMessage | undefined>((a, m) => (!a || m.ts > a.ts ? m : a), undefined);
       },
       resetChat: () => setData(createChatData()),
+      purgeCircle: (circleId) =>
+        setData((d) => {
+          const lastRead = { ...d.lastRead };
+          delete lastRead[circleId];
+          return { ...d, messages: d.messages.filter((m) => m.circleId !== circleId), lastRead };
+        }),
     }),
     [data, ready, update],
   );

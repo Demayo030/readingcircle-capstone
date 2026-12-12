@@ -149,6 +149,8 @@ export function ReportTicket({
           >
             <Txt style={styles.small} color={fieldText}>
               Rating
+              {/* 별점도 필수: 아직 안 골랐으면 빨간 * */}
+              {editable && !rating && <Text style={{ color: colors.required, fontFamily: fonts.bold }}> *</Text>}
             </Txt>
             <Stars
               value={rating}
@@ -176,10 +178,10 @@ export function ReportTicket({
                   maxLength={TICKET_COMMENT_MAX}
                   multiline
                   accessibilityLabel="게시물에 대한 의견"
-                  style={[styles.input, { color: colors.ink }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
+                  style={[styles.input, { color: colors.black }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
                 />
                 {!comment && (
-                  <Txt pointerEvents="none" style={[styles.input, styles.hintOver]} color={colors.gray}>
+                  <Txt pointerEvents="none" style={[styles.input, styles.hintOver, { color: colors.gray }]}>
                     게시물에 대한 의견을 남겨주세요.
                     <Text style={{ color: colors.required, fontFamily: fonts.bold }}> *</Text>
                   </Txt>

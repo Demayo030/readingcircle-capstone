@@ -70,7 +70,7 @@ export default function ScheduleEdit() {
   return (
     <Paper>
       <TopBar
-        title="교환일정 설정"
+        title={cur ? '교환일정 수정' : '교환일정 설정'}
         right={
           <Pressable onPress={save} disabled={!ok} hitSlop={10} accessibilityRole="button">
             <Txt variant="headerBold" color={ok ? colors.black : colors.gray}>

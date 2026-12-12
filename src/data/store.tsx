@@ -33,6 +33,8 @@ interface Store {
   /** 회차를 직접 정한다 (교환 취소하기: 한 회차 되돌리기) */
   setRound: (circleId: string, round: number) => void;
   resetDemo: () => void;
+  /** 서클 해체: 그 서클 도서들의 게시물·답글·페이지 기록과 회차를 지운다 */
+  purgeCircle: (circleId: string, bookIds: string[]) => void;
 }
 
 const StoreContext = createContext<Store | null>(null);
@@ -125,6 +127,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           return { ...d, roundByCircle: { ...d.roundByCircle, [circleId]: next } };
         }),
       resetDemo: () => update((d) => ({ ...createSeedData(), currentUserId: d.currentUserId })),
+      purgeCircle: (circleId, bookIds) =>
+        update((d) => {
+          const gone = new Set(d.posts.filter((p) => bookIds.includes(p.bookId)).map((p) => p.id));
+          const pageByBook = { ...d.pageByBook };
+          bookIds.forEach((b) => delete pageByBook[b]);
+          const roundByCircle = { ...d.roundByCircle };
+          delete roundByCircle[circleId];
+          return {
+            ...d,
+            posts: d.posts.filter((p) => !gone.has(p.id)),
+            replies: d.replies.filter((r) => !gone.has(r.postId)),
+            pageByBook,
+            roundByCircle,
+          };
+        }),
     }),
     [view, ready, update],
   );

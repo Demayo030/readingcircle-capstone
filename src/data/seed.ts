@@ -6,6 +6,7 @@ import { otherBookPosts, otherBookReplies } from './otherBooksSeed';
 import { pastBooks, pastCircle, pastPosts, pastReplies } from './pastCircleSeed';
 import { alignSeedDates } from './seedDates';
 import type { AppData, Book, Circle, Member, MemberId, Post, Reply } from './types';
+import { demoPeople } from './demoPeople';
 
 /**
  * 시연용 예시 데이터. 앱을 처음 열거나 "예시 데이터로 초기화"를 누르면 이 상태로 돌아간다.
@@ -22,6 +23,8 @@ export const members: Member[] = [
   // 서클에 아직 속하지 않은 예시 계정 (5~6명 서클 만들기 시연용)
   { id: 'seoyeon', name: '서연', color: '#C35E32' },
   { id: 'doyun', name: '도윤', color: '#8E44A0' },
+  // 아이디 검색으로 초대해 볼 수 있는 시연 계정 (알파벳마다 3개)
+  ...demoPeople,
 ];
 
 export const memberById = (id: MemberId) => members.find((m) => m.id === id)!;

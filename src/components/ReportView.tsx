@@ -429,6 +429,7 @@ export function ReportSheet({
   children: ReactNode;
 }) {
   const w = width ?? 398 * s;
+  const Body = maxHeight ? ScrollView : View;
   return (
     <View style={[styles.sheet, { width: w }, maxHeight ? { maxHeight } : null]}>
       <View style={[styles.sheetHead, { backgroundColor: color }]}>
@@ -449,11 +450,11 @@ export function ReportSheet({
           <Icon name="close" size={24} color={colors.white2} />
         </Pressable>
       </View>
-      <ScrollView
+      {/* 높이를 묶을 때만 카드 안에서 스크롤. 아니면 일반 View로 두어야 바깥 세로 스크롤·가로 넘기기가 막히지 않는다
+          (react-native-web은 scrollEnabled=false인 ScrollView에 touch-action: none을 걸어 터치 스크롤을 모두 막는다) */}
+      <Body
         style={{ backgroundColor: color, flexGrow: 0 }}
-        scrollEnabled={!!maxHeight}
-        showsVerticalScrollIndicator={false}
-        bounces={false}
+        {...(maxHeight ? { showsVerticalScrollIndicator: false, bounces: false } : null)}
       >
         <View style={[styles.cream, { marginTop: book ? 120 * s : 0, paddingTop: book ? 70 * s : 14 }]}>{children}</View>
         {/* 리포트 카드는 오른쪽 위 X로만 닫는다 (아래 '닫기' 없음) */}
@@ -472,13 +473,13 @@ export function ReportSheet({
             accessibilityRole="button"
             accessibilityLabel={`${book.title} 북아카이브로 이동`}
           >
-            <Txt variant="captionBold" color={colors.white2}>
+            <Txt variant="captionBold" color={color}>
               북아카이브로 이동
             </Txt>
-            <Icon name="chevron-right" size={14} color={colors.white2} strokeWidth={2.2} />
+            <Icon name="chevron-right" size={14} color={color} strokeWidth={2.2} />
           </Pressable>
         )}
-      </ScrollView>
+      </Body>
     </View>
   );
 }
@@ -509,7 +510,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
-    backgroundColor: 'rgba(20,24,60,0.78)',
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
   },
   reportPaper: {
     backgroundColor: '#FFFFFF',

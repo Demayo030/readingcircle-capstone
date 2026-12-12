@@ -59,7 +59,16 @@ export default function NewCircle() {
     });
   const q = query.trim().toLowerCase();
   // 미리 보여주는 친구 목록 없이, 아이디로 검색한 사람만 보여준다
-  const results = q ? people.filter((p) => p.loginId.toLowerCase().includes(q)) : [];
+  // 입력한 글자로 시작하는 아이디를 먼저, 그다음 중간에 들어 있는 아이디 (각각 가나다·abc순)
+  const results = q
+    ? people
+        .filter((p) => p.loginId.toLowerCase().includes(q))
+        .sort(
+          (a, b) =>
+            Number(!a.loginId.toLowerCase().startsWith(q)) - Number(!b.loginId.toLowerCase().startsWith(q)) ||
+            a.loginId.localeCompare(b.loginId),
+        )
+    : [];
 
   const valid =
     step === 'members'

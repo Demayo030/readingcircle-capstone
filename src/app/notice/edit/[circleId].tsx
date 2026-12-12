@@ -52,7 +52,7 @@ export default function NoticeEdit() {
           {!title && <Txt style={styles.star}>*</Txt>}
           <Icon name="edit" size={16} color={colors.gray} />
         </View>
-        {/* 제목도 고칠 수 있다는 걸 알리도록: 회색 글자 + 밑줄 + 연필, 그리고 안내 */}
+        {/* 제목도 고칠 수 있다는 걸 알리도록: 밑줄 + 연필, 그리고 안내 (입력한 글자는 검정) */}
         <Txt variant="caption" color={colors.gray} style={{ marginTop: 6 }}>
           제목을 눌러 바꿀 수 있어요.
         </Txt>
@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: fonts.bold,
     fontSize: 20,
-    color: colors.gray,
+    color: colors.black,
     paddingVertical: 6,
     outlineStyle: 'none',
   } as object,
