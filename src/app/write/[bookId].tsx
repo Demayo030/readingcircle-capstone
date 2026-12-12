@@ -21,7 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BookPage } from '@/components/BookPage';
 import { useScale } from '@/components/Frame';
 import { Icon } from '@/components/Icon';
-import { CloseRow, DialogBackdrop, DialogCard, DialogItem } from '@/components/Dialog';
+import { DialogBackdrop, DialogCard, DialogItem } from '@/components/Dialog';
 import { notify } from '@/components/notify';
 import { Paper } from '@/components/Paper';
 import { PostPhoto } from '@/components/PostParts';
@@ -181,7 +181,7 @@ export default function WriteScreen() {
         sticker: placement,
       });
       router.back();
-      showToast('댓글 작성이 완료되었습니다.');
+      showToast('게시물 작성이 완료되었습니다.');
     }
   };
 
@@ -205,7 +205,7 @@ export default function WriteScreen() {
           right={<TopBarAction label="완료" color={colors.white2} onPress={goNext} />}
         />
         <Txt variant="small" color={colors.white2} style={styles.placeHint}>
-          원하는 위치에 댓글을 배치해주세요.{'\n'}꼭짓점을 잡고 돌리면 각도를 바꿀 수 있어요.
+          원하는 위치에 게시물을 배치해주세요.{'\n'}꼭짓점을 잡고 돌리면 각도를 바꿀 수 있어요.
         </Txt>
         <View
           style={[styles.placeArea, { marginBottom: insets.bottom + 40 }]}
@@ -302,13 +302,13 @@ export default function WriteScreen() {
                   onPress={() => setSheetFor('body')}
                   style={styles.upload}
                   accessibilityRole="button"
-                  accessibilityLabel="책 속 문장 사진 올리기"
+                  accessibilityLabel="도서 속 문장 사진 올리기"
                 >
                   <View style={styles.uploadPlus}>
                     <Icon name="plus" size={20} color="#000" strokeWidth={1.6} />
                   </View>
                   <Txt style={styles.uploadText} color={colors.gray}>
-                    {'책 속 문장이나 멤버들의 댓글을\n업로드해주세요.'}
+                    {'도서 속 문장이나 멤버들의 댓글을\n업로드해주세요.'}
                     {imageRequired && (
                       <Txt style={styles.uploadText} color={colors.required}>
                         {' *'}
@@ -395,7 +395,6 @@ export default function WriteScreen() {
           <DialogCard title="이미지 등록">
             <DialogItem label="앨범에서 사진 선택" onPress={() => pickFromSheet('library')} />
             <DialogItem label="사진 촬영" onPress={() => pickFromSheet('camera')} />
-            <CloseRow onPress={() => setSheetFor(null)} />
           </DialogCard>
         </DialogBackdrop>
       )}
@@ -403,7 +402,7 @@ export default function WriteScreen() {
       {step === 'emotion' && (
         <View style={styles.emotionWrap}>
           <Txt variant="headerBold" style={styles.emotionTitle}>
-            {'해당 댓글을 작성하면서\n느낀 감정을 선택해주세요.'}
+            {'해당 게시물을 작성하면서\n느낀 감정을 선택해주세요.'}
           </Txt>
           <View style={styles.emotionRow}>
             {EMOTIONS.map((e) => {

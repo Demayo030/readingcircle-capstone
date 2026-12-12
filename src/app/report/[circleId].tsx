@@ -45,7 +45,6 @@ export default function ReportScreen() {
   const [bestIdx, setBestIdx] = useState(0);
   const [worstIdx, setWorstIdx] = useState(0);
   /** 댓글을 눌렀을 때 아래에 뜨는 '댓글 보러가기' 팝업의 대상 (6:9453) */
-  const [focusPost, setFocusPost] = useState<string | null>(null);
   const [reviewIdx, setReviewIdx] = useState(0);
   const [reviews, setReviews] = useState<Record<string, BookReview>>({});
   const [editing, setEditing] = useState<BookReview>({ rating: 0, text: '' });
@@ -64,10 +63,7 @@ export default function ReportScreen() {
   useFocusEffect(
     useCallback(() => {
       const id = takePendingPick();
-      if (id) {
-        setPicked(id);
-        setFocusPost(null);
-      }
+      if (id) setPicked(id);
     }, []),
   );
 
@@ -320,20 +316,20 @@ export default function ReportScreen() {
     return (
       <Paper>
         {bar(next('다음', !!picked, () => go('ticket')))}
-        <ScrollView contentContainerStyle={{ paddingBottom: 110 + insets.bottom }}>
-          <StepHeading icon="award" label="베스트리더 어워드" title={'해당 멤버가 남긴 가장 인상 깊은\n댓글을 선택해주세요.'} />
+        <ScrollView contentContainerStyle={{ paddingBottom: 40 + insets.bottom }}>
+          <StepHeading icon="award" label="베스트리더 어워드" title={'해당 멤버가 남긴 가장 인상 깊은\n게시물을 선택해주세요.'} />
           <View style={[styles.bookRow, { marginTop: 34 * s, gap: 10 * s }]}>
             {books.map((b, i) => (
               <BookThumb key={b.id} book={b} active={i === postBookIdx} s={s} onPress={() => setPostBookIdx(i)} />
             ))}
           </View>
-          <View style={{ marginTop: 22 * s }}>
+          <View style={{ marginTop: 22 * s, paddingHorizontal: 16 }}>
             <TypeTabs value={postTab} onChange={setPostTab} s={s} />
           </View>
           <View style={{ paddingHorizontal: 16, marginTop: 22 * s, gap: 10 * s }}>
             {readerPosts.length === 0 ? (
               <Txt variant="small" color={colors.gray} style={{ textAlign: 'center', marginTop: 30 }}>
-                {`${reader?.name ?? ''}님이 이 책에 남긴 댓글이 없어요.`}
+                {`${reader?.name ?? ''}님이 이 도서에 남긴 게시물이 없어요.`}
               </Txt>
             ) : (
               readerPosts.map((p) => (
@@ -344,26 +340,14 @@ export default function ReportScreen() {
                   s={s}
                   selected={p.id === picked}
                   checked={p.id === picked}
-                  onPress={() => {
-                    // 누르는 즉시 선택(색 채움·'다음' 활성) + '댓글 보러가기' 표시
-                    setPicked(p.id);
-                    setFocusPost(p.id);
-                  }}
+                  // 카드를 누르면 바로 선택(색 채움·'다음' 활성), 오른쪽 > 를 누르면 게시물을 보러 간다
+                  onPress={() => setPicked(p.id)}
+                  onOpen={() => router.push({ pathname: '/post/[postId]', params: { postId: p.id, pickFor: circle.id } })}
                 />
               ))
             )}
           </View>
         </ScrollView>
-        {/* 댓글을 누르면 '댓글 보러가기'. 댓글 화면 오른쪽 위 체크를 누르면 선택된 채로 돌아온다 (리포트작성14~16) */}
-        {focusPost && (
-          <View style={[styles.pickBar, { paddingBottom: 12 + Math.max(insets.bottom, 8) }]}>
-            <WideButton
-              label="댓글 보러가기"
-              style={{ flex: 1 }}
-              onPress={() => router.push({ pathname: '/post/[postId]', params: { postId: focusPost, pickFor: circle.id } })}
-            />
-          </View>
-        )}
       </Paper>
     );
   }

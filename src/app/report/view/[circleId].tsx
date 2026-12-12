@@ -9,7 +9,7 @@ import { DismissLayer } from '@/components/Dialog';
 import { useFrame, useScale } from '@/components/Frame';
 import { Stars } from '@/components/ReportParts';
 import { ReportTicket } from '@/components/ReportTicket';
-import { FOLDER_TOP, MemberDots, REPORT_COLORS, ReportFolder, ReportSheet, SheetCard, SmallLink } from '@/components/ReportView';
+import { FOLDER_TOP, MemberDots, REPORT_COLORS, ReportFolder, ReportSheet, SheetCard } from '@/components/ReportView';
 import { EMOTIONS, FaceSticker } from '@/components/Sticker';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
@@ -17,15 +17,16 @@ import { reportReady, useReports, type CircleReportState } from '@/data/reportSt
 import {
   averageRating,
   bestBookId,
-  bestReader,
+  bookReviews,
   emotionSummary,
   mostRepliedPost,
-  topReview,
+  readerTickets,
   worstBookId,
 } from '@/data/reportSummary';
+import { Avatar } from '@/components/AuthParts';
 import { bookCover } from '@/data/assets';
 import { bookById, memberById } from '@/data/seed';
-import { useCircle, useStore } from '@/data/store';
+import { useCircle, useMe, useStore } from '@/data/store';
 import type { Book } from '@/data/types';
 import { colors, fonts, shadow } from '@/theme/tokens';
 
@@ -47,6 +48,12 @@ export default function ReportViewScreen() {
   // 가운데 뜨는 리포트 카드의 최대 높이 (위아래 여백을 빼고 넘치면 카드 안에서 스크롤)
   const sheetMax = Math.min(height - insets.top - insets.bottom - 48, 640 * s);
   const [open, setOpen] = useState<Open>(null);
+  const me = useMe();
+  // 북아카이브: 도서별 게시판과 같은 첫 화면(표지 · 위 필터 · 아래 페이지 바)
+  const openArchive = (b: Book) => {
+    setOpen(null);
+    router.push({ pathname: '/book/[bookId]', params: { bookId: b.id } });
+  };
 
   const state = circle ? reports[circle.id] : undefined;
   const books = useMemo(() => (circle?.bookIds ?? []).map((id) => bookById(id)!).filter(Boolean), [circle]);
@@ -100,7 +107,7 @@ export default function ReportViewScreen() {
           />
         </View>
 
-        {/* 북아카이브 — 이 서클에서 읽은 책: 표지를 누르면 그 책의 댓글 모아보기(필터 목록) */}
+        {/* 북아카이브 — 이 서클에서 읽은 도서: 표지를 누르면 도서별 게시판과 같은 첫 화면(표지·필터·페이지 바) */}
         <View
           style={[
             styles.shelf,
@@ -111,13 +118,13 @@ export default function ReportViewScreen() {
             북아카이브
           </Txt>
           <Txt variant="caption" color={colors.gray} style={{ marginTop: 4 }}>
-            표지를 누르면 그 책에 함께 남긴 댓글을 모아 볼 수 있어요.
+            표지를 누르면 그 도서에 함께 남긴 게시물을 다시 볼 수 있어요.
           </Txt>
           <View style={[styles.shelfRow, { gap: 14 * s, marginTop: 16 * s }]}>
             {books.map((b) => (
               <Pressable
                 key={b.id}
-                onPress={() => router.push({ pathname: '/archive/[bookId]', params: { bookId: b.id } })}
+                onPress={() => openArchive(b)}
                 style={({ pressed }) => [{ width: 86 * s }, pressed && { opacity: 0.7 }]}
                 accessibilityRole="button"
                 accessibilityLabel={`${b.title} 북아카이브 보기`}
@@ -151,7 +158,6 @@ export default function ReportViewScreen() {
                   circleId={circle.id}
                   s={s}
                   onClose={() => setOpen(null)}
-                  onBookReport={(b) => setOpen({ kind: 'book', index: books.findIndex((x) => x.id === b.id) })}
                 />
               )}
             </View>
@@ -178,8 +184,8 @@ export default function ReportViewScreen() {
   );
 
   // ── 시트들 ──
-  function RatingCard({ book, color }: { book: Book; color: string }) {
-    const review = topReview(state!, book.id);
+  /** 평균 별점만 (베스트북·워스트북, 북리포트 맨 위) */
+  function AverageCard({ book, color }: { book: Book; color: string }) {
     return (
       <SheetCard style={{ alignItems: 'center' }}>
         <Txt variant="caption" color={colors.gray}>
@@ -189,20 +195,36 @@ export default function ReportViewScreen() {
           </Txt>
         </Txt>
         <Stars value={averageRating(state!, book.id)} size={38 * s} gap={6 * s} color={color} />
-        {review && (
-          <>
-            <Txt variant="smallBold" style={{ textAlign: 'center', marginTop: 4 }}>
-              “ {review.text} ”
-            </Txt>
-            <Txt variant="caption" color={colors.gray}>
-              -{memberById(review.memberId).name}-
-            </Txt>
-          </>
-        )}
-        <SmallLink
-          label="다른 리뷰 보러가기"
-          onPress={() => router.push({ pathname: '/report/reviews', params: { circleId: circle!.id, bookId: book.id } })}
-        />
+      </SheetCard>
+    );
+  }
+
+  /** 멤버별 별점·한 줄 평 (북리포트) — 내 평이 맨 위 */
+  function ReviewsCard({ book }: { book: Book }) {
+    const list = bookReviews(state!, book.id).sort((a, b) => (a.memberId === me ? -1 : b.memberId === me ? 1 : 0));
+    if (!list.length) return null;
+    return (
+      <SheetCard>
+        <Txt variant="smallBold">멤버들의 별점과 리뷰</Txt>
+        {list.map((r, i) => (
+          <View key={r.memberId} style={[styles.reviewRow, i > 0 && styles.reviewDivider]}>
+            <Avatar id={r.memberId} size={30} ring={false} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Txt variant="captionBold" color={colors.ink}>
+                  {memberById(r.memberId).name}
+                  {r.memberId === me ? ' (나)' : ''}
+                </Txt>
+                <Stars value={r.rating} size={13} gap={1} color={colors.main} />
+              </View>
+              {!!r.text && (
+                <Txt variant="small" color={colors.ink}>
+                  {r.text}
+                </Txt>
+              )}
+            </View>
+          </View>
+        ))}
       </SheetCard>
     );
   }
@@ -211,7 +233,6 @@ export default function ReportViewScreen() {
     kind,
     book,
     onClose,
-    onBookReport,
   }: {
     kind: 'best' | 'worst';
     book: Book;
@@ -219,7 +240,6 @@ export default function ReportViewScreen() {
     circleId: string;
     s: number;
     onClose: () => void;
-    onBookReport: (b: Book) => void;
   }) {
     const color = kind === 'best' ? REPORT_COLORS.best : REPORT_COLORS.worst;
     return (
@@ -228,11 +248,11 @@ export default function ReportViewScreen() {
         label={kind === 'best' ? '베스트북' : '워스트북'}
         book={book}
         onClose={onClose}
+        onArchive={() => openArchive(book)}
         s={s}
         maxHeight={sheetMax}
       >
-        <RatingCard book={book} color={color} />
-        <SmallLink label="책리포트 보러가기" onPress={() => onBookReport(book)} />
+        <AverageCard book={book} color={color} />
       </ReportSheet>
     );
   }
@@ -250,27 +270,29 @@ export default function ReportViewScreen() {
     const emo = emotionSummary(data.posts, book.id);
     const top = mostRepliedPost(data.posts, data.replies, book.id);
     return (
-      <ReportSheet color={REPORT_COLORS.book} book={book} onClose={onClose} s={s} width={386 * s}>
-        <RatingCard book={book} color={colors.main} />
+      <ReportSheet
+        color={REPORT_COLORS.book}
+        book={book}
+        onClose={onClose}
+        onArchive={() => openArchive(book)}
+        s={s}
+        width={386 * s}
+      >
+        <AverageCard book={book} color={colors.main} />
+        <ReviewsCard book={book} />
         <SheetCard style={{ alignItems: 'center' }}>
           <Txt variant="smallBold" style={{ textAlign: 'center' }}>
             {emo.sentence}
           </Txt>
           <View style={styles.emoRow}>
-            {/* 많이 받은 표정부터 (같으면 원래 순서) */}
-            {[...EMOTIONS]
-              .sort((a, b) => emo.counts[b.key] - emo.counts[a.key])
-              .map((e) => (
-                <View key={e.key} style={{ alignItems: 'center', gap: 4 }}>
-                  <FaceSticker color={colors.main} emotion={e.key} size={38 * s} />
-                  <Txt variant="caption">{emo.counts[e.key]}</Txt>
-                </View>
-              ))}
+            {/* 게시판 필터와 같은 감정 순서 */}
+            {EMOTIONS.map((e) => (
+              <View key={e.key} style={{ alignItems: 'center', gap: 4 }}>
+                <FaceSticker color={colors.main} emotion={e.key} size={38 * s} />
+                <Txt variant="caption">{emo.counts[e.key]}</Txt>
+              </View>
+            ))}
           </View>
-          <SmallLink
-            label="도서별 게시판 보기"
-            onPress={() => router.push({ pathname: '/book/[bookId]', params: { bookId: book.id } })}
-          />
         </SheetCard>
         {top && (
           <SheetCard>
@@ -289,37 +311,56 @@ export default function ReportViewScreen() {
     );
   }
 
+  /** 베스트리더: 가장 많이 받은 멤버를 위에 크게, 다른 멤버가 받은 티켓도 모두 */
   function ReaderSheet({ onClose }: { state: CircleReportState; s: number; onClose: () => void }) {
-    const winner = bestReader(state!);
+    const groups = readerTickets(state!);
+    const winner = groups[0];
     const m = memberById(winner.memberId);
+    const ticketsOf = (g: (typeof groups)[number]) =>
+      g.tickets.map((t) => {
+        const post = data.posts.find((p) => p.id === t.postId);
+        const book = post && bookById(post.bookId);
+        if (!post || !book) return null;
+        return (
+          <View key={`${g.memberId}-${t.from}`} style={{ transform: [{ scale: 0.92 }] }}>
+            <ReportTicket
+              to={t.memberId}
+              from={t.from}
+              book={book}
+              post={post}
+              rating={t.rating}
+              comment={t.comment}
+              s={s}
+              notchColor={REPORT_COLORS.cream}
+              onPressPost={() => {
+                setOpen(null);
+                router.push(`/post/${post.id}`);
+              }}
+            />
+          </View>
+        );
+      });
     return (
       <ReportSheet color={m.color} label="베스트리더" onClose={onClose} s={s} maxHeight={sheetMax}>
         <SheetCard style={{ alignItems: 'center' }}>
-          <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: m.color }} />
+          <Avatar id={m.id} size={64} ring={false} />
           <Txt style={{ fontFamily: fonts.bold, fontSize: 22 }}>{m.name}</Txt>
           <Txt variant="caption" color={colors.gray}>
             멤버 {winner.tickets.length}명이 평점 티켓을 보냈어요.
           </Txt>
         </SheetCard>
-        {winner.tickets.map((t) => {
-          const post = data.posts.find((p) => p.id === t.postId);
-          const book = post && bookById(post.bookId);
-          if (!post || !book) return null;
-          return (
-            <View key={t.from} style={{ transform: [{ scale: 0.92 }] }}>
-              <ReportTicket
-                to={t.memberId}
-                from={t.from}
-                book={book}
-                post={post}
-                rating={t.rating}
-                comment={t.comment}
-                s={s}
-                notchColor={REPORT_COLORS.cream}
-              />
+        {ticketsOf(winner)}
+        {groups.slice(1).map((g) => (
+          <View key={g.memberId} style={{ gap: 12 }}>
+            <View style={styles.otherHead}>
+              <Avatar id={g.memberId} size={28} ring={false} />
+              <Txt variant="smallBold" color={colors.ink}>
+                {`${memberById(g.memberId).name}님이 받은 티켓 ${g.tickets.length}장`}
+              </Txt>
             </View>
-          );
-        })}
+            {ticketsOf(g)}
+          </View>
+        ))}
       </ReportSheet>
     );
   }
@@ -339,4 +380,7 @@ const styles = StyleSheet.create({
   shelfCover: { borderRadius: 2, ...shadow.cover },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(20,24,60,0.72)' },
   emoRow: { flexDirection: 'row', gap: 14, marginTop: 6 },
+  reviewRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingTop: 10 },
+  reviewDivider: { borderTopWidth: 1, borderTopColor: colors.grayLight },
+  otherHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 6, marginTop: 4 },
 });

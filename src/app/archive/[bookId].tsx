@@ -97,7 +97,7 @@ export default function ArchiveScreen() {
     return (
       <Paper>
         <TopBar title="모아보기" />
-        <Txt style={{ padding: 16 }}>책을 찾을 수 없어요.</Txt>
+        <Txt style={{ padding: 16 }}>도서를 찾을 수 없어요.</Txt>
       </Paper>
     );
   }
@@ -109,7 +109,7 @@ export default function ArchiveScreen() {
 
   return (
     <View style={styles.screen}>
-      {/* 교환독서가 완전히 끝난(리포트가 나온) 책은 '책이름의 북아카이브' */}
+      {/* 교환독서가 완전히 끝난(리포트가 나온) 도서는 '도서이름의 북아카이브' */}
       <TopBar tone="main" title={archived ? `${book.title}의 북아카이브` : book.title} />
       <ScrollView
         style={styles.body}
@@ -159,7 +159,7 @@ export default function ArchiveScreen() {
           </View>
         ) : (
           <Txt variant="small" color={colors.gray} style={styles.empty}>
-            {'조건에 맞는 댓글이 아직 없어요.'}
+            {'조건에 맞는 게시물이 아직 없어요.'}
           </Txt>
         )}
       </ScrollView>

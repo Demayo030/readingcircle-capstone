@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { reportReady, useReports } from '@/data/reportStore';
 import { bookById } from '@/data/seed';
@@ -11,8 +11,6 @@ import { useFrame, useScale } from './Frame';
 import { notify } from './notify';
 import { Envelope, MemberDots } from './ReportView';
 import { Txt } from './Txt';
-
-type Sort = 'recent' | 'created';
 
 /**
  * 완료된 교환독서 목록 (리포트작성21 1:14964 · 리포트확인2 1:15196)
@@ -26,17 +24,14 @@ export function CompletedList() {
   const s = useScale();
   const { width } = useFrame();
   const [index, setIndex] = useState(0);
-  const [sort, setSort] = useState<Sort>('recent');
 
   const done = useMemo(() => {
     const mine = circles.filter((c) => me && reports[c.id]?.byMember[me]);
-    // 최신순: 교환독서 종료일이 늦은 것부터 / 생성순: 교환독서 시작일이 이른 것부터
+    // 교환독서 종료일이 늦은 것(최근에 끝난 것)부터 (정렬 버튼은 두지 않는다)
     const endOf = (c: (typeof mine)[number]) => c.period?.split('~')[1] ?? reports[c.id]?.endedAt ?? '';
     const startOf = (c: (typeof mine)[number]) => c.period?.split('~')[0] ?? c.date ?? '';
-    return sort === 'recent'
-      ? [...mine].sort((a, b) => endOf(b).localeCompare(endOf(a)) || startOf(b).localeCompare(startOf(a)))
-      : [...mine].sort((a, b) => startOf(a).localeCompare(startOf(b)) || endOf(a).localeCompare(endOf(b)));
-  }, [circles, me, reports, sort]);
+    return [...mine].sort((a, b) => endOf(b).localeCompare(endOf(a)) || startOf(b).localeCompare(startOf(a)));
+  }, [circles, me, reports]);
   const current = done[Math.min(index, Math.max(0, done.length - 1))];
 
   return (
@@ -48,34 +43,11 @@ export function CompletedList() {
             ({done.length})
           </Txt>
         </Txt>
-        <View style={styles.sortRow}>
-          {(['recent', 'created'] as const).map((k, i) => (
-            <View key={k} style={styles.sortItem}>
-              {i > 0 && <View style={styles.bar} />}
-              <Pressable
-                onPress={() => {
-                  setSort(k);
-                  setIndex(0);
-                }}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityState={{ selected: sort === k }}
-              >
-                <Txt
-                  style={[styles.sort, { fontFamily: sort === k ? fonts.bold : fonts.light, opacity: sort === k ? 1 : 0.7 }]}
-                  color={colors.white2}
-                >
-                  {k === 'recent' ? '최신순' : '생성순'}
-                </Txt>
-              </Pressable>
-            </View>
-          ))}
-        </View>
       </View>
 
       {done.length === 0 ? (
         <Txt variant="small" color={colors.white2} style={styles.empty}>
-          교환독서를 완료하면 리포트가 생성됩니다.
+          교환독서를 완료하면 리포트가 생성됩니다
         </Txt>
       ) : (
         <>
@@ -130,10 +102,6 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: 32, paddingTop: 30, gap: 16 },
   title: { fontFamily: fonts.bold, fontSize: 32 },
   count: { fontFamily: fonts.light, fontSize: 32 },
-  sortRow: { flexDirection: 'row', alignItems: 'center' },
-  sortItem: { flexDirection: 'row', alignItems: 'center' },
-  sort: { fontSize: 16 },
-  bar: { width: 1, height: 15, backgroundColor: '#DCDCDC', marginHorizontal: 11 },
   period: { fontFamily: fonts.medium, fontSize: 15 },
   bookLine: { fontFamily: fonts.medium, fontSize: 12, lineHeight: 16 },
   empty: { textAlign: 'center', marginTop: 120, lineHeight: 22, opacity: 0.85 },

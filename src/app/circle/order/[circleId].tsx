@@ -80,7 +80,7 @@ export default function CircleOrder() {
                 const ok = reorder(circle.id, order, circle.round);
                 if (!ok) {
                   notify(
-                    '이 순서로는 바꿀 수 없어요\n남은 교환에서 이미 읽은 책을 다시 받는 사람이 생겨요. 다른 순서를 골라 주세요.',
+                    '이 순서로는 바꿀 수 없어요\n남은 교환에서 이미 읽은 도서를 다시 받는 사람이 생겨요. 다른 순서를 골라 주세요.',
                   );
                   return;
                 }
@@ -98,10 +98,10 @@ export default function CircleOrder() {
         }
       />
       <View style={{ paddingHorizontal: 16, paddingTop: 57 * s }}>
-        <Txt style={styles.h1}>{editable ? '책을 눌러 순서를 변경해주세요.' : '지금의 교환 순서예요.'}</Txt>
+        <Txt style={styles.h1}>{editable ? '도서를 눌러 순서를 변경해주세요.' : '지금의 교환 순서예요.'}</Txt>
         <Txt variant="small" color={colors.gray} style={{ marginTop: 8 }}>
           {editable
-            ? `바꿀 책 두 권을 차례로 누르면 자리가 바뀌어요. 지금까지 읽은 순서는 그대로 두고, ${circle.round + 1}차 교환부터 새 순서로 시계방향으로 넘어가요.`
+            ? `바꿀 도서 두 권을 차례로 누르면 자리가 바뀌어요. 지금까지 읽은 순서는 그대로 두고, ${circle.round + 1}차 교환부터 새 순서로 시계방향으로 넘어가요.`
             : '마지막 교환까지 끝나서 더 바꿀 순서가 없어요.'}
         </Txt>
         <View style={{ width: 398 * s, height: 529 * s, marginTop: 40 * s, alignSelf: 'center' }}>
@@ -119,7 +119,7 @@ export default function CircleOrder() {
                 style={[styles.slot, { left: slot.x * s, top: slot.y * s, width: bw * s, gap: 14 * s }]}
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
-                accessibilityLabel={`${nameIn(id, circle.id)}의 책 ${b?.title ?? '도서 설정 전'}`}
+                accessibilityLabel={`${nameIn(id, circle.id)}의 도서 ${b?.title ?? '도서 설정 전'}`}
               >
                 {b ? (
                   <Image source={bookCover(b)} style={[styles.cover, { width: bw * s, height: bh * s }, on && styles.on]} />

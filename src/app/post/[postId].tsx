@@ -55,7 +55,7 @@ export default function PostScreen() {
     return (
       <Paper>
         <TopBar />
-        <Txt style={{ padding: 16 }}>댓글을 찾을 수 없어요.</Txt>
+        <Txt style={{ padding: 16 }}>게시물을 찾을 수 없어요.</Txt>
       </Paper>
     );
   }
@@ -75,7 +75,7 @@ export default function PostScreen() {
               }}
               hitSlop={12}
               accessibilityRole="button"
-              accessibilityLabel="이 댓글 선택하기"
+              accessibilityLabel="이 게시물 선택하기"
             >
               <Icon name="check" size={30} color={colors.black} />
             </Pressable>
@@ -107,7 +107,7 @@ export default function PostScreen() {
           </Flash>
 
           <View style={styles.bodyStack}>
-            {/* 본문 이미지(책 속 문장) → 댓글 이미지 → 내용 (1:6541) */}
+            {/* 본문 이미지(도서 속 문장) → 댓글 이미지 → 내용 (1:6541) */}
             {post.image && (
               <PostPhoto
                 source={imageSource(post.image)}
@@ -145,6 +145,10 @@ export default function PostScreen() {
         </KeyboardScrollView>
         {!archived && (
           <ReplyInput
+            // 입력창을 누르면 키보드가 올라온 뒤 맨 아래 답글이 키보드 바로 위에 오도록
+            onFocus={() => {
+              for (const ms of [120, 350, 650]) setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), ms);
+            }}
             onSend={(text) => {
               addReply(post.id, text);
               showToast('답글 작성이 완료되었습니다.');

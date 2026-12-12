@@ -69,7 +69,7 @@ export function BookPage({
           onPress={onPressCover}
           disabled={!onPressCover}
           accessibilityRole="button"
-          accessibilityLabel={`${book.title} 표지, 눌러서 댓글 보기`}
+          accessibilityLabel={`${book.title} 표지, 눌러서 게시물 보기`}
           style={[shadow.cover, { borderTopRightRadius: 30 * scale, borderBottomRightRadius: 30 * scale }]}
         >
           <Image
@@ -112,7 +112,7 @@ export function BookPage({
             onPress={() => onPressPost?.(post)}
             disabled={!onPressPost}
             accessibilityRole="button"
-            accessibilityLabel={`${m.name}의 댓글: ${post.title}`}
+            accessibilityLabel={`${m.name}의 게시물: ${post.title}`}
             style={[
               styles.sticker,
               {

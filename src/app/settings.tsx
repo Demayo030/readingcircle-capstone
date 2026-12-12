@@ -21,15 +21,15 @@ const SECTIONS: { title: string; items: { key: keyof GroupPush; label: string }[
   {
     title: '게시판',
     items: [
-      { key: 'pushPost', label: '새 댓글 알림' },
-      { key: 'pushReply', label: '내 댓글에 달린 답글 알림' },
+      { key: 'pushPost', label: '새 게시물 알림' },
+      { key: 'pushReply', label: '내 게시물에 달린 답글 알림' },
     ],
   },
 ];
 
 /**
  * 알림 설정 (2:6414)
- * - 알림 끄기 / 모든 그룹에 설정 적용하기 / 그룹별 알림 설정(모든 그룹 적용을 껐을 때만 열림)
+ * - 알림 받기 / 모든 그룹에 설정 적용하기 / 그룹별 알림 설정(모든 그룹 적용을 껐을 때만 열림)
  * - 아래 '서클' · '게시판' 세부 알림은 늘 보이고, 알림을 끄거나 모든 그룹 적용을 끄면 회색으로 잠긴다
  */
 export default function SettingsScreen() {
@@ -47,9 +47,9 @@ export default function SettingsScreen() {
         <View style={[styles.card, { marginTop: 22 }]}>
           <View style={styles.row}>
             <Txt variant="body" color={colors.black} style={{ flex: 1 }}>
-              알림 끄기
+              알림 받기
             </Txt>
-            <Toggle label="알림 끄기" on={off} onChange={(v) => updateSettings({ push: !v })} />
+            <Toggle label="알림 받기" on={!off} onChange={(v) => updateSettings({ push: v })} />
           </View>
           <View style={styles.line} />
           <View style={styles.row}>

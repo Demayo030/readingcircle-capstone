@@ -39,11 +39,14 @@ export default function NoticeScreen() {
 
   const admin = isCircleAdmin(circle, me);
   const notice = notices[circle.id];
-  const upcoming = (schedules[circle.id] ?? []).filter((x) => x.round > circle.round);
+  const all = [...(schedules[circle.id] ?? [])].sort((a, b) => a.round - b.round);
+  const upcoming = all.filter((x) => x.round > circle.round);
+  // 이미 지난 교환일도 위에 흐리게 남겨 둔다 (지금 회차가 시작된 날 등)
+  const past = all.filter((x) => x.round <= circle.round);
   const nextRound = Math.max(circle.round, ...upcoming.map((x) => x.round)) + 1;
-  // 마지막 회차 다음(책이 주인에게 돌아가는 날)도 '도서 교환일'
+  // 서클에서 할 수 있는 교환 횟수(멤버 수)보다 더 많이는 정할 수 없다
   const last = lastRound(circle);
-  const canAdd = nextRound <= last + 1;
+  const canAdd = nextRound <= last;
   const label = (round: number) => (round > last ? '도서 교환일' : `${round}차 교환일`);
   const lines = notice?.body.split('\n') ?? [];
 
@@ -98,6 +101,27 @@ export default function NoticeScreen() {
 
         <View style={styles.divider} />
 
+        {past.map((ex) => (
+          <View key={`past-${ex.round}`} style={[styles.exCard, styles.exPast]}>
+            <View style={[styles.exLeft, { opacity: 0.6 }]}>
+              <Txt style={styles.exRound} color={colors.main}>
+                {label(ex.round)}
+              </Txt>
+              <Txt style={styles.exD} color={colors.main}>
+                완료
+              </Txt>
+            </View>
+            <View style={styles.exLine} />
+            <View style={{ flex: 1, gap: 2, opacity: 0.6 }}>
+              <Txt variant="body" color={colors.gray}>
+                {dateLine(ex)}
+              </Txt>
+              <Txt variant="body" color={colors.gray} numberOfLines={2}>
+                {ex.place}
+              </Txt>
+            </View>
+          </View>
+        ))}
         {upcoming.length === 0 && !admin && (
           <Txt variant="body" color={colors.gray} style={{ textAlign: 'center', marginTop: 30 }}>
             아직 정해진 교환일이 없어요.
@@ -145,6 +169,21 @@ export default function NoticeScreen() {
           );
         })}
         {/* 교환일 추가도 공지처럼 점선 카드 (+ 버튼 없음) */}
+        {admin && !canAdd && (
+          <Pressable
+            onPress={() =>
+              notify(
+                `${last}차 교환일까지 모두 정했어요.\n교환일을 더 추가할 수 없어요. 일정을 바꾸려면 각 교환일의 연필을 눌러 수정해 주세요.`,
+              )
+            }
+            style={[styles.empty, styles.emptyDone, { marginBottom: 15 }]}
+            accessibilityRole="button"
+          >
+            <Txt variant="small" color={colors.gray} style={{ textAlign: 'center', lineHeight: 20 }}>
+              {`${last}차 교환일까지 모두 정했어요.\n수정하려면 교환일의 연필을 눌러 주세요.`}
+            </Txt>
+          </Pressable>
+        )}
         {admin && canAdd && (
           <Pressable
             onPress={() =>
@@ -159,7 +198,7 @@ export default function NoticeScreen() {
           </Pressable>
         )}
         <Txt variant="caption" color={colors.gray} style={{ marginTop: 6, marginLeft: 4 }}>
-          설정한 교환일이 지나면 책이 자동으로 다음 차례로 넘어가요.
+          설정한 교환일이 지나면 도서가 자동으로 다음 차례로 넘어가요.
         </Txt>
       </ScrollView>
     </Paper>
@@ -175,6 +214,8 @@ const shadow = {
 } as const;
 
 const styles = StyleSheet.create({
+  exPast: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.grayMid },
+  emptyDone: { borderStyle: 'solid', opacity: 0.85 },
   notice: { ...shadow, backgroundColor: colors.main, borderRadius: 9, paddingTop: 15, paddingBottom: 16, paddingHorizontal: 15 },
   noticeTitle: { fontFamily: fonts.bold, fontSize: 24, lineHeight: 34, paddingRight: 30 },
   noticeBody: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 22, marginTop: 14, marginLeft: 5 },

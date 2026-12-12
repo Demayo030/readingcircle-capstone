@@ -83,7 +83,7 @@ export function BookSearch({
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="책 제목이나 지은이를 입력해주세요."
+          placeholder="도서 제목이나 지은이를 입력해주세요."
           placeholderTextColor={colors.gray}
           autoCapitalize="none"
           autoCorrect={false}
@@ -94,7 +94,7 @@ export function BookSearch({
         {loading && <ActivityIndicator size="small" color={colors.gray} />}
       </View>
 
-      {/* 고른 책은 검색어가 바뀌어도 맨 위에 남겨 둔다 */}
+      {/* 고른 도서는 검색어가 바뀌어도 맨 위에 남겨 둔다 */}
       {value && !list.some((b) => b.key === value.key) && <Row b={value} on onPress={() => onChange(null)} />}
       {list.map((b) => {
         const on = value?.key === b.key;
@@ -103,7 +103,7 @@ export function BookSearch({
       {!loading && (q.length < 2 || (searched && list.length === 0)) && (
         <Txt variant="body" color={colors.gray} style={{ textAlign: 'center', marginTop: 30 }}>
           {q.length < 2
-            ? '책 제목이나 지은이를 두 글자 이상 입력해주세요.'
+            ? '도서 제목이나 지은이를 두 글자 이상 입력해주세요.'
             : failed
               ? '도서 검색에 연결하지 못했어요.\n인터넷 연결을 확인하고 다시 검색해주세요.'
               : '검색 결과가 없어요.'}

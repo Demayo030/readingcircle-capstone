@@ -16,7 +16,7 @@ import type { Book, Circle, CoverKey, MemberId } from './types';
  * 새로 만든 서클·도서를 그 배열에 넣어 두어 seed.ts를 고치지 않고도 찾을 수 있게 한다.
  */
 const STORAGE_KEY = 'reading-circle/club';
-const CLUB_VERSION = 3;
+const CLUB_VERSION = 4;
 
 /** 새서클만들기_펜색깔설정 (104:10262)의 14색. 예시 멤버 4색을 포함한다. */
 export const PEN_PALETTE = [
@@ -140,17 +140,20 @@ const createClubData = (): ClubData => ({
         '2. 포스트잇/인덱스 ㄱㅊ, 종이에 적기도 가능!!',
         '3. 하이라이트 안됨 (누가 그은건지 못 알아볼듯)',
         '4. 교환일까지 다 못 읽었으면 하루 전까지 단톡에 말해주기',
-        '5. 앱 도서별 게시판에도 읽은 쪽마다 댓글 하나씩은 남기기',
-        '6. 책은 소중히! 음료 조심, 페이지 접지 않기',
-        '7. 교환 장소·시간은 아래 일정 확인, 늦으면 미리 연락',
-        '8. 마지막 교환 끝나면 리포트 쓰고 다 같이 뒷풀이🍻',
+        '5. 책은 소중히! 음료 조심, 페이지 접지 않기',
+        '6. 교환 장소·시간은 아래 일정 확인, 늦으면 미리 연락',
+        '7. 마지막 교환 끝나면 리포트 쓰고 다 같이 뒷풀이🍻',
       ].join('\n'),
       updatedAt: '2026.09.30',
       authorId: 'yewon',
     },
   },
   schedules: {
-    maeumbap: [{ round: 4, date: daysFromNow(9), time: '20:00', place: 'DDP역 카페 콘하스' }],
+    // 3차 교환은 이미 지났고(지금 3차 읽는 중), 4차 교환일이 다가온다
+    maeumbap: [
+      { round: 3, date: daysFromNow(-12), time: '19:00', place: '성수역 카페 어니언' },
+      { round: 4, date: daysFromNow(9), time: '20:00', place: 'DDP역 카페 콘하스' },
+    ],
   },
 });
 
@@ -238,8 +241,9 @@ export function replanHolders(
 const nicks: Record<string, Partial<Record<MemberId, string>>> = {};
 
 /** 이 서클에서 보이는 이름 (닉네임이 있으면 닉네임) */
-export function nameIn(id: MemberId, circleId?: string) {
-  return (circleId && nicks[circleId]?.[id]) || memberById(id)?.name || '알 수 없음';
+/** 서클 안에서도 이름은 마이페이지에서 정한 이름 하나로 통일 (서클별 닉네임 없음) */
+export function nameIn(id: MemberId, _circleId?: string) {
+  return memberById(id)?.name || '알 수 없음';
 }
 
 /** 이 책이 속한 서클 기준 이름 */

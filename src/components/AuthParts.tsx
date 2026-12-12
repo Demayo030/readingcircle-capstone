@@ -1,5 +1,5 @@
 import type { ComponentRef, ReactNode, Ref } from 'react';
-import { images } from '@/data/assets';
+import { avatarSource } from '@/data/assets';
 import { fillImage } from '@/components/Paper';
 import { Image, Pressable, StyleSheet, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
 
@@ -139,11 +139,8 @@ export function Avatar({
         justifyContent: 'center',
       }}
     >
-      {photo ? (
-        <Image source={{ uri: photo }} style={fillImage} />
-      ) : withDefault ? (
-        <Image source={images.defaultAvatar} style={fillImage} />
-      ) : null}
+      {/* 프로필은 펜 색이 아니라 프로필 사진 (없으면 앱 아이콘) */}
+      <Image source={avatarSource(id, photo)} style={fillImage} />
       {children}
     </View>
   );

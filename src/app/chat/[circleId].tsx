@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { KeyboardScrollView } from '@/components/KeyboardScrollView';
 import { Avatar } from '@/components/AuthParts';
-import { CloseRow, DismissLayer, POPUP } from '@/components/Dialog';
+import { DialogItem, DismissLayer, POPUP } from '@/components/Dialog';
 import { Icon } from '@/components/Icon';
 import { Paper } from '@/components/Paper';
 import { pickPhoto } from '@/components/pickPhoto';
@@ -14,8 +14,8 @@ import { Txt } from '@/components/Txt';
 import { imageSource } from '@/data/assets';
 import { notify } from '@/components/notify';
 import { useChat, type ChatMessage } from '@/data/chatStore';
-import { isCircleAdmin, parseDate, penColor, useClub } from '@/data/clubStore';
-import { bookById, bookHeldBy, circles, hasRead, memberById } from '@/data/seed';
+import { penColor } from '@/data/clubStore';
+import { bookById, circles, hasRead, memberById } from '@/data/seed';
 import { useCircle, useMe, useStore } from '@/data/store';
 import type { Circle, MemberId, Post, PostType } from '@/data/types';
 import { colors, fonts, radius, shadow } from '@/theme/tokens';
@@ -44,17 +44,6 @@ const timeLabel = (ts: number) => {
   return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
 const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString();
-const shortDate = (date: string) => {
-  const d = parseDate(date);
-  return `${d.getMonth() + 1}.${d.getDate()}(${WEEK[d.getDay()]})`;
-};
-const dday = (date: string) => {
-  const t = new Date();
-  const today = new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
-  const n = Math.round((parseDate(date).getTime() - today) / 86400000);
-  return n === 0 ? 'D-DAY' : n > 0 ? `D-${n}` : `D+${-n}`;
-};
-
 /** 서클 단체 채팅방 (Figma에 없어 디자인 시스템에 맞춰 새로 설계) */
 export default function ChatRoom() {
   const { circleId } = useLocalSearchParams<{ circleId: string }>();
@@ -64,11 +53,9 @@ export default function ChatRoom() {
   const { data } = useStore();
   const { messagesOf, send, markRead } = useChat();
   const [text, setText] = useState('');
-  const [sheet, setSheet] = useState<null | 'menu' | 'members'>(null);
+  const [sheet, setSheet] = useState<null | 'menu'>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  const { schedules } = useClub();
-  const [now] = useState(() => Date.now());
   const circlePosts = data.posts.filter((p) => circle.bookIds.includes(p.bookId));
   // 새 댓글(작성 시각이 있는 것)을 날짜별로 묶는다
   const byDay = new Map<string, Post[]>();
@@ -85,8 +72,6 @@ export default function ChatRoom() {
     ts: Math.max(...posts.map((p) => postTs(p.id))),
   }));
   const items: Item[] = [...messagesOf(circle.id), ...digests].sort((a, b) => a.ts - b.ts);
-  // 다음 교환일 (공지사항 · 교환일정)
-  const next = (schedules[circle.id] ?? []).find((x) => x.round > circle.round && parseDate(x.date, x.time).getTime() > now);
 
   const lastTs = items.length ? items[items.length - 1].ts : 0;
   useEffect(() => {
@@ -96,7 +81,6 @@ export default function ChatRoom() {
   }, [lastTs, me, circle.id]);
 
   if (!me) return null;
-  const myBook = bookHeldBy(circle, me);
 
   const submit = () => {
     if (!text.trim()) return;
@@ -119,35 +103,9 @@ export default function ChatRoom() {
             >
               <Icon name="notice" size={26} color={colors.white2} />
             </Pressable>
-            <Pressable onPress={() => setSheet('members')} hitSlop={10} accessibilityRole="button" accessibilityLabel="멤버 보기">
-              <Icon name="more" size={28} color={colors.white2} />
-            </Pressable>
           </View>
         }
       />
-      <Pressable
-        onPress={() => router.push(`/notice/${circle.id}`)}
-        style={[styles.notice, shadow.card]}
-        accessibilityRole="button"
-      >
-        <Icon name="calendar" size={20} color={colors.point} strokeWidth={2} />
-        {next ? (
-          <>
-            <Txt variant="small" color={colors.ink} style={{ flex: 1 }} numberOfLines={1}>
-              <Txt variant="smallBold" color={colors.ink}>{`${next.round}차 교환일 ${shortDate(next.date)} ${next.time}`}</Txt>
-              {` · ${next.place}`}
-            </Txt>
-            <Txt variant="smallBold" color={colors.point}>
-              {dday(next.date)}
-            </Txt>
-          </>
-        ) : (
-          <Txt variant="small" color={colors.ink} style={{ flex: 1 }}>
-            <Txt variant="smallBold" color={colors.ink}>{`${circle.round}차 교환 중`}</Txt>
-            {myBook ? ` · 내가 읽는 책 「${myBook.title}」` : ''}
-          </Txt>
-        )}
-      </Pressable>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <KeyboardScrollView
@@ -229,59 +187,25 @@ export default function ChatRoom() {
       <Sheet visible={sheet !== null} onClose={() => setSheet(null)}>
         {sheet === 'menu' && (
           <>
-            <SheetRow
-              icon="image"
-              label="앨범에서 사진 선택"
-              onPress={async () => {
-                setSheet(null);
-                const uri = await pickPhoto('library', [4, 3]);
-                if (uri) send(circle.id, me, { kind: 'image', uri });
-              }}
-            />
-            <SheetRow
-              icon="camera"
-              label="사진 촬영"
-              onPress={async () => {
-                setSheet(null);
-                const uri = await pickPhoto('camera', [4, 3]);
-                if (uri) send(circle.id, me, { kind: 'image', uri });
-              }}
-            />
-          </>
-        )}
-        {sheet === 'members' && (
-          <>
-            <Txt variant="bodyBold" color={colors.ink} style={{ marginBottom: 8 }}>
-              {`멤버 ${circle.memberIds.length}`}
-            </Txt>
-            {circle.memberIds.map((id) => {
-              const mm = memberById(id);
-              const b = bookHeldBy(circle, id);
-              return (
-                <View key={id} style={styles.postRow}>
-                  <Avatar id={id} size={40} ring={false} color={penColor(id, circle.id)} />
-                  <View style={{ flex: 1 }}>
-                    <Txt variant="bodyBold" color={colors.ink}>
-                      {mm.name}
-                      {id === me ? ' (나)' : ''}
-                      {isCircleAdmin(circle, id) ? (
-                        <Txt variant="caption" color={colors.main}>
-                          {'  관리자'}
-                        </Txt>
-                      ) : null}
-                    </Txt>
-                    {b && (
-                      <Txt variant="caption" color={colors.gray}>
-                        {`읽는 중 「${b.title}」`}
-                      </Txt>
-                    )}
-                  </View>
-                </View>
-              );
-            })}
-            <Txt variant="caption" color={colors.gray} style={{ marginTop: 10 }}>
-              서버가 없는 시연 버전이라 메시지는 이 기기에만 저장돼요.
-            </Txt>
+            <Txt style={POPUP.title}>이미지 등록</Txt>
+            <View style={{ marginTop: 22 }}>
+              <DialogItem
+                label="앨범에서 사진 선택"
+                onPress={async () => {
+                  setSheet(null);
+                  const uri = await pickPhoto('library', [4, 3]);
+                  if (uri) send(circle.id, me, { kind: 'image', uri });
+                }}
+              />
+              <DialogItem
+                label="사진 촬영"
+                onPress={async () => {
+                  setSheet(null);
+                  const uri = await pickPhoto('camera', [4, 3]);
+                  if (uri) send(circle.id, me, { kind: 'image', uri });
+                }}
+              />
+            </View>
           </>
         )}
       </Sheet>
@@ -355,7 +279,7 @@ const canSee = (circle: Circle, bookId: string, me: MemberId) => {
   return !!b && hasRead(circle, b, me);
 };
 
-const lockedNotice = (title: string) => notify(`아직 읽지 않은 책이에요\n「${title}」은 내 차례가 되면 댓글을 볼 수 있어요.`);
+const lockedNotice = (title: string) => notify(`아직 읽지 않은 도서예요\n「${title}」은 내 차례가 되면 게시물을 볼 수 있어요.`);
 
 /** 공유된 댓글 카드 (작게). 아직 안 읽은 책이면 내용 대신 잠금 */
 function PostCard({ postId, circle, me }: { postId: string; circle: Circle; me: MemberId }) {
@@ -365,7 +289,7 @@ function PostCard({ postId, circle, me }: { postId: string; circle: Circle; me: 
     return (
       <View style={[styles.card, shadow.card]}>
         <Txt variant="small" color={colors.gray}>
-          삭제된 댓글이에요.
+          삭제된 게시물이에요.
         </Txt>
       </View>
     );
@@ -377,7 +301,7 @@ function PostCard({ postId, circle, me }: { postId: string; circle: Circle; me: 
       onPress={() => (open ? router.push(`/post/${p.id}`) : lockedNotice(title))}
       style={[styles.card, shadow.card]}
       accessibilityRole="button"
-      accessibilityLabel={open ? `${title} p.${p.page} 댓글 보기` : `${title} 댓글, 아직 읽지 않은 책이라 잠겨 있어요`}
+      accessibilityLabel={open ? `${title} p.${p.page} 게시물 보기` : `${title} 게시물, 아직 읽지 않은 도서라 잠겨 있어요`}
     >
       {open && p.image ? (
         <Image source={imageSource(p.image)} style={styles.thumb} />
@@ -391,7 +315,7 @@ function PostCard({ postId, circle, me }: { postId: string; circle: Circle; me: 
           {`${title} p.${p.page} · ${TYPE_LABEL[p.type]}`}
         </Txt>
         <Txt variant="smallBold" color={open ? colors.ink : colors.gray} numberOfLines={1}>
-          {open ? p.title || p.body : '아직 읽지 않은 책이에요'}
+          {open ? p.title || p.body : '아직 읽지 않은 도서예요'}
         </Txt>
       </View>
       <Icon name={open ? 'chevron-right' : 'lock'} size={18} color={colors.gray} />
@@ -413,7 +337,7 @@ function Digest({ posts, circle, me }: { posts: Post[]; circle: Circle; me: Memb
           ))}
         </View>
         <Txt variant="captionBold" color={colors.ink}>
-          {`새 댓글 ${posts.length}개`}
+          {`새 게시물 ${posts.length}개`}
         </Txt>
       </View>
       <View style={styles.chips}>
@@ -426,7 +350,7 @@ function Digest({ posts, circle, me }: { posts: Post[]; circle: Circle; me: Memb
               onPress={() => (open ? router.push(`/book/${bookId}`) : lockedNotice(title))}
               style={[styles.chip, !open && { borderColor: colors.grayMid }]}
               accessibilityRole="button"
-              accessibilityLabel={open ? `${title} 게시판 열기, 새 댓글 ${n}개` : `${title}, 아직 읽지 않은 책`}
+              accessibilityLabel={open ? `${title} 게시판 열기, 새 게시물 ${n}개` : `${title}, 아직 읽지 않은 도서`}
             >
               {!open && <Icon name="lock" size={12} color={colors.gray} />}
               <Txt variant="caption" color={open ? colors.main : colors.gray}>
@@ -446,23 +370,9 @@ function Sheet({ visible, onClose, children }: { visible: boolean; onClose: () =
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.dim}>
         <DismissLayer onPress={onClose} />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + 12 }]}>
-          {children}
-          <CloseRow onPress={onClose} />
-        </View>
+        <View style={[styles.sheet, { paddingBottom: insets.bottom + 12 }]}>{children}</View>
       </View>
     </Modal>
-  );
-}
-
-function SheetRow({ icon, label, onPress }: { icon: 'image' | 'attachment' | 'camera'; label: string; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} style={styles.sheetRow} accessibilityRole="button">
-      <Icon name={icon} size={24} color={colors.ink} strokeWidth={2} />
-      <Txt variant="body" color={colors.ink}>
-        {label}
-      </Txt>
-    </Pressable>
   );
 }
 

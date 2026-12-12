@@ -1,31 +1,24 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { Avatar } from '@/components/AuthParts';
-import { Icon } from '@/components/Icon';
-import { confirmAsk } from '@/components/notify';
 import { Paper, fillImage } from '@/components/Paper';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
 import { circleArt, bookCover } from '@/data/assets';
 import { useAuth } from '@/data/authStore';
-import { useChat } from '@/data/chatStore';
 import { inkOn, isCircleAdmin, nameIn, penColor } from '@/data/clubStore';
 import { bookById } from '@/data/seed';
-import { useCircle, useMe, useStore } from '@/data/store';
+import { useCircle } from '@/data/store';
 import { colors, fonts } from '@/theme/tokens';
 
 /** 서클 정보 보기 (서클 정보 보기 창 2:7088) */
 export default function CircleInfo() {
   const { circleId } = useLocalSearchParams<{ circleId: string }>();
   const circle = useCircle(circleId);
-  const me = useMe();
   const { profileOf } = useAuth();
-  const { setRound } = useStore();
-  const { addSystem } = useChat();
   if (!circle) return null;
-  const admin = isCircleAdmin(circle, me);
   const books = circle.bookIds.map((id) => bookById(id)).filter((b) => !!b);
   const done = circle.round - 1;
 
@@ -48,29 +41,7 @@ export default function CircleInfo() {
           <View style={styles.bannerText}>
             <Txt style={styles.name}>{circle.name}</Txt>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-              <Txt style={styles.meta}>
-                {`생성일: ${circle.date} · ${circle.pendingIds?.length ? '교환 시작 전' : done > 0 ? `${done}차 교환 완료` : '1차 진행 중'}`}
-              </Txt>
-              {admin && done > 0 && !circle.readingDone && (
-                <Pressable
-                  onPress={() =>
-                    confirmAsk(
-                      '가장 최근 교환을 취소할까요?',
-                      `${circle.round}차 교환을 취소하고 책을 ${done}차 차례로 되돌려요.`,
-                      '교환 취소하기',
-                      () => {
-                        setRound(circle.id, done);
-                        addSystem(circle.id, `관리자가 ${circle.round}차 교환을 취소했어요.`);
-                      },
-                      'danger',
-                    )
-                  }
-                  hitSlop={8}
-                  accessibilityRole="button"
-                >
-                  <Txt style={[styles.meta, { textDecorationLine: 'underline' }]}>가장 최근에 진행한 교환 취소하기</Txt>
-                </Pressable>
-              )}
+              <Txt style={styles.meta}>{`생성일: ${circle.date} · ${done > 0 ? `${done}차 교환 완료` : '1차 진행 중'}`}</Txt>
             </View>
           </View>
         </View>
@@ -80,17 +51,6 @@ export default function CircleInfo() {
           <Txt variant="bodyBold" color={colors.black}>
             서클 멤버
           </Txt>
-          {admin && (
-            <Pressable
-              onPress={() => router.push(`/circle/members/${circle.id}`)}
-              style={styles.edit}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="멤버 설정하기"
-            >
-              <Icon name="edit" size={14} color={colors.ink} />
-            </Pressable>
-          )}
         </View>
         {/* 6명까지 들어가도록 넘치면 옆으로 넘겨 본다 */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.members}>
@@ -121,7 +81,7 @@ export default function CircleInfo() {
 
         <View style={styles.line} />
         <Txt variant="bodyBold" color={colors.black} style={{ marginTop: 14 }}>
-          읽고있는 책
+          읽고있는 도서
         </Txt>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.books}>
           {books.map((b) => (
@@ -137,7 +97,7 @@ export default function CircleInfo() {
           ))}
           {books.length === 0 && (
             <Txt variant="small" color={colors.gray}>
-              아직 정해진 책이 없어요.
+              아직 정해진 도서가 없어요.
             </Txt>
           )}
         </ScrollView>

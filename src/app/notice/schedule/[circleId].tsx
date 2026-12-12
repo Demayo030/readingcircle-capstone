@@ -50,6 +50,10 @@ export default function ScheduleEdit() {
   }, [q]);
   const results = q.length >= 2 && found?.q === q ? found.list : undefined;
   const ok = place.trim().length > 0;
+  // 이미 정한 다른 회차의 교환일(지난 교환일 포함)은 달력에 파란 원으로
+  const marked = (schedules[circleId] ?? [])
+    .filter((x) => x.round !== r)
+    .map((x) => ({ date: parseDate(x.date, x.time), label: `${x.round}차 교환일` }));
 
   const save = () => {
     if (!ok) return;
@@ -81,8 +85,13 @@ export default function ScheduleEdit() {
             {isEnd ? '교환독서 종료 날짜와 시간을 선택하세요. ' : `${r}차 교환 날짜와 시간을 선택하세요. `}
             <Txt style={styles.star}>*</Txt>
           </Txt>
+          {marked.length > 0 && (
+            <Txt variant="caption" color={colors.gray} style={{ marginTop: 6 }}>
+              파란 원은 이미 정해 둔(지난) 교환일이에요.
+            </Txt>
+          )}
           <View style={{ marginTop: 16 }}>
-            <Calendar value={when} onChange={setWhen} />
+            <Calendar value={when} onChange={setWhen} marked={marked} />
           </View>
           <View style={{ marginTop: 28 }}>
             <TimePicker value={when} onChange={setWhen} />
@@ -159,8 +168,8 @@ export default function ScheduleEdit() {
           )}
           <Txt variant="caption" color={colors.gray} style={{ marginTop: 8, marginLeft: 6 }}>
             {isEnd
-              ? '마지막 교환일이에요. 이날 책을 원래 주인에게 돌려줘요.'
-              : '이 날짜가 지나면 책이 자동으로 다음 차례로 넘어가요.'}
+              ? '마지막 교환일이에요. 이날 도서를 원래 주인에게 돌려줘요.'
+              : '이 날짜가 지나면 도서가 자동으로 다음 차례로 넘어가요.'}
           </Txt>
         </KeyboardScrollView>
       </KeyboardAvoidingView>

@@ -80,10 +80,10 @@ export default function JoinCircle() {
               style={[styles.h1, { lineHeight: 34 }]}
             >{`‘${circle.name}' 교환독서를 진행하며\n사용할 나만의 대표 색상을 선택해주세요.`}</Txt>
             <View style={{ marginTop: 26 * s }}>
-              <PenPalette value={pen} onChange={setPen} taken={Object.keys(labels)} labels={labels} s={s} />
+              <PenPalette value={pen} onChange={setPen} taken={Object.keys(labels)} s={s} />
             </View>
             <Txt variant="caption" color={colors.gray} style={{ marginTop: 12 }}>
-              이름이 적힌 색은 이미 참여한 멤버가 쓰고 있어요.
+              빗금이 그어진 색은 다른 멤버가 쓰고 있어서 고를 수 없어요.
             </Txt>
           </>
         ) : (

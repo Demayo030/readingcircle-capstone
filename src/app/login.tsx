@@ -59,7 +59,7 @@ export default function Login() {
   const confirmReset = () =>
     confirmAsk(
       '예시 데이터로 초기화',
-      '작성한 댓글·답글·투표·리포트·채팅·새 서클·공지를 지우고 예시 데이터로 되돌릴까요?',
+      '작성한 게시물·답글·리포트·채팅·새 서클·공지를 지우고 예시 데이터로 되돌릴까요?',
       '초기화',
       resetDemo,
       'danger',

@@ -54,6 +54,16 @@ export function bestReader(state: CircleReportState) {
   return { memberId: winner, tickets: tickets.filter((t) => t.memberId === winner) };
 }
 
+/** 티켓을 받은 멤버 모두 (가장 많이 받은 멤버부터, 같으면 별점 합이 높은 순) */
+export function readerTickets(state: CircleReportState) {
+  const tickets = entries(state).map(([from, r]) => ({ from, ...r.bestReader }));
+  const ids = [...new Set(tickets.map((t) => t.memberId))] as MemberId[];
+  const sum = (id: MemberId) => tickets.filter((t) => t.memberId === id).reduce((a, t) => a + t.rating, 0);
+  return ids
+    .map((id) => ({ memberId: id, tickets: tickets.filter((t) => t.memberId === id) }))
+    .sort((a, b) => b.tickets.length - a.tickets.length || sum(b.memberId) - sum(a.memberId));
+}
+
 const FEEL: Record<Emotion, string> = {
   fun: '재밌다고',
   surprised: '놀랍다고',
@@ -70,7 +80,7 @@ export function emotionSummary(posts: Post[], bookId: string) {
   return {
     counts,
     top,
-    sentence: counts[top] > 0 ? `대부분의 멤버가 해당 책이 ${FEEL[top]} 느꼈어요.` : '아직 남겨진 댓글이 없어요.',
+    sentence: counts[top] > 0 ? `대부분의 멤버가 해당 도서가 ${FEEL[top]} 느꼈어요.` : '아직 남겨진 게시물이 없어요.',
   };
 }
 

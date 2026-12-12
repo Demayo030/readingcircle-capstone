@@ -79,7 +79,7 @@ export function MemberFilter({
             style={{ alignItems: 'center' }}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
-            accessibilityLabel={`${m.name} 댓글만 보기`}
+            accessibilityLabel={`${m.name} 게시물만 보기`}
           >
             <View style={{ width: size, height: size }}>
               <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: m.color }} />
@@ -180,6 +180,7 @@ export function ArchiveCard({
   s,
   selected = false,
   checked = false,
+  onOpen,
 }: {
   post: Post;
   replyCount: number;
@@ -187,6 +188,8 @@ export function ArchiveCard({
   s: number;
   selected?: boolean;
   checked?: boolean;
+  /** 주면 오른쪽 끝에 > 버튼: 누르면 게시물로 이동 (카드 자체는 onPress) */
+  onOpen?: () => void;
 }) {
   const hasImage = !!post.commentImage;
   const pen = penOfBook(post.authorId, post.bookId);
@@ -229,6 +232,17 @@ export function ArchiveCard({
         <View style={[styles.cardSticker, { width: 48 * s, marginRight: 16 * s }]} pointerEvents="none">
           <PostSticker color={pen} type={post.type} emotion={post.emotion} size={46 * s} />
         </View>
+        {onOpen && (
+          <Pressable
+            onPress={onOpen}
+            hitSlop={8}
+            style={{ alignSelf: 'stretch', justifyContent: 'center', paddingRight: 12 * s, paddingLeft: 2 }}
+            accessibilityRole="button"
+            accessibilityLabel={`${post.title} 게시물 보러가기`}
+          >
+            <Icon name="chevron-right" size={20} color={selected ? colors.white2 : colors.gray} />
+          </Pressable>
+        )}
       </View>
       {checked && (
         <View style={styles.checkBadge}>

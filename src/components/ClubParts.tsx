@@ -51,14 +51,25 @@ export function PenPalette({
             accessibilityLabel={isTaken ? `${c}, 다른 멤버가 쓰는 색` : c}
             style={{ width: `${100 / 7}%`, alignItems: 'center' }}
           >
-            <View style={{ width: d, height: d, borderRadius: d / 2, backgroundColor: c, opacity: isTaken ? (labels[c.toUpperCase()] ? 0.9 : 0.25) : 1, alignItems: 'center', justifyContent: 'center' }}>
-              {isTaken && (labels[c.toUpperCase()] ? (
-                <Txt style={{ fontFamily: fonts.medium, fontSize: 10 }} color={colors.white2} numberOfLines={1}>
-                  {labels[c.toUpperCase()]}
-                </Txt>
-              ) : (
-                <View style={[styles.slash, { height: d + 4 }]} />
-              ))}
+            <View
+              style={{
+                width: d,
+                height: d,
+                borderRadius: d / 2,
+                backgroundColor: c,
+                opacity: isTaken ? (labels[c.toUpperCase()] ? 0.9 : 0.25) : 1,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {isTaken &&
+                (labels[c.toUpperCase()] ? (
+                  <Txt style={{ fontFamily: fonts.medium, fontSize: 10 }} color={colors.white2} numberOfLines={1}>
+                    {labels[c.toUpperCase()]}
+                  </Txt>
+                ) : (
+                  <View style={[styles.slash, { height: d + 4 }]} />
+                ))}
             </View>
             {on && (
               <View style={[styles.check, { right: 2 * s, top: -4 * s }]}>
@@ -76,7 +87,16 @@ const WEEK_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTH_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** 교환일정 설정(2:7188)의 달력. 오늘 이전 날짜는 고를 수 없다. */
-export function Calendar({ value, onChange }: { value: Date; onChange: (d: Date) => void }) {
+export function Calendar({
+  value,
+  onChange,
+  marked = [],
+}: {
+  value: Date;
+  onChange: (d: Date) => void;
+  /** 이미 지난(또는 다른 회차로 정해 둔) 교환일: 파란 원으로 표시 */
+  marked?: { date: Date; label: string }[];
+}) {
   const [view, setView] = useState(() => new Date(value.getFullYear(), value.getMonth(), 1));
   const [today] = useState(() => {
     const t = new Date();
@@ -122,18 +142,30 @@ export function Calendar({ value, onChange }: { value: Date; onChange: (d: Date)
           const date = new Date(view.getFullYear(), view.getMonth(), n);
           const past = date.getTime() < today;
           const on = date.toDateString() === value.toDateString();
+          const mark = marked.find((m) => m.date.toDateString() === date.toDateString());
           return (
             <Pressable
               key={i}
               disabled={past}
-              onPress={() => onChange(new Date(date.getFullYear(), date.getMonth(), date.getDate(), value.getHours(), value.getMinutes()))}
+              onPress={() =>
+                onChange(new Date(date.getFullYear(), date.getMonth(), date.getDate(), value.getHours(), value.getMinutes()))
+              }
               style={styles.cell}
               accessibilityRole="button"
               accessibilityState={{ selected: on, disabled: past }}
-              accessibilityLabel={`${view.getMonth() + 1}월 ${n}일`}
+              accessibilityLabel={`${view.getMonth() + 1}월 ${n}일${mark ? `, ${mark.label}` : ''}`}
             >
-              <View style={[styles.day, on && { backgroundColor: colors.black }]}>
-                <Txt style={{ fontFamily: fonts.medium, fontSize: 16 }} color={on ? colors.white2 : past ? colors.grayMid : colors.black}>
+              <View
+                style={[
+                  styles.day,
+                  !on && mark && { backgroundColor: 'rgba(53,67,139,0.16)' },
+                  on && { backgroundColor: colors.black },
+                ]}
+              >
+                <Txt
+                  style={{ fontFamily: mark ? fonts.bold : fonts.medium, fontSize: 16 }}
+                  color={on ? colors.white2 : mark ? colors.main : past ? colors.grayMid : colors.black}
+                >
                   {n}
                 </Txt>
               </View>
@@ -206,7 +238,10 @@ class Wheel extends Component<{ values: string[]; index: number; onChange: (i: n
               <Pressable
                 key={v + i}
                 onPress={() => this.props.onChange(i)}
-                style={[{ height: ITEM, alignItems: 'center', justifyContent: 'center' }, web && ({ scrollSnapAlign: 'center' } as object)]}
+                style={[
+                  { height: ITEM, alignItems: 'center', justifyContent: 'center' },
+                  web && ({ scrollSnapAlign: 'center' } as object),
+                ]}
                 accessibilityRole="button"
                 accessibilityState={{ selected: d === 0 }}
               >
@@ -247,7 +282,13 @@ export function TimePicker({ value, onChange }: { value: Date; onChange: (d: Dat
     <View style={styles.time}>
       {/* 가운데 선택 줄 */}
       <View pointerEvents="none" style={[styles.band, { top: ITEM * 2, height: ITEM }]} />
-      <Wheel label="오전 오후" values={['오전', '오후']} index={pm ? 1 : 0} width={70} onChange={(i) => set(i === 1, h12, mIdx)} />
+      <Wheel
+        label="오전 오후"
+        values={['오전', '오후']}
+        index={pm ? 1 : 0}
+        width={70}
+        onChange={(i) => set(i === 1, h12, mIdx)}
+      />
       <Wheel label="시" values={HOURS} index={h12 - 1} width={60} onChange={(i) => set(pm, i + 1, mIdx)} />
       <Txt style={[styles.colon, { marginTop: ITEM * 2 + 4 }]}>:</Txt>
       <Wheel label="분" values={MINUTES} index={mIdx} width={60} onChange={(i) => set(pm, h12, i)} />

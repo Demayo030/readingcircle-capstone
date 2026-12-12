@@ -80,7 +80,7 @@ export default function BoardScreen() {
     return (
       <Paper>
         <TopBar title="게시판" />
-        <Txt style={{ padding: 16 }}>책을 찾을 수 없어요.</Txt>
+        <Txt style={{ padding: 16 }}>도서를 찾을 수 없어요.</Txt>
       </Paper>
     );
   }
@@ -93,10 +93,10 @@ export default function BoardScreen() {
         <View style={styles.locked}>
           <Icon name="close" size={36} color={colors.white2} />
           <Txt variant="headerBold" color={colors.white2} style={{ textAlign: 'center' }}>
-            아직 읽지 않은 책입니다.
+            아직 읽지 않은 도서입니다.
           </Txt>
           <Txt variant="small" color={colors.white2} style={{ textAlign: 'center', opacity: 0.8 }}>
-            {'자기 차례에 이 책을 읽고 나면\n게시판을 볼 수 있어요.'}
+            {'자기 차례에 이 도서를 읽고 나면\n게시판을 볼 수 있어요.'}
           </Txt>
         </View>
       </View>
@@ -119,7 +119,8 @@ export default function BoardScreen() {
     <View style={styles.screen}>
       <TopBar
         tone="main"
-        title={book.title}
+        // 교환독서가 끝난(리포트가 나온) 도서는 'OO의 북아카이브' (리포트·마이페이지에서 들어와도 같은 화면)
+        title={archived ? `${book.title}의 북아카이브` : book.title}
         right={
           // 햄버거 메뉴 대신 필터(댓글 모아보기) 아이콘을 바로 둔다
           <Pressable
@@ -150,7 +151,7 @@ export default function BoardScreen() {
             scale={s}
             onPressCover={openFromCover}
             onPressPost={(p) => router.push(`/post/${p.id}`)}
-            emptyHint={isEmpty ? '아직 남겨진 댓글이 없어요.\n오른쪽 아래 + 버튼으로\n첫 댓글을 작성해보세요!' : undefined}
+            emptyHint={isEmpty ? '아직 남겨진 게시물이 없어요.\n오른쪽 아래 + 버튼으로\n첫 게시물을 작성해보세요!' : undefined}
           />
         )}
       </View>
@@ -177,7 +178,7 @@ export default function BoardScreen() {
             {!barOpen && (
               <View style={styles.collapsedRow}>
                 <Txt variant="smallBold" color={colors.ink} style={{ opacity: 0.7, letterSpacing: 0.84 }}>
-                  {isEmpty ? '아직 댓글이 없어요' : `P. ${page}`}
+                  {isEmpty ? '아직 게시물이 없어요' : `P. ${page}`}
                 </Txt>
                 <Icon name="chevron-up" size={20} color={colors.gray} />
               </View>
@@ -189,7 +190,7 @@ export default function BoardScreen() {
                 <PageSlider page={Math.max(page, postPages[0])} stops={postPages} onChange={go} />
               ) : (
                 <Txt variant="small" color={colors.gray}>
-                  댓글이 달린 페이지가 생기면 여기서 이동할 수 있어요.
+                  게시물이 달린 페이지가 생기면 여기서 이동할 수 있어요.
                 </Txt>
               )}
             </View>

@@ -32,7 +32,7 @@ export function ExchangeWatcher() {
       if (ex && ex.round <= lastRound(c) && parseDate(ex.date, ex.time).getTime() <= now) {
         nextRound(c.id);
         markExchanged(c.id, ex.round);
-        addSystem(c.id, `${ex.round}차 교환이 시작됐어요. 책이 시계방향으로 한 칸씩 넘어갔어요.`);
+        addSystem(c.id, `${ex.round}차 교환이 시작됐어요. 도서가 시계방향으로 한 칸씩 넘어갔어요.`);
       }
     }
   }, [circles, schedules, tick, nextRound, markExchanged, addSystem]);

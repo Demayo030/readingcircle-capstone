@@ -184,7 +184,7 @@ export function ReplyList({
 }
 
 /** 하단 댓글 입력창 (1:262) */
-export function ReplyInput({ onSend }: { onSend: (text: string) => void }) {
+export function ReplyInput({ onSend, onFocus }: { onSend: (text: string) => void; onFocus?: () => void }) {
   const [text, setText] = useState('');
   const insets = useSafeAreaInsets();
   const send = () => {
@@ -201,6 +201,7 @@ export function ReplyInput({ onSend }: { onSend: (text: string) => void }) {
         placeholderTextColor={colors.gray}
         style={[styles.input, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
         onSubmitEditing={send}
+        onFocus={onFocus}
         returnKeyType="send"
         submitBehavior="submit"
       />

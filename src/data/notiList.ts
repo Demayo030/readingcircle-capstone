@@ -100,7 +100,7 @@ export function useNotiList() {
         circleId: circleOfBook(post.bookId)!.id,
         postId: post.id,
         replyId: r.id,
-        title: post.type === 'question' ? '내 질문에 답글이 달렸어요.' : '내 댓글에 답글이 달렸어요.',
+        title: `내 ${({ comment: '댓글', question: '질문', vote: '투표', link: '링크' } as const)[post.type]}에 답글이 달렸어요.`,
         preview: r.text,
         date: r.createdAt,
         ts: tsOf(r.id),
@@ -135,7 +135,7 @@ export function useNotiList() {
           circleId: c.id,
           postId: '',
           title: `‘${c.name}’ ${ex.round}차 교환이 완료되었어요.`,
-          preview: ex.round >= lastRound(c) ? '마지막 교환까지 모두 끝났어요.' : '책이 다음 차례로 넘어갔어요.',
+          preview: ex.round >= lastRound(c) ? '마지막 교환까지 모두 끝났어요.' : '도서가 다음 차례로 넘어갔어요.',
           date: dateOf(ex.at),
           ts: ex.at,
         });

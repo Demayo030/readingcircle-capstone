@@ -65,8 +65,8 @@ export default function CircleScreen() {
         showDialog({
           title: `${round}차 교환이 완료되었어요!`,
           message: admin
-            ? "책이 다음 차례로 넘어갔어요.\n교환을 못 했다면 '교환 취소하기'로 이전 회차로 되돌려 주세요."
-            : '책이 다음 차례로 넘어갔어요.',
+            ? "도서가 다음 차례로 넘어갔어요.\n교환을 못 했다면 '교환 취소하기'로 이전 회차로 되돌려 주세요."
+            : '도서가 다음 차례로 넘어갔어요.',
           actions: admin
             ? [
                 {
@@ -201,7 +201,7 @@ export default function CircleScreen() {
 
   const openBook = (b: Book) => {
     if (me && !hasRead(circle, b, me)) {
-      notify('아직 읽지 않은 책입니다.\n자기 차례에 읽은 책의 게시판만 볼 수 있어요.');
+      notify('아직 읽지 않은 도서입니다.\n자기 차례에 읽은 도서의 게시판만 볼 수 있어요.');
       return;
     }
     router.push(`/book/${b.id}`);
@@ -240,7 +240,7 @@ export default function CircleScreen() {
             )}
             <Pressable
               onPress={() =>
-                // 서클 메뉴 (팝업메뉴창 54:6957): 관리자는 전체, 멤버는 닉네임/펜 설정 · 서클 정보 보기만
+                // 서클 메뉴 (팝업메뉴창 54:6957): 관리자는 전체, 멤버는 펜 설정 · 서클 정보 보기만
                 showDialog({
                   title: circle.name,
                   actions: archived
@@ -252,7 +252,7 @@ export default function CircleScreen() {
                         ...(admin
                           ? [{ label: '서클 이름 / 커버 설정', onPress: () => router.push(`/circle/edit/${circle.id}`) }]
                           : []),
-                        { label: '닉네임 / 펜 설정', onPress: () => router.push(`/circle/pen/${circle.id}`) },
+                        { label: '펜 설정', onPress: () => router.push(`/circle/pen/${circle.id}`) },
                         // 1차 교환 전까지는 내가 고른 책을 바꿀 수 있다 (도서 변경은 이 메뉴에서만)
                         ...(myBook && circle.round <= 1
                           ? [
@@ -263,6 +263,30 @@ export default function CircleScreen() {
                             ]
                           : []),
                         ...(admin ? [{ label: '교환 순서 설정', onPress: () => router.push(`/circle/order/${circle.id}`) }] : []),
+                        // 관리자만: 직전 교환 취소하기 (한 회차 되돌리고 그 교환일도 지운다)
+                        ...(admin && circle.round > 1 && !circle.readingDone
+                          ? [
+                              {
+                                label: '직전 교환 취소하기',
+                                onPress: () =>
+                                  confirmAsk(
+                                    '직전 교환을 취소할까요?',
+                                    `${circle.round}차 교환을 취소하고 도서를 ${circle.round - 1}차 차례로 되돌려요.`,
+                                    '교환 취소하기',
+                                    () => {
+                                      const r = circle.round;
+                                      setRound(circle.id, r - 1);
+                                      removeExchange(circle.id, r);
+                                      addSystem(
+                                        circle.id,
+                                        `관리자가 ${r}차 교환을 취소했어요. 교환일을 다시 정할 때까지 ${r - 1}차로 읽어요.`,
+                                      );
+                                    },
+                                    'danger',
+                                  ),
+                              },
+                            ]
+                          : []),
                         { label: '서클 정보 보기', onPress: () => router.push(`/circle/info/${circle.id}`) },
                         ...(admin
                           ? [
@@ -320,27 +344,20 @@ export default function CircleScreen() {
         contentContainerStyle={{ height: fy(869) + 24 * s + Math.max(insets.bottom, 8), width: W, alignSelf: 'center' }}
         showsVerticalScrollIndicator={false}
       >
-        {/* 교환 차수: 특정 책의 라벨로 읽히지 않도록 링 한가운데에, 버튼처럼 보이지 않게 글자만 */}
+        {/* 교환 차수: 특정 도서의 라벨로 읽히지 않도록 링 한가운데에, 버튼처럼 보이지 않게 글자만 */}
         <View
           style={[styles.roundCenter, { top: ring.cy - 30 * s, height: 60 * s }]}
           pointerEvents="none"
           accessibilityRole="text"
-          accessibilityLabel={circle.pendingIds?.length ? '교환 시작 전' : `지금 교환 ${circle.round}차`}
+          accessibilityLabel={`지금 교환 ${circle.round}차`}
         >
-          {circle.pendingIds?.length ? (
-            <Txt variant="small" color={colors.gray}>
-              교환 시작 전
-            </Txt>
-          ) : (
-            <>
-              <Txt variant="caption" color={colors.gray}>
-                지금 교환
-              </Txt>
-              <Txt variant="headerBold" color={colors.ink}>
-                {circle.round}차
-              </Txt>
-            </>
-          )}
+          {/* 초대한 멤버가 아직 참여하지 않았어도 서클을 만들면 1차 교환이 바로 진행 중 */}
+          <Txt variant="caption" color={colors.gray}>
+            지금 교환
+          </Txt>
+          <Txt variant="headerBold" color={colors.ink}>
+            {circle.round}차
+          </Txt>
         </View>
 
         <Svg width={W} height={fy(720)} style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -359,13 +376,13 @@ export default function CircleScreen() {
           const b = bookHeldBy(circle, memberId);
           const slot = slots[i];
           const name = nameIn(memberId, circle.id);
-          // 내 이름표를 누르면 닉네임/펜 설정
+          // 내 이름표를 누르면 펜 설정
           const chip = (
             <Pressable
               onPress={() => memberId === me && router.push(`/circle/pen/${circle.id}`)}
               disabled={memberId !== me}
               accessibilityRole={memberId === me ? 'button' : undefined}
-              accessibilityLabel={memberId === me ? `${name}, 내 닉네임과 펜 색 바꾸기` : name}
+              accessibilityLabel={memberId === me ? `${name}, 내 펜 색 바꾸기` : name}
               style={[
                 styles.chip,
                 {
@@ -407,7 +424,7 @@ export default function CircleScreen() {
                 onPress={() => openBook(b)}
                 style={({ pressed }) => [styles.coverShadow, pressed && { opacity: 0.85 }]}
                 accessibilityRole="button"
-                accessibilityLabel={`${b.title} 게시판 열기, ${name} 차례${locked ? ', 아직 읽지 않은 책' : ''}`}
+                accessibilityLabel={`${b.title} 게시판 열기, ${name} 차례${locked ? ', 아직 읽지 않은 도서' : ''}`}
               >
                 <Image source={bookCover(b)} style={{ width: book.w, height: book.h }} resizeMode="cover" />
               </Pressable>
@@ -416,7 +433,7 @@ export default function CircleScreen() {
           );
         })}
 
-        {/* 화살표는 책 위에 그려서 가려지지 않게 */}
+        {/* 화살표는 도서 위에 그려서 가려지지 않게 */}
         <Svg width={W} height={fy(720)} style={StyleSheet.absoluteFill} pointerEvents="none">
           {ticks.map((t) => {
             const l = 6.5 * s;
@@ -443,7 +460,7 @@ export default function CircleScreen() {
               onPress={() =>
                 confirmAsk(
                   '초대한 멤버가 아직 참여하지 않았어요',
-                  `${circle.pendingIds!.map((id) => nameIn(id)).join(', ')}님이 초대를 수락하고 책을 고르면 교환독서가 시작돼요.\n서버가 없는 시연 버전이라 지금 모두 참여한 상태로 만들 수 있어요.`,
+                  `${circle.pendingIds!.map((id) => nameIn(id)).join(', ')}님이 초대를 수락하고 도서를 고르면 교환독서가 시작돼요.\n서버가 없는 시연 버전이라 지금 모두 참여한 상태로 만들 수 있어요.`,
                   '모두 참여시키기',
                   () => joinAll(circle.id),
                 )

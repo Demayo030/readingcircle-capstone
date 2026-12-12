@@ -51,7 +51,7 @@ export function StepHeading({
   return (
     <View style={styles.heading}>
       <View style={styles.labelRow}>
-        <ReportIcon name={icon} size={24} />
+        <ReportIcon name={icon} size={18} />
         <Txt style={styles.label} color={colors.gray}>
           {label}
         </Txt>
@@ -219,8 +219,8 @@ export function WideButton({
 
 const styles = StyleSheet.create({
   heading: { paddingHorizontal: 16, paddingTop: 35, gap: 28 },
-  labelRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  label: { fontFamily: fonts.bold, fontSize: 24 },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  label: { fontFamily: fonts.bold, fontSize: 18 },
   title: { fontFamily: fonts.bold, fontSize: 24, lineHeight: 36 },
   memberCard: { alignItems: 'center', justifyContent: 'center' },
   checkDot: {

@@ -3,7 +3,8 @@ import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import { circleArt, bookCover } from '@/data/assets';
-import { memberById } from '@/data/seed';
+import { useMe } from '@/data/store';
+import { Avatar } from './AuthParts';
 import type { Book, Circle } from '@/data/types';
 import { colors, fonts, shadow } from '@/theme/tokens';
 import { useScale } from './Frame';
@@ -29,31 +30,16 @@ export const REPORT_COLORS = {
   mint: '#D6EADB',
 };
 
-/** 멤버 색 동그라미 줄 (첫 번째는 테두리만, Figma 1:15196) */
-export function MemberDots({
-  circle,
-  size = 26,
-  outlineFirst = true,
-}: {
-  circle: Circle;
-  size?: number;
-  outlineFirst?: boolean;
-}) {
+/** 멤버 프로필 사진 줄 — 내 프로필이 맨 앞(왼쪽, 가장 위)에 온다 */
+export function MemberDots({ circle, size = 26 }: { circle: Circle; size?: number; outlineFirst?: boolean }) {
+  const me = useMe();
+  const order = me && circle.memberIds.includes(me) ? [me, ...circle.memberIds.filter((x) => x !== me)] : circle.memberIds;
   return (
     <View style={{ flexDirection: 'row' }}>
-      {circle.memberIds.map((id, i) => (
-        <View
-          key={id}
-          style={{
-            width: size,
-            height: size,
-            borderRadius: size / 2,
-            marginLeft: i === 0 ? 0 : -size * 0.3,
-            backgroundColor: memberById(id).color,
-            borderWidth: 1.5,
-            borderColor: outlineFirst && i === 0 ? colors.white2 : 'rgba(251,250,250,0.6)',
-          }}
-        />
+      {order.map((id, i) => (
+        <View key={id} style={{ marginLeft: i === 0 ? 0 : -size * 0.3, zIndex: order.length - i }}>
+          <Avatar id={id} size={size} ring border={1.5} color={colors.white2} />
+        </View>
       ))}
     </View>
   );
@@ -426,11 +412,14 @@ export function ReportSheet({
   s,
   width,
   maxHeight,
+  onArchive,
   children,
 }: {
   color: string;
   label?: string;
   book?: Book;
+  /** 주면 표지 위에 '북아카이브로 이동' 버튼 */
+  onArchive?: () => void;
   onClose: () => void;
   s: number;
   /** 기본 398 (책리포트 넘기기에서는 양옆 책이 보이도록 좁게) */
@@ -476,6 +465,19 @@ export function ReportSheet({
             resizeMode="cover"
           />
         )}
+        {book && onArchive && (
+          <Pressable
+            onPress={onArchive}
+            style={({ pressed }) => [styles.archiveBtn, { top: 172 * s - 42, left: (w - 132) / 2 }, pressed && { opacity: 0.8 }]}
+            accessibilityRole="button"
+            accessibilityLabel={`${book.title} 북아카이브로 이동`}
+          >
+            <Txt variant="captionBold" color={colors.white2}>
+              북아카이브로 이동
+            </Txt>
+            <Icon name="chevron-right" size={14} color={colors.white2} strokeWidth={2.2} />
+          </Pressable>
+        )}
       </ScrollView>
     </View>
   );
@@ -498,6 +500,17 @@ export function SmallLink({ label, onPress }: { label: string; onPress: () => vo
 }
 
 const styles = StyleSheet.create({
+  archiveBtn: {
+    position: 'absolute',
+    width: 132,
+    height: 30,
+    borderRadius: 15,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    backgroundColor: 'rgba(20,24,60,0.78)',
+  },
   reportPaper: {
     backgroundColor: '#FFFFFF',
     shadowColor: '#000',

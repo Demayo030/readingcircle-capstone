@@ -62,8 +62,26 @@ export const images = {
   paper: require('../../assets/images/paper-texture.jpg'),
   page: require('../../assets/images/page-texture.jpg'),
   /** 프로필 사진을 정하기 전 기본 사진 (Reading Circle R 아이콘) */
-  defaultAvatar: require('../../assets/images/default-avatar.png'),
+  // 프로필 사진을 등록하지 않은 계정의 기본 프로필 = 앱 아이콘
+  defaultAvatar: require('../../assets/images/icon.png'),
 };
+
+/** 시연 계정이 처음부터 등록해 둔 프로필 사진 (Pixabay 무료 이미지) */
+export const memberAvatars: Record<string, ImageSourcePropType> = {
+  yewon: require('../../assets/images/avatars/yewon.jpg'),
+  jisu: require('../../assets/images/avatars/jisu.jpg'),
+  hwayeon: require('../../assets/images/avatars/hwayeon.jpg'),
+  minji: require('../../assets/images/avatars/minji.jpg'),
+  seoyeon: require('../../assets/images/avatars/seoyeon.jpg'),
+  doyun: require('../../assets/images/avatars/doyun.jpg'),
+};
+
+/** '기본 이미지로 설정'을 고른 경우 (시연 계정의 처음 사진 대신 앱 아이콘) */
+export const DEFAULT_PHOTO = 'default';
+
+/** 프로필 사진: 직접 등록한 사진 → 시연 계정의 처음 사진 → 앱 아이콘 */
+export const avatarSource = (id: string, photoUri?: string): ImageSourcePropType =>
+  photoUri && photoUri !== DEFAULT_PHOTO ? { uri: photoUri } : (!photoUri && memberAvatars[id]) || images.defaultAvatar;
 
 const circleArts: Record<CircleArt, ImageSourcePropType> = {
   check: require('../../assets/images/circle-cover-check.jpg'),

@@ -1,4 +1,4 @@
-import { images } from '@/data/assets';
+import { avatarSource, DEFAULT_PHOTO } from '@/data/assets';
 import { fillImage } from '@/components/Paper';
 import { useState, type ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
@@ -7,7 +7,7 @@ import { useAuth, type GroupPush } from '@/data/authStore';
 import { memberById } from '@/data/seed';
 import type { MemberId } from '@/data/types';
 import { colors, fonts } from '@/theme/tokens';
-import { CloseRow, DismissLayer, POPUP } from './Dialog';
+import { DismissLayer, POPUP } from './Dialog';
 import { Icon } from './Icon';
 import { choosePhoto } from './pickPhoto';
 import { Txt } from './Txt';
@@ -17,8 +17,8 @@ export const PUSH_ITEMS: { key: keyof GroupPush; label: string }[] = [
   { key: 'pushChat', label: '채팅 알림' },
   { key: 'pushExchange', label: '교환 완료 알림' },
   // 새 댓글·질문·투표·링크는 한 줄로 묶는다
-  { key: 'pushPost', label: '새 댓글 알림' },
-  { key: 'pushReply', label: '내 댓글에 달린 답글 알림' },
+  { key: 'pushPost', label: '새 게시물 알림' },
+  { key: 'pushReply', label: '내 게시물에 달린 답글 알림' },
 ];
 
 /**
@@ -154,20 +154,24 @@ export function ProfilePopup({ me, onClose }: { me: MemberId; onClose: () => voi
     <View style={styles.dim}>
       <DismissLayer onPress={onClose} />
       <View style={styles.card}>
+        {/* 오른쪽 위 X로 닫기 (바깥을 눌러도 닫힌다) */}
+        <Pressable onPress={onClose} hitSlop={12} style={styles.x} accessibilityRole="button" accessibilityLabel="팝업 닫기">
+          <Icon name="close" size={24} color={colors.gray} />
+        </Pressable>
         <View style={styles.row}>
           <Pressable
             onPress={() =>
               choosePhoto({
                 title: '프로필 사진 등록',
                 onPick: setPhoto,
-                extra: [{ label: '기본 이미지로 설정', onPress: () => setPhoto(undefined) }],
+                extra: [{ label: '기본 이미지로 설정', onPress: () => setPhoto(DEFAULT_PHOTO) }],
               })
             }
             accessibilityRole="button"
             accessibilityLabel="프로필 사진 바꾸기"
-            style={[styles.avatar, { backgroundColor: m.color }]}
+            style={styles.avatar}
           >
-            <Image source={photo ? { uri: photo } : images.defaultAvatar} style={fillImage} />
+            <Image source={avatarSource(me, photo)} style={fillImage} />
             {/* 서클 표지 설정과 같은 모양: 가운데 반투명 흰 원 + 회색 카메라 */}
             <View style={styles.camOnPhoto}>
               <Icon name="camera" size={20} color={colors.gray} />
@@ -188,7 +192,7 @@ export function ProfilePopup({ me, onClose }: { me: MemberId; onClose: () => voi
                 onSubmitEditing={save}
               />
               {/* 5자를 다 채우면 글자 수를 남색으로 */}
-              <Txt variant="caption" color={name.length >= 5 ? colors.main : colors.gray}>
+              <Txt variant="caption" color={name.length >= 5 ? colors.main : colors.gray} style={{ marginLeft: 8 }}>
                 {`${name.length}/5`}
               </Txt>
             </View>
@@ -197,11 +201,8 @@ export function ProfilePopup({ me, onClose }: { me: MemberId; onClose: () => voi
             </Txt>
           </View>
         </View>
-        {/* 닫기(왼쪽) · 완료(오른쪽)를 한 줄에 */}
         <View style={styles.footer}>
-          <View style={{ flex: 1 }}>
-            <CloseRow onPress={onClose} />
-          </View>
+          <View style={{ flex: 1 }} />
           <Pressable onPress={save} disabled={!nameOk} hitSlop={10} accessibilityRole="button">
             <Txt style={POPUP.button} color={nameOk ? colors.black : colors.grayMid}>
               완료
@@ -261,7 +262,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(251,250,250,0.85)',
   },
   inputBox: {
-    flex: 1,
     height: 40,
     backgroundColor: colors.grayLight,
     borderBottomWidth: 1,
@@ -270,6 +270,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 10,
   },
-  input: { flex: 1, fontFamily: fonts.medium, fontSize: 20, color: colors.black, outlineStyle: 'none' } as object,
-  footer: { flexDirection: 'row', alignItems: 'center', marginTop: 18 },
+  input: {
+    flex: 1,
+    minWidth: 0,
+    width: 0,
+    fontFamily: fonts.medium,
+    fontSize: 20,
+    color: colors.black,
+    outlineStyle: 'none',
+  } as object,
+  footer: { flexDirection: 'row', alignItems: 'center', marginTop: 18, paddingBottom: 14 },
 });

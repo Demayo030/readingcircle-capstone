@@ -176,7 +176,7 @@ export default function NewCircle() {
               </View>
               <Txt variant="caption" color={colors.gray} style={{ marginTop: 18 }}>
                 {
-                  '나를 포함해 3명부터 6명까지 서클을 만들 수 있어요. 인원에 맞춰 서클 화면의 책 배치가 삼각형·다이아몬드·오각형·육각형으로 바뀌어요.'
+                  '나를 포함해 3명부터 6명까지 서클을 만들 수 있어요. 인원에 맞춰 서클 화면의 도서 배치가 삼각형·다이아몬드·오각형·육각형으로 바뀌어요.'
                 }
               </Txt>
             </>

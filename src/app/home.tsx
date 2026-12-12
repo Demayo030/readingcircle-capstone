@@ -15,7 +15,7 @@ import { TOP_BAR_HEIGHT, TopBar } from '@/components/TopBar';
 import { Tutorial } from '@/components/Tutorial';
 import { Txt } from '@/components/Txt';
 import { circleArt, bookCover } from '@/data/assets';
-import { penColor, useClub } from '@/data/clubStore';
+import { useClub } from '@/data/clubStore';
 import { useAuth } from '@/data/authStore';
 import { useChat } from '@/data/chatStore';
 import { circleStatus, reportReady, useReports } from '@/data/reportStore';
@@ -124,7 +124,10 @@ export default function Home() {
           </Txt>
           <View style={styles.headIcons} onLayout={(e) => setIcons(e.nativeEvent.layout)}>
             <Pressable
-              onPress={() => router.push('/new-circle')}
+              onPress={() => {
+                if (auth.tutorialPending) dismissTutorial();
+                router.push('/new-circle');
+              }}
               onLayout={(e) => setPlus(e.nativeEvent.layout)}
               hitSlop={8}
               accessibilityLabel="새 서클 만들기"
@@ -152,7 +155,7 @@ export default function Home() {
         </View>
 
         {/* 진행 중인 교환독서가 여러 개면 옆으로 넘긴다 (손을 떼면 가운데에 딱 멈춤) */}
-        <View style={{ marginTop: 58 * s }}>
+        <View style={{ marginTop: 26 * s }}>
           {visible.length === 0 ? (
             // 첫접속 홈 (104:9956): 아직 서클이 없을 때
             <Pressable
@@ -228,10 +231,6 @@ export default function Home() {
         <Tutorial
           s={s}
           onClose={dismissTutorial}
-          onPlus={() => {
-            dismissTutorial();
-            router.push('/new-circle');
-          }}
           target={{
             x: icons.x + plus.x,
             y: insets.top + TOP_BAR_HEIGHT + rowY + icons.y + plus.y,
@@ -279,7 +278,7 @@ function CircleCard({ circle, s, alert }: { circle: Circle; s: number; alert: bo
         )}
       </View>
 
-      <Txt variant="title" color={colors.ink} style={{ marginTop: 31 * s }}>
+      <Txt variant="title" color={colors.ink} style={{ marginTop: 18 * s }}>
         {circle.name}
       </Txt>
       <Txt variant="light15" color={colors.ink} style={{ marginTop: 6 }}>
@@ -287,17 +286,12 @@ function CircleCard({ circle, s, alert }: { circle: Circle; s: number; alert: bo
       </Txt>
       <View style={[styles.dots, { marginTop: 12 * s }]}>
         {order.map((id, i) => (
-          <View
-            key={id}
-            style={{
-              zIndex: order.length - i,
-              width: 34 * s,
-              height: 34 * s,
-              borderRadius: 17 * s,
-              backgroundColor: circle.pendingIds?.includes(id) ? colors.grayMid : penColor(id, circle.id),
-              marginLeft: i === 0 ? 0 : -10.3 * s,
-            }}
-          />
+          <View key={id} style={{ zIndex: order.length - i, marginLeft: i === 0 ? 0 : -10.3 * s }}>
+            {/* 멤버 프로필 사진 (아직 참여하지 않은 멤버는 흐리게) */}
+            <View style={{ opacity: circle.pendingIds?.includes(id) ? 0.35 : 1 }}>
+              <Avatar id={id} size={34 * s} ring border={1.5} color={colors.white2} />
+            </View>
+          </View>
         ))}
       </View>
     </View>

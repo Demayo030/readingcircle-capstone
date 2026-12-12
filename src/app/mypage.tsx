@@ -110,20 +110,16 @@ export default function MyPage() {
           <DragScroll contentContainerStyle={styles.shelf}>
             {read.length === 0 ? (
               <Txt variant="small" color={colors.gray}>
-                아직 읽은 책이 없어요.
+                아직 읽은 도서가 없어요.
               </Txt>
             ) : (
               read.map((b) => (
                 <Pressable
                   key={b.id}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/archive/[bookId]',
-                      params: { bookId: b.id, member: me },
-                    })
-                  }
+                  // 도서별 게시판과 같은 첫 화면(표지 → 누르면 페이지순)으로 연다
+                  onPress={() => router.push({ pathname: '/book/[bookId]', params: { bookId: b.id } })}
                   accessibilityRole="button"
-                  accessibilityLabel={`${b.title} 내가 쓴 댓글 모아보기`}
+                  accessibilityLabel={`${b.title} 북아카이브 열기`}
                 >
                   <Image source={bookCover(b)} style={styles.cover} />
                 </Pressable>

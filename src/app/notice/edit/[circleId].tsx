@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
+import { Icon } from '@/components/Icon';
 import { Paper } from '@/components/Paper';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
@@ -49,7 +50,12 @@ export default function NoticeEdit() {
             accessibilityLabel="공지 제목"
           />
           {!title && <Txt style={styles.star}>*</Txt>}
+          <Icon name="edit" size={16} color={colors.gray} />
         </View>
+        {/* 제목도 고칠 수 있다는 걸 알리도록: 회색 글자 + 밑줄 + 연필, 그리고 안내 */}
+        <Txt variant="caption" color={colors.gray} style={{ marginTop: 6 }}>
+          제목을 눌러 바꿀 수 있어요.
+        </Txt>
         <View style={styles.box}>
           <TextInput
             value={body}
@@ -71,13 +77,13 @@ export default function NoticeEdit() {
 }
 
 const styles = StyleSheet.create({
-  titleRow: { flexDirection: 'row', alignItems: 'center' },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: 1, borderBottomColor: colors.gray },
   title: {
     flex: 1,
     fontFamily: fonts.bold,
     fontSize: 20,
-    color: colors.black,
-    paddingVertical: 4,
+    color: colors.gray,
+    paddingVertical: 6,
     outlineStyle: 'none',
   } as object,
   star: { position: 'absolute', left: 222, fontFamily: fonts.medium, fontSize: 20, color: colors.required },

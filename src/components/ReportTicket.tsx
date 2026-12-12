@@ -1,30 +1,16 @@
 import { useState } from 'react';
-import { Image, Platform, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { imageSource } from '@/data/assets';
 import { memberById } from '@/data/seed';
 import type { Book, MemberId, Post } from '@/data/types';
 import { colors, fonts } from '@/theme/tokens';
+import { Icon } from './Icon';
 import { Stars } from './ReportParts';
 import { Txt, TxtInput } from './Txt';
 
 /** 코멘트 최대 글자 수 (공백 포함) */
 export const TICKET_COMMENT_MAX = 90;
-
-/** 빨간 계열 색인지 (티켓 바탕이 빨가면 필수 * 를 흰색으로 바꿔 보이게 한다) */
-function isReddish(hex: string) {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
-  if (!m) return false;
-  const n = parseInt(m[1], 16);
-  const r = (n >> 16) / 255;
-  const g = ((n >> 8) & 255) / 255;
-  const b = (n & 255) / 255;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  if (max - min < 0.15 || max !== r) return false;
-  const hue = (((g - b) / (max - min)) * 60 + 360) % 360;
-  return hue < 30 || hue > 330;
-}
 
 /**
  * 베스트리더 평점 티켓 (리포트작성18~19, 1:7743)
@@ -41,6 +27,7 @@ export function ReportTicket({
   onComment,
   s,
   notchColor = colors.paper,
+  onPressPost,
 }: {
   to: MemberId;
   from: MemberId;
@@ -54,6 +41,8 @@ export function ReportTicket({
   s: number;
   /** 톱니 구멍 색 = 티켓 뒤 배경색 */
   notchColor?: string;
+  /** 주면 티켓의 게시물(Title/Content)을 눌러 그 게시물로 이동 */
+  onPressPost?: () => void;
 }) {
   // 글자가 잘리지 않도록 Figma(약 312폭)보다 크게, 높이는 내용에 맞춘다
   const W = 340 * s;
@@ -63,7 +52,9 @@ export function ReportTicket({
   const photos = [post.image, post.commentImage].filter(Boolean);
   const inner = colors.white2;
   const bg = memberById(to).color;
-  const requiredColor = isReddish(bg) ? colors.white2 : colors.required;
+  // 작성 화면: 직접 입력하는 별점·코멘트 칸만 흰 바탕으로 띄워 '여기만 쓰는 곳'임을 알린다
+  const editable = !!onComment || !!onRating;
+  const fieldText = editable ? colors.ink : inner;
 
   return (
     <View style={{ width: W, minHeight: H, alignSelf: 'center' }}>
@@ -107,8 +98,14 @@ export function ReportTicket({
             </Txt>
           </View>
 
-          {/* Title / Content */}
-          <View style={[styles.cell, styles.border, { flexDirection: 'row', gap: 10 }]}>
+          {/* Title / Content (리포트 확인에서는 눌러서 게시물로 이동) */}
+          <Pressable
+            onPress={onPressPost}
+            disabled={!onPressPost}
+            style={({ pressed }) => [styles.cell, styles.border, { flexDirection: 'row', gap: 10 }, pressed && { opacity: 0.7 }]}
+            accessibilityRole={onPressPost ? 'link' : undefined}
+            accessibilityLabel={onPressPost ? `${post.title} 게시물 보러가기` : undefined}
+          >
             <View style={{ flex: 1, gap: 6 }}>
               <View style={styles.kv}>
                 <Txt style={[styles.small, styles.key]} color={inner}>
@@ -139,11 +136,18 @@ export function ReportTicket({
                 )}
               </View>
             )}
-          </View>
+            {onPressPost && (
+              <View style={{ alignSelf: 'center' }}>
+                <Icon name="chevron-right" size={18} color={colors.white2} strokeWidth={2} />
+              </View>
+            )}
+          </Pressable>
 
           {/* Rating */}
-          <View style={[styles.cell, styles.border, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
-            <Txt style={styles.small} color={inner}>
+          <View
+            style={[styles.cell, styles.border, { flexDirection: 'row', alignItems: 'center', gap: 8 }, editable && styles.field]}
+          >
+            <Txt style={styles.small} color={fieldText}>
               Rating
             </Txt>
             <Stars
@@ -151,17 +155,17 @@ export function ReportTicket({
               onChange={onRating}
               size={30 * s}
               gap={4 * s}
-              color={inner}
-              emptyColor="rgba(251,250,250,0.3)"
+              color={editable ? bg : inner}
+              emptyColor={editable ? colors.grayMid : 'rgba(251,250,250,0.3)'}
             />
-            <Txt style={[styles.small, { marginLeft: 'auto' }]} color={inner}>
+            <Txt style={[styles.small, { marginLeft: 'auto' }]} color={fieldText}>
               ({rating || '-'}/5)
             </Txt>
           </View>
 
           {/* Comment */}
-          <View style={[styles.cell, styles.border, { minHeight: 130 * s }]}>
-            <Txt style={styles.small} color={inner}>
+          <View style={[styles.cell, styles.border, { minHeight: 130 * s }, editable && styles.field]}>
+            <Txt style={styles.small} color={fieldText}>
               Comment
             </Txt>
             {onComment ? (
@@ -171,16 +175,16 @@ export function ReportTicket({
                   onChangeText={(t) => onComment(t.slice(0, TICKET_COMMENT_MAX))}
                   maxLength={TICKET_COMMENT_MAX}
                   multiline
-                  accessibilityLabel="댓글에 대한 의견"
-                  style={[styles.input, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
+                  accessibilityLabel="게시물에 대한 의견"
+                  style={[styles.input, { color: colors.ink }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
                 />
                 {!comment && (
-                  <Txt pointerEvents="none" style={[styles.input, styles.hintOver]} color="rgba(251,250,250,0.55)">
-                    댓글에 대한 의견을 남겨주세요.
-                    <Text style={{ color: requiredColor, fontFamily: fonts.bold }}> *</Text>
+                  <Txt pointerEvents="none" style={[styles.input, styles.hintOver]} color={colors.gray}>
+                    게시물에 대한 의견을 남겨주세요.
+                    <Text style={{ color: colors.required, fontFamily: fonts.bold }}> *</Text>
                   </Txt>
                 )}
-                <Txt style={[styles.tiny, { alignSelf: 'flex-end', marginTop: 4 }]} color="rgba(251,250,250,0.75)">
+                <Txt style={[styles.tiny, { alignSelf: 'flex-end', marginTop: 4 }]} color={colors.gray}>
                   {`${comment.length}/${TICKET_COMMENT_MAX}`}
                 </Txt>
               </View>
@@ -205,6 +209,7 @@ export function ReportTicket({
 
 const styles = StyleSheet.create({
   hintOver: { position: 'absolute', left: 0, top: 0, right: 0 },
+  field: { backgroundColor: '#FFFFFF' },
   notch: { position: 'absolute', backgroundColor: colors.paper },
   to: { fontFamily: fonts.medium, fontSize: 16 },
   toName: { fontFamily: fonts.bold, fontSize: 16 },
