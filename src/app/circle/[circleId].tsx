@@ -349,14 +349,14 @@ export default function CircleScreen() {
           style={[styles.roundCenter, { top: ring.cy - 30 * s, height: 60 * s }]}
           pointerEvents="none"
           accessibilityRole="text"
-          accessibilityLabel={`지금 교환 ${circle.round}차`}
+          accessibilityLabel={waitingEnd ? '교환 완료' : `지금 교환 ${circle.round}차`}
         >
           {/* 초대한 멤버가 아직 참여하지 않았어도 서클을 만들면 1차 교환이 바로 진행 중 */}
           <Txt variant="caption" color={colors.gray}>
-            지금 교환
+            {waitingEnd ? '모든 교환' : '지금 교환'}
           </Txt>
           <Txt variant="headerBold" color={colors.ink}>
-            {circle.round}차
+            {waitingEnd ? '완료' : `${circle.round}차`}
           </Txt>
         </View>
 
@@ -373,7 +373,10 @@ export default function CircleScreen() {
 
         {seats.map((memberId, i) => {
           const holder = memberById(memberId);
-          const b = bookHeldBy(circle, memberId);
+          // 마지막 교환까지 끝나면 도서가 처음 고른 멤버에게 돌아간다
+          const b = waitingEnd
+            ? books.find((x) => circle.bookIds.includes(x.id) && x.holders[0] === memberId)
+            : bookHeldBy(circle, memberId);
           const slot = slots[i];
           const name = nameIn(memberId, circle.id);
           // 내 이름표를 누르면 펜 설정

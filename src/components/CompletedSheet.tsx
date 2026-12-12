@@ -3,7 +3,7 @@ import { Animated, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Vi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useReports } from '@/data/reportStore';
-import { useMe } from '@/data/store';
+import { useCircles, useMe } from '@/data/store';
 import { useLatest } from '@/hooks/useLatest';
 import { colors, radius } from '@/theme/tokens';
 import { CompletedList } from './CompletedList';
@@ -29,7 +29,8 @@ export function CompletedSheet({ open, onOpenChange }: { open: boolean; onOpenCh
   const me = useMe();
   const { reports } = useReports();
   // 완료된 교환독서(내 리포트)가 하나도 없으면 하단 문구를 안내로 바꾼다
-  const hasDone = !!me && Object.values(reports).some((r) => r?.byMember[me]);
+  const circles = useCircles();
+  const hasDone = !!me && circles.some((c) => reports[c.id]?.byMember[me]);
   const insets = useSafeAreaInsets();
 
   const sheetH = frameH - insets.top - 40;

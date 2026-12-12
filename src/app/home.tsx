@@ -159,7 +159,10 @@ export default function Home() {
           {visible.length === 0 ? (
             // 첫접속 홈 (104:9956): 아직 서클이 없을 때
             <Pressable
-              onPress={() => router.push('/new-circle')}
+              onPress={() => {
+                if (auth.tutorialPending) dismissTutorial();
+                router.push('/new-circle');
+              }}
               style={[styles.emptyCard, { width: coverW, height: 451 * s }]}
               accessibilityRole="button"
               accessibilityLabel="새 서클 만들기"
@@ -227,7 +230,7 @@ export default function Home() {
           }}
         />
       )}
-      {auth.tutorialPending && plus && (
+      {auth.tutorialPending && visible.length === 0 && plus && (
         <Tutorial
           s={s}
           onClose={dismissTutorial}
