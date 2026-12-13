@@ -13,7 +13,7 @@ import { demoPeople } from './demoPeople';
  * Figma 게시판 플로우 1·2의 문구를 그대로 사용했다.
  */
 
-export const DATA_VERSION = 16;
+export const DATA_VERSION = 17;
 
 export const members: Member[] = [
   { id: 'yewon', name: '예원', color: '#35438B', isAdmin: true },

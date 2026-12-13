@@ -1,5 +1,5 @@
 import type { MemberReport } from './reportStore';
-import { TEST_CIRCLE_ID } from './testCircleSeed';
+import { TEST_CIRCLE_ID, TEST_MEMBER_MAP } from './testCircleSeed';
 import type { MemberId } from './types';
 
 /**
@@ -64,10 +64,18 @@ export function sampleReports(
   ctx?: { bookIds: string[]; posts: { id: string; bookId: string; authorId: MemberId }[]; memberIds?: MemberId[] },
 ): Partial<Record<MemberId, Sample>> {
   if (samples[circleId]) {
-    if (!ctx) return samples[circleId];
+    // 독서팟 멤버는 예원·서연·도윤: 예시(지수·화연 몫)를 독서팟 멤버 몫으로 옮긴다 (민지 몫은 쓰지 않음)
+    const remapped: Partial<Record<MemberId, Sample>> = {};
+    for (const [key, sample] of Object.entries(samples[circleId]) as [MemberId, Sample][]) {
+      if (key === 'minji') continue;
+      const id = TEST_MEMBER_MAP[key] ?? key;
+      const reader = sample.bestReader.memberId;
+      remapped[id] = { ...sample, bestReader: { ...sample.bestReader, memberId: TEST_MEMBER_MAP[reader] ?? reader } };
+    }
+    if (!ctx) return remapped;
     // 독서팟은 3명·3권이라 그 서클에 있는 멤버·책만 남긴다
     const out: Partial<Record<MemberId, Sample>> = {};
-    for (const [id, sample] of Object.entries(samples[circleId]) as [MemberId, Sample][]) {
+    for (const [id, sample] of Object.entries(remapped) as [MemberId, Sample][]) {
       if (ctx.memberIds && !ctx.memberIds.includes(id)) continue;
       const reviews = Object.fromEntries(Object.entries(sample.reviews).filter(([b]) => ctx.bookIds.includes(b)));
       const worst = ctx.bookIds.includes(sample.worstBookId)
