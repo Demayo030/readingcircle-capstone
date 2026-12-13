@@ -219,6 +219,8 @@ export function VoteCard({ post, me, onVote }: { post: Post; me: MemberId | null
   const myChoice = options.find((o) => me && o.voterIds.includes(me))?.id ?? null;
   const [picked, setPicked] = useState<string | null>(null);
   const voted = myChoice !== null;
+  // 투표를 올린 사람은 직접 투표하지 않아도 항목별 결과를 계속 볼 수 있다
+  const showCounts = voted || (!!me && me === post.authorId);
   const participants = new Set(options.flatMap((o) => o.voterIds)).size;
 
   return (
@@ -249,12 +251,12 @@ export function VoteCard({ post, me, onVote }: { post: Post; me: MemberId | null
             <Txt variant="small" color={active ? colors.white2 : colors.black} style={{ flex: 1 }}>
               {o.label}
             </Txt>
-            {voted && (
+            {showCounts && (
               <View style={styles.optionCount}>
                 <Txt variant="captionBold" color={active ? colors.white2 : colors.gray}>
                   {o.voterIds.length}명
                 </Txt>
-                {active && <Icon name="check" size={20} color={colors.white2} />}
+                {voted && active && <Icon name="check" size={20} color={colors.white2} />}
               </View>
             )}
           </Pressable>

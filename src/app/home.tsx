@@ -19,7 +19,7 @@ import { useClub } from '@/data/clubStore';
 import { useAuth } from '@/data/authStore';
 import { useChat } from '@/data/chatStore';
 import { circleStatus, reportReady, useReports } from '@/data/reportStore';
-import { bookById } from '@/data/seed';
+import { bookById, bookHeldBy } from '@/data/seed';
 import { useNotiList } from '@/data/notiList';
 import { useCircles, useMe } from '@/data/store';
 import type { Circle } from '@/data/types';
@@ -258,7 +258,11 @@ function CircleCard({ circle, s, alert }: { circle: Circle; s: number; alert: bo
       <View style={[shadow.cover, { width: coverW, height: coverH, backgroundColor: '#fff' }]}>
         <Image source={circleArt(circle)} style={{ width: coverW, height: coverH }} resizeMode="cover" />
         <View style={[styles.miniCard, { left: 197 * s, top: 335 * s, width: 111 * s, height: 94 * s, borderRadius: 8 * s }]}>
-          {circle.bookIds.map((id, i, all) => {
+          {/* 지금 내가 읽고 있는 도서가 맨 앞(맨 위)에 오도록 */}
+          {(() => {
+            const held = me ? bookHeldBy(circle, me)?.id : undefined;
+            return held ? [...circle.bookIds.filter((x) => x !== held), held] : circle.bookIds;
+          })().map((id, i, all) => {
             const b = bookById(id)!;
             // 책이 많으면 겹치는 간격을 줄여 카드 안에 다 들어가게
             const step = all.length > 1 ? Math.min(12, 36 / (all.length - 1)) : 0;
