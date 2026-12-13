@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -107,6 +107,9 @@ export default function Home() {
   const openCircle = (c: Circle) => {
     router.push(circleStatus(reports, c.id, me) === 'needsReport' ? `/report/${c.id}` : `/circle/${c.id}`);
   };
+
+  // 로그인하지 않은 채 들어오면 로그인 화면으로
+  if (!me) return <Redirect href="/login" />;
 
   return (
     <Paper>

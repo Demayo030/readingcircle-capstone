@@ -25,7 +25,7 @@ export function TopBar({ title, tone = 'light', onBack, right, titleBold = tone 
   const insets = useSafeAreaInsets();
   const fg = tone === 'light' || tone === 'clear' ? colors.black : colors.white2;
   const bg = tone === 'light' ? colors.white2 : tone === 'main' ? colors.main : tone === 'dark' ? '#000' : 'transparent';
-  const back = onBack === undefined ? () => (router.canGoBack() ? router.back() : router.replace('/')) : onBack;
+  const back = onBack === undefined ? () => (router.canGoBack() ? router.back() : router.replace('/home')) : onBack;
 
   return (
     <View style={[{ paddingTop: insets.top, backgroundColor: bg, overflow: 'hidden' }, tone === 'light' && styles.border, style]}>
