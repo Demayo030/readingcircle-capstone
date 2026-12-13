@@ -6,6 +6,7 @@ import { penOfBook } from '@/data/clubStore';
 import { memberById } from '@/data/seed';
 import type { MemberId, Post, Reply } from '@/data/types';
 import { colors, fonts, radius, shadow } from '@/theme/tokens';
+import { Avatar } from './AuthParts';
 import { Icon } from './Icon';
 import { Txt, TxtInput } from './Txt';
 
@@ -33,12 +34,12 @@ export function PageBadge({ page }: { page: number }) {
   );
 }
 
-/** Avatar Block: 멤버 색 원 + 이름 + 날짜 */
+/** Avatar Block: 프로필 사진(펜 색 테두리) + 이름 + 날짜 */
 export function AvatarBlock({ memberId, date, bookId }: { memberId: MemberId; date: string; bookId?: string }) {
   const m = memberById(memberId);
   return (
     <View style={styles.avatarRow}>
-      <View style={[styles.avatar, { backgroundColor: penOfBook(memberId, bookId) }]} />
+      <Avatar id={memberId} size={40} border={2} color={penOfBook(memberId, bookId)} />
       <View style={{ gap: 2 }}>
         <Txt variant="bodyBold" color={colors.ink} style={{ lineHeight: 22 }}>
           {m.name}
@@ -298,7 +299,6 @@ const styles = StyleSheet.create({
   },
   badgeText: { fontFamily: fonts.medium, fontSize: 10 },
   avatarRow: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  avatar: { width: 40, height: 40, borderRadius: 20 },
   photo: { width: '100%', borderRadius: radius.photo, backgroundColor: colors.grayLight },
   replyTitle: { marginBottom: 20 },
   replyCard: { backgroundColor: colors.replyBg, borderRadius: radius.card, paddingHorizontal: 15, paddingVertical: 20, gap: 19 },
