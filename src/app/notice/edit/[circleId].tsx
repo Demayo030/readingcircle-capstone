@@ -68,9 +68,6 @@ export default function NoticeEdit() {
             accessibilityLabel="공지 내용"
           />
         </View>
-        <Txt variant="caption" color={colors.gray} style={{ marginTop: 10 }}>
-          공지는 서클에 하나만 두고, 이후에는 수정해서 써요.
-        </Txt>
       </View>
     </Paper>
   );
