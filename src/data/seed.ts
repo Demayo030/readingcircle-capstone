@@ -13,7 +13,7 @@ import { demoPeople } from './demoPeople';
  * Figma 게시판 플로우 1·2의 문구를 그대로 사용했다.
  */
 
-export const DATA_VERSION = 20;
+export const DATA_VERSION = 21;
 
 export const members: Member[] = [
   { id: 'yewon', name: '예원', color: '#35438B', isAdmin: true },
@@ -126,7 +126,7 @@ const posts: Post[] = [
     title: '영제에게 이 노래를 바칩니다',
     body: '제발 나 진심이야',
     image: { kind: 'asset', key: 'honmono-p120-c' },
-    link: { url: 'https://youtu.be/2a5zTTYaNl8', title: '에일리(Ailee) - 손대지마' },
+    link: { url: 'https://youtu.be/5cnjdPHDZ0k?si=kmmy7n4MzjK-Ytq1', title: '에일리(Ailee) - 손대지마' },
     sticker: { x: 0.33, y: 0.51, rotate: 9 },
     createdAt: '2026.09.01',
   },
