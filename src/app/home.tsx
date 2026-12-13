@@ -35,7 +35,7 @@ export default function Home() {
   const circles = useCircles();
   const [sheetOpen, setSheetOpen] = useState(false);
   const me = useMe();
-  const { signOut, data: auth, dismissTutorial } = useAuth();
+  const { data: auth, dismissTutorial } = useAuth();
   const { unreadCount } = useChat();
   // 튜토리얼에서 + 버튼 위치를 강조하기 위한 레이아웃 값
   const [rowY, setRowY] = useState(0);
@@ -110,13 +110,8 @@ export default function Home() {
 
   return (
     <Paper>
-      <TopBar
-        tone="clear"
-        onBack={() => {
-          signOut();
-          router.replace('/login');
-        }}
-      />
+      {/* 홈에는 뒤로가기 없음 (로그아웃은 마이페이지에서) */}
+      <TopBar tone="clear" onBack={null} />
       <ScrollView contentContainerStyle={{ paddingBottom: 110 + insets.bottom }} showsVerticalScrollIndicator={false}>
         <View style={styles.headRow} onLayout={(e) => setRowY(e.nativeEvent.layout.y)}>
           <Txt variant="logo" style={{ fontSize: 32, lineHeight: 40 }}>
