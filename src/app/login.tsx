@@ -208,7 +208,7 @@ export default function Login() {
   );
 }
 
-const DEMO_IDS = ['yewon', 'jisu', 'hwayeon', 'minji', 'seoyeon', 'doyun'];
+const DEMO_IDS = ['yewon', 'jisu'];
 
 const styles = StyleSheet.create({
   keep: { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start' },
