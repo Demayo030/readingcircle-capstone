@@ -194,9 +194,6 @@ function LinkCard({ post }: { post: Post }) {
       <View style={styles.play}>
         <Icon name="play" size={40} color="#fff" />
       </View>
-      <View style={styles.progress}>
-        <View style={styles.progressFill} />
-      </View>
     </Pressable>
   );
 }
@@ -248,7 +245,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingLeft: 4,
   },
-  progress: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: 'rgba(255,255,255,0.3)' },
-  progressFill: { width: '50%', height: 3, backgroundColor: '#E62117' },
   radius: { borderRadius: radius.photo },
 });
