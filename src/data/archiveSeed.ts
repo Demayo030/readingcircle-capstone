@@ -87,7 +87,7 @@ export const archivePosts: Post[] = [
     title: '작가 인터뷰 찾아봤어',
     body: '이 장면 쓸 때 이야기가 나와서 공유해',
     image: photo('honmono-p44-yewon'),
-    link: { url: 'https://www.youtube.com/results?search_query=성해나+혼모노+인터뷰', title: '성해나 「혼모노」 인터뷰' },
+    link: { url: 'https://www.youtube.com/shorts/hhLtMIPAnlw', title: "성해나 작가가 말하는 '혼모노'의 진짜 의미" },
     sticker: { x: 0.35, y: 0.5, rotate: 6 },
     createdAt: '2026.08.27',
   },

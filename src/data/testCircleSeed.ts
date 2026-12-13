@@ -194,11 +194,8 @@ const MORE: Omit<Post, 'sticker' | 'createdAt'>[] = [
     type: 'link',
     authorId: 'seoyeon',
     title: '이 장면 BGM',
-    body: '편지 다시 읽는 장면에서 이런 노래 들으면 딱일 듯',
-    link: {
-      url: 'https://www.youtube.com/results?search_query=%EC%97%AC%EB%A6%84+%EB%85%B8%EB%9E%98+%ED%94%8C%EB%A0%88%EC%9D%B4%EB%A6%AC%EC%8A%A4%ED%8A%B8',
-      title: '여름 노래 플레이리스트',
-    },
+    body: '편지 다시 읽는 장면에서 밤편지 들으면 딱일 듯. 가사까지 찰떡이야',
+    link: { url: 'https://youtu.be/BzYnNdJhZQw', title: '[MV] 아이유 - 밤편지' },
   },
   {
     id: 'd-doyun-summer-118',
@@ -259,10 +256,7 @@ const MORE: Omit<Post, 'sticker' | 'createdAt'>[] = [
     authorId: 'yewon',
     title: '세탁소 ASMR 찾아옴',
     body: '이 책 읽을 때 틀어 놓으면 몰입감 최고야',
-    link: {
-      url: 'https://www.youtube.com/results?search_query=%EC%84%B8%ED%83%81%EA%B8%B0+%EB%B9%97%EC%86%8C%EB%A6%AC+ASMR',
-      title: '세탁기 빗소리 ASMR',
-    },
+    link: { url: 'https://youtu.be/njMN7R03DN8', title: 'Rainy Night Laundromat Ambience' },
   },
   {
     id: 'd-seoyeon-laundry-171',
@@ -290,9 +284,9 @@ const MORE: Omit<Post, 'sticker' | 'createdAt'>[] = [
     page: 38,
     type: 'link',
     authorId: 'yewon',
-    title: '근처 식물원 정보',
-    body: '읽다가 가고 싶어져서 찾아봤어! 다음 모임 때 같이 가자',
-    link: { url: 'https://www.google.com/maps/search/%EC%8B%9D%EB%AC%BC%EC%9B%90', title: '내 주변 식물원 찾기' },
+    title: '서울식물원 온실 영상',
+    body: '읽다가 가고 싶어져서 찾아봤어! 책 속 온실이랑 분위기 비슷해. 다음 모임 때 같이 가자',
+    link: { url: 'https://youtu.be/hcLsYMRCoes', title: '서울식물원 온실 탐방' },
   },
   {
     id: 'd-doyun-greenhouse-74',
