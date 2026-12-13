@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
@@ -30,6 +30,7 @@ import { FaceSticker } from '@/components/Sticker';
 import { TopBar } from '@/components/TopBar';
 import { Txt } from '@/components/Txt';
 import { imageSource } from '@/data/assets';
+import { YouTubePlayer } from '@/components/YouTubePlayer';
 import { youtubeId } from '@/data/links';
 import { setPendingPick } from '@/data/reportPick';
 import { useReports } from '@/data/reportStore';
@@ -161,16 +162,24 @@ export default function PostScreen() {
   );
 }
 
-/** 링크 댓글의 영상 미리보기 */
+/** 링크 게시물의 영상: 미리보기를 누르면 링크로 나가지 않고 게시물 안에서 바로 재생된다 */
 function LinkCard({ post }: { post: Post }) {
   const link = post.link!;
   const id = youtubeId(link.url);
+  const [playing, setPlaying] = useState(false);
+  if (playing && id) {
+    return (
+      <View style={styles.video}>
+        <YouTubePlayer id={id} />
+      </View>
+    );
+  }
   return (
     <Pressable
-      onPress={() => Linking.openURL(link.url)}
+      onPress={() => (id ? setPlaying(true) : Linking.openURL(link.url))}
       style={styles.video}
-      accessibilityRole="link"
-      accessibilityLabel={`${link.title} 열기`}
+      accessibilityRole="button"
+      accessibilityLabel={`${link.title} 재생`}
     >
       {id && (
         <Image
