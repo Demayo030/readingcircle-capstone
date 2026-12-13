@@ -6,6 +6,21 @@ import type { ImageSourcePropType } from 'react-native';
  */
 export const postPhotos: Record<string, ImageSourcePropType> = {
   // 독서팟 예시 글
+  'd-doyun-summer-30': require('../../assets/images/photos/posts/d-doyun-summer-30.jpg'),
+  'd-yewon-summer-57': require('../../assets/images/photos/posts/d-yewon-summer-57.jpg'),
+  'd-seoyeon-summer-73': require('../../assets/images/photos/posts/d-seoyeon-summer-73.jpg'),
+  'd-doyun-summer-118': require('../../assets/images/photos/posts/d-doyun-summer-118.jpg'),
+  'd-yewon-summer-142': require('../../assets/images/photos/posts/d-yewon-summer-142.jpg'),
+  'd-yewon-laundry-25': require('../../assets/images/photos/posts/d-yewon-laundry-25.jpg'),
+  'd-doyun-laundry-52': require('../../assets/images/photos/posts/d-doyun-laundry-52.jpg'),
+  'd-seoyeon-laundry-88': require('../../assets/images/photos/posts/d-seoyeon-laundry-88.jpg'),
+  'd-yewon-laundry-104': require('../../assets/images/photos/posts/d-yewon-laundry-104.jpg'),
+  'd-seoyeon-laundry-171': require('../../assets/images/photos/posts/d-seoyeon-laundry-171.jpg'),
+  'd-seoyeon-greenhouse-12': require('../../assets/images/photos/posts/d-seoyeon-greenhouse-12.jpg'),
+  'd-yewon-greenhouse-38': require('../../assets/images/photos/posts/d-yewon-greenhouse-38.jpg'),
+  'd-doyun-greenhouse-74': require('../../assets/images/photos/posts/d-doyun-greenhouse-74.jpg'),
+  'd-seoyeon-greenhouse-97': require('../../assets/images/photos/posts/d-seoyeon-greenhouse-97.jpg'),
+  'd-doyun-greenhouse-115': require('../../assets/images/photos/posts/d-doyun-greenhouse-115.jpg'),
   'd-yewon-summer-12': require('../../assets/images/photos/posts/d-yewon-summer-12.jpg'),
   'd-seoyeon-summer-48': require('../../assets/images/photos/posts/d-seoyeon-summer-48.jpg'),
   'd-doyun-summer-95': require('../../assets/images/photos/posts/d-doyun-summer-95.jpg'),
