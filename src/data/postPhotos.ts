@@ -5,6 +5,16 @@ import type { ImageSourcePropType } from 'react-native';
  * 만드는 스크립트: 사진 없는 예시 글 목록을 받아 assets/images/photos/posts/<글 id>.jpg 로 그린다.
  */
 export const postPhotos: Record<string, ImageSourcePropType> = {
+  // 독서팟 예시 글
+  'd-yewon-summer-12': require('../../assets/images/photos/posts/d-yewon-summer-12.jpg'),
+  'd-seoyeon-summer-48': require('../../assets/images/photos/posts/d-seoyeon-summer-48.jpg'),
+  'd-doyun-summer-95': require('../../assets/images/photos/posts/d-doyun-summer-95.jpg'),
+  'd-seoyeon-laundry-7': require('../../assets/images/photos/posts/d-seoyeon-laundry-7.jpg'),
+  'd-yewon-laundry-63': require('../../assets/images/photos/posts/d-yewon-laundry-63.jpg'),
+  'd-doyun-laundry-140': require('../../assets/images/photos/posts/d-doyun-laundry-140.jpg'),
+  'd-doyun-greenhouse-20': require('../../assets/images/photos/posts/d-doyun-greenhouse-20.jpg'),
+  'd-seoyeon-greenhouse-66': require('../../assets/images/photos/posts/d-seoyeon-greenhouse-66.jpg'),
+  'd-yewon-greenhouse-131': require('../../assets/images/photos/posts/d-yewon-greenhouse-131.jpg'),
   'b-jisu-14': require('../../assets/images/photos/posts/b-jisu-14.jpg'),
   'b-jisu-48': require('../../assets/images/photos/posts/b-jisu-48.jpg'),
   'b-hwayeon-77': require('../../assets/images/photos/posts/b-hwayeon-77.jpg'),

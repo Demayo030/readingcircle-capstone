@@ -21,6 +21,10 @@ export type CoverKey =
   | 'dallergut'
   | 'hyunam'
   | 'farewell'
+  /** 독서팟 예시 도서 (직접 만든 가상의 책 표지) */
+  | 'summer'
+  | 'laundry'
+  | 'greenhouse'
   | 'blank'
   /** 검색 결과에 표지가 없을 때 쓰는 무늬 표지 */
   | `generic${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8}`;

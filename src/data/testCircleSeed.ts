@@ -2,27 +2,16 @@ import type { Book, Circle, MemberId, Post, Reply } from './types';
 
 /**
  * 리포트 플로우 시연용 더미 서클 '독서팟'.
- * - 멤버 3명(예원·서연·도윤) · 책 3권. 서클 화면은 삼각형 배치. 예원만 마음밥과 겹치고 나머지는 다른 멤버
+ * - 멤버 3명(예원·서연·도윤) · 책 3권. 예원만 마음밥과 겹치고, 책도 마음밥과 다른 가상의 책이다 (표지도 직접 만듦)
  * - 교환 3차까지 끝났고 마지막 교환일(2026.10.29)도 지나, 관리자(예원)가 '교환독서 종료하기'를 누를 수 있는 상태
- * - 현행 '마음밥'(교환 3차)과 섞이지 않도록 책·댓글을 따로 둔다.
  */
 
 export const TEST_CIRCLE_ID = 'archiving-test';
 
-/** 마음밥 예시 글을 옮겨 올 때 작성자·이름을 독서팟 멤버로 바꾼다 (예원은 그대로) */
-export const TEST_MEMBER_MAP: Partial<Record<MemberId, MemberId>> = { jisu: 'seoyeon', hwayeon: 'doyun', minji: 'doyun' };
-const NAME_MAP: [string, string][] = [
-  ['지수', '서연'],
-  ['화연', '도윤'],
-  ['민지', '도윤'],
-];
-const renameText = (t: string) => NAME_MAP.reduce((acc, [a, b]) => acc.split(a).join(b), t);
-const mapMember = (id: MemberId) => TEST_MEMBER_MAP[id] ?? id;
-
 export const testBooks: Book[] = [
-  { id: 't-honmono', title: '혼모노', author: '성해나', cover: 'honmono', holders: ['yewon', 'seoyeon', 'doyun'] },
-  { id: 't-pyeonuijeom', title: '불편한 편의점', author: '김호연', cover: 'pyeonuijeom', holders: ['seoyeon', 'doyun', 'yewon'] },
-  { id: 't-7nyeon', title: '7년의 밤', author: '정유정', cover: '7nyeon', holders: ['doyun', 'yewon', 'seoyeon'] },
+  { id: 't-summer', title: '여름 우편함', author: '한지윤', cover: 'summer', holders: ['yewon', 'seoyeon', 'doyun'] },
+  { id: 't-laundry', title: '달빛 세탁소의 밤', author: '이도하', cover: 'laundry', holders: ['seoyeon', 'doyun', 'yewon'] },
+  { id: 't-greenhouse', title: '유리온실 산책법', author: '윤서아', cover: 'greenhouse', holders: ['doyun', 'yewon', 'seoyeon'] },
 ];
 
 export const testCircle: Circle = {
@@ -37,73 +26,142 @@ export const testCircle: Circle = {
   bookIds: testBooks.map((b) => b.id),
 };
 
-/** 마음밥 혼모노 댓글 중 이 서클에도 넣을 것 (원래 id → 이 서클에서의 작성자) */
-const HONMONO_COPY: Record<string, MemberId> = {
-  'a-yewon-3': 'yewon',
-  'a-hwayeon-3': 'doyun',
-  'a-jisu-10': 'seoyeon',
-  'a-hwayeon-17': 'doyun',
-  'a-jisu-32': 'seoyeon',
-  'a-yewon-44': 'yewon',
-  'a-hwayeon-36': 'doyun',
-  'a-jisu-40': 'seoyeon',
-  'a-hwayeon-61': 'doyun',
-  'p-yewon-85': 'yewon',
-  'p-yewon-comment': 'yewon',
-  'p-jisu-question': 'seoyeon',
-  'p-hwayeon-link': 'doyun',
-  'p-hwayeon-200': 'doyun',
-};
+/** 책마다 멤버들이 남긴 예시 글 (사진은 postPhotos의 같은 id) — [책, 페이지, 작성자, 종류, 감정, 제목, 본문, id] */
+const POSTS: [string, number, MemberId, Post['type'], Post['emotion'] | undefined, string, string, string][] = [
+  [
+    't-summer',
+    12,
+    'yewon',
+    'comment',
+    'sad',
+    '편지 첫 줄부터 울컥',
+    '열두 살 여름에 쓴 편지가 이제야 도착하다니… 첫 장부터 마음이 몽글해졌어',
+    'd-yewon-summer-12',
+  ],
+  [
+    't-summer',
+    48,
+    'seoyeon',
+    'question',
+    undefined,
+    '답장 안 한 이유 뭘까?',
+    '주인공이 그때 왜 답장을 안 했는지 계속 궁금해. 다들 어떻게 생각해?',
+    'd-seoyeon-summer-48',
+  ],
+  [
+    't-summer',
+    95,
+    'doyun',
+    'comment',
+    'fun',
+    '동네 우체부 아저씨 최고',
+    '우체부 아저씨 대사 하나하나가 너무 웃겨ㅋㅋ 조연인데 존재감 미쳤다',
+    'd-doyun-summer-95',
+  ],
+  [
+    't-laundry',
+    7,
+    'seoyeon',
+    'comment',
+    'surprised',
+    '세탁소가 밤에만 열린다니',
+    '설정부터 너무 신기해. 밤 열두 시에만 문 여는 세탁소라니 바로 빠져들었어',
+    'd-seoyeon-laundry-7',
+  ],
+  [
+    't-laundry',
+    63,
+    'yewon',
+    'question',
+    undefined,
+    '너희는 뭘 빨고 싶어?',
+    '나라면 작년 겨울 기억을 맡기고 싶을 것 같아. 너희는 이 세탁소에 뭘 맡길 거야?',
+    'd-yewon-laundry-63',
+  ],
+  [
+    't-laundry',
+    140,
+    'doyun',
+    'comment',
+    'frustrated',
+    '주인 정체 언제 알려줘',
+    '백 페이지가 넘었는데 아직도 주인이 누군지 안 나와… 궁금해서 잠이 안 온다',
+    'd-doyun-laundry-140',
+  ],
+  [
+    't-greenhouse',
+    20,
+    'doyun',
+    'comment',
+    'fun',
+    '식물 이름 외우는 중',
+    '이 책 읽고 집 근처 식물원 갔다 옴ㅋㅋ 몬스테라 이름 드디어 외웠어',
+    'd-doyun-greenhouse-20',
+  ],
+  [
+    't-greenhouse',
+    66,
+    'seoyeon',
+    'comment',
+    'sad',
+    '할머니 화분 장면',
+    '할머니가 남긴 화분 이야기에서 눈물 났어. 작은 화분 하나가 이렇게 큰 위로가 되다니',
+    'd-seoyeon-greenhouse-66',
+  ],
+  [
+    't-greenhouse',
+    131,
+    'yewon',
+    'comment',
+    'surprised',
+    '산책법이 이런 뜻이었어',
+    '제목이 왜 산책법인지 여기서 알았어! 마지막 장 읽고 소름 돋았다',
+    'd-yewon-greenhouse-131',
+  ],
+];
 
-/** 나머지 세 권에 멤버마다 댓글 한두 개씩 (베스트리더 댓글 고르기용) */
-const extraPosts: Post[] = [
-  ['t-pyeonuijeom', 12, 'seoyeon', 'comment', 'fun', '첫 장부터 웃겼다', '독고 씨 말투 너무 웃겨ㅋㅋ'],
-  ['t-pyeonuijeom', 88, 'yewon', 'comment', 'sad', '여기서 울컥했어', '편의점이 이렇게 따뜻한 공간일 줄이야'],
-  ['t-pyeonuijeom', 140, 'doyun', 'question', undefined, '다들 최애 손님 누구야?', '나는 단연 오 여사님'],
-  ['t-7nyeon', 33, 'doyun', 'comment', 'surprised', '첫 장면부터 소름', '긴장감 미쳤다 진짜'],
-  ['t-7nyeon', 210, 'yewon', 'comment', 'frustrated', '숨 막혀서 쉬어감', '한 번에 못 읽겠어…'],
-  ['t-7nyeon', 377, 'seoyeon', 'comment', 'angry', '이건 용서가 안 돼', '이 장면은 다시 봐도 화난다'],
-].map(([bookId, page, authorId, type, emotion, title, body], i) => ({
-  id: `t-extra-${i + 1}`,
-  bookId: bookId as string,
-  page: page as number,
-  type: type as Post['type'],
-  authorId: authorId as MemberId,
-  ...(emotion ? { emotion: emotion as Post['emotion'] } : {}),
-  title: title as string,
-  body: body as string,
-  image: { kind: 'asset' as const, key: (['honmono-p120-a', 'honmono-p120-b', 'honmono-p120-c'] as const)[i % 3] },
+const testPosts: Post[] = POSTS.map(([bookId, page, authorId, type, emotion, title, body, id], i) => ({
+  id,
+  bookId,
+  page,
+  type,
+  authorId,
+  ...(emotion ? { emotion } : {}),
+  title,
+  body,
   sticker: { x: 0.3 + (i % 3) * 0.2, y: 0.3 + (i % 2) * 0.3, rotate: i % 2 ? 10 : -10 },
-  createdAt: `2026.10.${String(5 + i * 2).padStart(2, '0')}`,
+  createdAt: `2026.08.${String(5 + i * 2).padStart(2, '0')}`,
 }));
 
-const extraReplies: Reply[] = (
-  [
-    ['t-extra-1', 'doyun', '나도 여기서 빵 터짐ㅋㅋ'],
-    ['t-extra-1', 'yewon', '독고 씨 최고'],
-    ['t-extra-1', 'yewon', '말투 따라 하게 된다'],
-    ['t-extra-2', 'seoyeon', '나도 울컥했어'],
-    ['t-extra-3', 'yewon', '난 시현이!'],
-    ['t-extra-3', 'seoyeon', '오 여사님 인정'],
-    ['t-extra-6', 'doyun', '이건 진짜 용서 안 됨'],
-    ['t-extra-6', 'seoyeon', '다시 읽어도 화나'],
-  ] as [string, MemberId, string][]
-).map(([postId, authorId, text], i) => ({ id: `${postId}-r${i}`, postId, authorId, text, createdAt: '2026.10.20' }));
+const REPLIES: [string, MemberId, string][] = [
+  ['d-yewon-summer-12', 'seoyeon', '나도 첫 장에서 바로 울컥했어'],
+  ['d-yewon-summer-12', 'doyun', '날짜 보고 소름 돋았다ㅠ'],
+  ['d-seoyeon-summer-48', 'yewon', '답장하면 진짜로 끝날까 봐 무서웠던 것 같아'],
+  ['d-seoyeon-summer-48', 'doyun', '나는 그냥 타이밍 놓친 거라고 봤어'],
+  ['d-seoyeon-summer-48', 'seoyeon', '둘 다 맞는 말 같다… 뒤에 나오는 장면 보면 더 그래'],
+  ['d-doyun-summer-95', 'yewon', '휘파람 부는 장면 상상돼ㅋㅋ'],
+  ['d-seoyeon-laundry-7', 'doyun', '첫 장부터 분위기 장난 아니었어'],
+  ['d-seoyeon-laundry-7', 'yewon', '자정 설정 너무 좋다'],
+  ['d-yewon-laundry-63', 'seoyeon', '나는 시험 망친 날 기억!'],
+  ['d-yewon-laundry-63', 'doyun', '난 고백 실패한 날ㅋㅋ'],
+  ['d-yewon-laundry-63', 'yewon', '다들 너무 현실적이다ㅋㅋ'],
+  ['d-doyun-laundry-140', 'seoyeon', '조금만 더 가면 나와! 스포 안 할게'],
+  ['d-doyun-greenhouse-20', 'yewon', '나도 다음에 같이 가자'],
+  ['d-seoyeon-greenhouse-66', 'doyun', '이 장면 나도 오래 붙잡고 있었어'],
+  ['d-seoyeon-greenhouse-66', 'yewon', '네 번째 잎 문장 너무 좋아'],
+  ['d-yewon-greenhouse-131', 'seoyeon', '나도 마지막 장에서 제목 다시 봤어'],
+  ['d-yewon-greenhouse-131', 'doyun', '완전 인정. 여운 길다'],
+];
 
-/** 마음밥 예시 댓글·답글에서 더미 서클용 댓글·답글을 만든다 */
-export function makeTestCircleData(posts: Post[], replies: Reply[]) {
-  const copied = posts
-    .filter((p) => p.bookId === 'honmono' && HONMONO_COPY[p.id])
-    .map((p) => ({
-      ...p,
-      id: `t-${p.id}`,
-      bookId: 't-honmono',
-      authorId: HONMONO_COPY[p.id],
-      title: renameText(p.title),
-      body: renameText(p.body),
-    }));
-  const copiedReplies = replies
-    .filter((r) => HONMONO_COPY[r.postId])
-    .map((r) => ({ ...r, id: `t-${r.id}`, postId: `t-${r.postId}`, authorId: mapMember(r.authorId), text: renameText(r.text) }));
-  return { posts: [...copied, ...extraPosts], replies: [...copiedReplies, ...extraReplies] };
+const testReplies: Reply[] = REPLIES.map(([postId, authorId, text], i) => ({
+  id: `${postId}-r${i}`,
+  postId,
+  authorId,
+  text,
+  createdAt: '2026.10.20',
+}));
+
+/** 독서팟 예시 글·답글 (날짜는 seedDates가 회차 기간에 맞춰 다시 매긴다) */
+export function makeTestCircleData(_posts?: Post[], _replies?: Reply[]) {
+  return { posts: testPosts, replies: testReplies };
 }

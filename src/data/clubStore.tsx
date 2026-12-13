@@ -16,7 +16,7 @@ import type { Book, Circle, CoverKey, MemberId } from './types';
  * 새로 만든 서클·도서를 그 배열에 넣어 두어 seed.ts를 고치지 않고도 찾을 수 있게 한다.
  */
 const STORAGE_KEY = 'reading-circle/club';
-const CLUB_VERSION = 5;
+const CLUB_VERSION = 6;
 
 /** 새서클만들기_펜색깔설정 (104:10262)의 14색. 예시 멤버 4색을 포함한다. */
 export const PEN_PALETTE = [

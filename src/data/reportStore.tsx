@@ -10,7 +10,7 @@ import type { MemberId } from './types';
  * 댓글 기능의 store.tsx와 겹치지 않도록 따로 저장한다.
  */
 const STORAGE_KEY = 'reading-circle/reports';
-const VERSION = 2;
+const VERSION = 3;
 
 export interface BookReview {
   /** 0.5 단위, 0이면 미입력 */
