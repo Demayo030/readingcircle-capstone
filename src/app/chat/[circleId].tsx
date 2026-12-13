@@ -1,11 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Fragment, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Fragment, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { KeyboardScrollView } from '@/components/KeyboardScrollView';
 import { Avatar } from '@/components/AuthParts';
-import { DialogItem, DismissLayer, POPUP } from '@/components/Dialog';
+import { DialogBackdrop, DialogCard, DialogItem } from '@/components/Dialog';
 import { Icon } from '@/components/Icon';
 import { Paper } from '@/components/Paper';
 import { pickPhoto } from '@/components/pickPhoto';
@@ -156,31 +156,29 @@ export default function ChatRoom() {
         </View>
       </KeyboardAvoidingView>
 
-      <Sheet visible={sheet !== null} onClose={() => setSheet(null)}>
-        {sheet === 'menu' && (
-          <>
-            <Txt style={POPUP.title}>이미지 등록</Txt>
-            <View style={{ marginTop: 22 }}>
-              <DialogItem
-                label="앨범에서 사진 선택"
-                onPress={async () => {
-                  setSheet(null);
-                  const uri = await pickPhoto('library', [4, 3]);
-                  if (uri) send(circle.id, me, { kind: 'image', uri });
-                }}
-              />
-              <DialogItem
-                label="사진 촬영"
-                onPress={async () => {
-                  setSheet(null);
-                  const uri = await pickPhoto('camera', [4, 3]);
-                  if (uri) send(circle.id, me, { kind: 'image', uri });
-                }}
-              />
-            </View>
-          </>
-        )}
-      </Sheet>
+      {/* 사진 첨부: 게시물 작성의 '이미지 등록' 팝업과 같은 가운데 팝업 */}
+      {sheet === 'menu' && (
+        <DialogBackdrop onDismiss={() => setSheet(null)} label="이미지 등록 닫기">
+          <DialogCard title="이미지 등록">
+            <DialogItem
+              label="앨범에서 사진 선택"
+              onPress={async () => {
+                setSheet(null);
+                const uri = await pickPhoto('library', [4, 3]);
+                if (uri) send(circle.id, me, { kind: 'image', uri });
+              }}
+            />
+            <DialogItem
+              label="사진 촬영"
+              onPress={async () => {
+                setSheet(null);
+                const uri = await pickPhoto('camera', [4, 3]);
+                if (uri) send(circle.id, me, { kind: 'image', uri });
+              }}
+            />
+          </DialogCard>
+        </DialogBackdrop>
+      )}
     </Paper>
   );
 }
@@ -295,18 +293,6 @@ function PostCard({ postId, circle, me }: { postId: string; circle: Circle; me: 
   );
 }
 
-function Sheet({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: ReactNode }) {
-  const insets = useSafeAreaInsets();
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.dim}>
-        <DismissLayer onPress={onClose} />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + 12 }]}>{children}</View>
-      </View>
-    </Modal>
-  );
-}
-
 const styles = StyleSheet.create({
   notice: {
     flexDirection: 'row',
@@ -392,14 +378,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.main,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  dim: { flex: 1, backgroundColor: POPUP.dim, justifyContent: 'flex-end' },
-  sheet: {
-    backgroundColor: colors.white2,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    paddingHorizontal: 24,
-    paddingTop: 24,
   },
   sheetRow: { flexDirection: 'row', alignItems: 'center', gap: 14, height: 52 },
   postRow: {
