@@ -4,6 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { penOfBook } from '@/data/clubStore';
 import type { Emotion, Member, Post, PostType } from '@/data/types';
 import { colors, fonts } from '@/theme/tokens';
+import { Avatar } from './AuthParts';
 import { Icon } from './Icon';
 import { TYPE_LABEL } from './PostParts';
 import { EMOTIONS, FaceSticker, PostSticker } from './Sticker';
@@ -82,7 +83,8 @@ export function MemberFilter({
             accessibilityLabel={`${m.name} 게시물만 보기`}
           >
             <View style={{ width: size, height: size }}>
-              <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: m.color }} />
+              {/* 프로필 사진 + 그 멤버의 펜 색 테두리 */}
+              <Avatar id={m.id} size={size} border={2.5} color={m.color} />
               {/* 빈 체크 원 = 고를 수 있다는 힌트, 고르면 남색 + 체크 */}
               <View
                 style={[
