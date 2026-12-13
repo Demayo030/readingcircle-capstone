@@ -127,17 +127,45 @@ export function Envelope({ ready, s, circle }: { ready: boolean; s: number; circ
  * 오른쪽 위 X(16) · 봉투(90×68, 위 39) · 문구 Bold 16(위 171) · '확인하기' 버튼 361×50(위 228)
  */
 export function ArrivalPopup({ circle, onConfirm, onClose }: { circle: Circle; onConfirm: () => void; onClose: () => void }) {
+  return (
+    <LetterPopup
+      circle={circle}
+      text={`'${circle.name}' 독서 리포트가 도착했어요!\n확인하러 가볼까요?`}
+      button="확인하기"
+      onConfirm={onConfirm}
+      onClose={onClose}
+    />
+  );
+}
+
+/**
+ * 봉투 팝업 공통 틀 (리포트 도착 · 서클 초대): 오른쪽 위 X, 서클 표지가 꽂힌 봉투, 문구 두 줄, 버튼 하나.
+ * 바깥을 눌러도 닫힌다.
+ */
+export function LetterPopup({
+  circle,
+  text,
+  button,
+  onConfirm,
+  onClose,
+  zIndex,
+}: {
+  circle: Pick<Circle, 'coverArt'>;
+  text: string;
+  button: string;
+  onConfirm: () => void;
+  onClose: () => void;
+  zIndex?: number;
+}) {
   const s = useScale();
   return (
-    <View style={styles.dim}>
+    <View style={[styles.dim, zIndex ? { zIndex } : null]}>
       <DismissLayer onPress={onClose} />
       <View style={[styles.popup, { width: 398 * s, height: 304 * s }]}>
         <View style={{ position: 'absolute', top: 39 * s, left: 0, right: 0, alignItems: 'center' }}>
           <MiniEnvelope circle={circle} s={s} />
         </View>
-        <Txt style={[styles.popupText, { position: 'absolute', top: 171 * s, left: 0, right: 0 }]}>
-          {`'${circle.name}' 독서 리포트가 도착했어요!\n확인하러 가볼까요?`}
-        </Txt>
+        <Txt style={[styles.popupText, { position: 'absolute', top: 171 * s, left: 0, right: 0 }]}>{text}</Txt>
         <Pressable
           onPress={onConfirm}
           style={({ pressed }) => [
@@ -147,9 +175,8 @@ export function ArrivalPopup({ circle, onConfirm, onClose }: { circle: Circle; o
           ]}
           accessibilityRole="button"
         >
-          <Txt style={POPUP.button}>확인하기</Txt>
+          <Txt style={POPUP.button}>{button}</Txt>
         </Pressable>
-        {/* 닫기는 오른쪽 위 X (바깥을 눌러도 닫힌다) */}
         <Pressable
           onPress={onClose}
           hitSlop={12}

@@ -1,97 +1,26 @@
 import { router } from 'expo-router';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
 
-import { circleArt } from '@/data/assets';
 import { nameIn } from '@/data/clubStore';
 import type { Circle } from '@/data/types';
-import { colors, fonts } from '@/theme/tokens';
-import { useScale } from './Frame';
-import { CloseRow, DismissLayer, POPUP } from './Dialog';
-import { Txt } from './Txt';
+import { LetterPopup } from './ReportView';
 
 /**
- * 서클 초대 팝업 (서클참여하기_팝업 15:12330): 봉투 속 서클 표지 + 문구 + '참여하기'.
- * 참여하기 → 펜 색 · 책 고르기 (/join/[circleId])
+ * 서클 초대 팝업: 리포트 도착 팝업과 같은 봉투 팝업 틀 (오른쪽 위 X, 서클 표지가 꽂힌 봉투, 문구, 버튼).
+ * 참여하기 → 펜 색 · 도서 고르기 (/join/[circleId])
  */
 export function InvitePopup({ circle, onClose }: { circle: Circle; onClose: () => void }) {
-  const s = useScale();
   const host = circle.adminId ? nameIn(circle.adminId, circle.id) : '';
   return (
-    <View style={styles.backdrop}>
-      <DismissLayer onPress={onClose} />
-      <View style={[styles.card, { width: 398 * s }]}>
-        {/* 봉투 */}
-        <View style={[styles.envelope, { width: 136 * s, height: 112 * s, marginTop: 22 * s }]}>
-          <Image source={circleArt(circle)} style={[styles.letter, { width: 96 * s, height: 86 * s, left: 20 * s }]} />
-          <View style={[styles.pocket, { height: 66 * s }]} />
-          <View
-            style={[styles.flap, { borderLeftWidth: 68 * s, borderRightWidth: 68 * s, borderTopWidth: 34 * s, bottom: 32 * s }]}
-          />
-        </View>
-        <Txt style={styles.text} color={colors.black}>
-          {`${host}님으로부터 서클 초대장을 받았어요!\n‘${circle.name}' 서클 교환독서를 시작할까요?`}
-        </Txt>
-        <Pressable
-          onPress={() => {
-            onClose();
-            router.push(`/join/${circle.id}`);
-          }}
-          style={({ pressed }) => [styles.button, pressed && { opacity: 0.8 }]}
-          accessibilityRole="button"
-        >
-          <Txt style={POPUP.button}>참여하기</Txt>
-        </Pressable>
-        <CloseRow onPress={onClose} />
-      </View>
-    </View>
+    <LetterPopup
+      circle={circle}
+      text={`${host}님으로부터 서클 초대장을 받았어요!\n‘${circle.name}' 서클 교환독서를 시작할까요?`}
+      button="참여하기"
+      zIndex={900}
+      onConfirm={() => {
+        onClose();
+        router.push(`/join/${circle.id}`);
+      }}
+      onClose={onClose}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  backdrop: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    zIndex: 900,
-    backgroundColor: POPUP.dim,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  card: {
-    alignItems: 'center',
-    paddingHorizontal: 24,
-    paddingBottom: 8,
-    borderRadius: POPUP.radius,
-    backgroundColor: colors.white2,
-    ...POPUP.shadow,
-  },
-  x: { position: 'absolute', top: 14, right: 14 },
-  envelope: { alignItems: 'center', justifyContent: 'flex-end' },
-  letter: { position: 'absolute', top: 0 },
-  pocket: { width: '100%', backgroundColor: colors.main, borderRadius: 4 },
-  flap: {
-    position: 'absolute',
-    width: 0,
-    height: 0,
-    borderLeftColor: 'transparent',
-    borderRightColor: 'transparent',
-    borderTopColor: '#2B3670',
-  },
-  text: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 24, textAlign: 'center', marginTop: 22 },
-  button: {
-    alignSelf: 'stretch',
-    height: 50,
-    marginTop: 18,
-    borderRadius: 10,
-    backgroundColor: colors.white2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOpacity: 0.25,
-    shadowRadius: 2,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 2,
-  },
-});
